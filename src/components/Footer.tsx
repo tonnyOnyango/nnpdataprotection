@@ -8,15 +8,15 @@ export const Footer = () => {
           <div className="flex items-center gap-2 text-muted-foreground">
             <Shield className="h-4 w-4" />
             <span className="text-sm">
-              Kenya Data Protection Complaints Portal
+              Nyamira National Polytechnic
             </span>
           </div>
           <div className="flex flex-col items-center gap-2 text-center md:items-end md:text-right">
             <p className="text-xs text-muted-foreground">
-              Operating under the Data Protection Act, 2019
+              Internal Complaints Management System
             </p>
             <p className="text-xs text-muted-foreground">
-              Office of the Data Protection Commissioner
+              © {new Date().getFullYear()} Nyamira National Polytechnic
             </p>
           </div>
         </div>

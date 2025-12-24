@@ -12,11 +12,11 @@ const SubmitComplaint = () => {
         <div className="container max-w-3xl">
           <div className="mb-8 text-center animate-fade-in">
             <h1 className="mb-3 font-serif text-3xl font-bold md:text-4xl">
-              Submit a Data Protection Complaint
+              Submit a Complaint
             </h1>
             <p className="text-muted-foreground">
-              Complete the form below to file a complaint against a data controller 
-              for violation of the Data Protection Act, 2019.
+              Complete the form below to submit your complaint to Nyamira National Polytechnic. 
+              All submissions are handled confidentially.
             </p>
           </div>
 
@@ -26,9 +26,9 @@ const SubmitComplaint = () => {
             <div className="text-sm">
               <p className="mb-1 font-medium text-foreground">Before you submit:</p>
               <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
-                <li>Ensure you have first tried to resolve the matter directly with the data controller</li>
-                <li>Gather any supporting documents, emails, or evidence</li>
-                <li>Complaints must be filed within 3 years of the incident</li>
+                <li>Ensure you have first tried to resolve the matter informally if appropriate</li>
+                <li>Gather any supporting documents, communications, or evidence</li>
+                <li>Provide accurate contact information for follow-up</li>
               </ul>
             </div>
           </div>

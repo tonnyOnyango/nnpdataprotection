@@ -15,10 +15,10 @@ export const Header = () => {
           </div>
           <div className="flex flex-col">
             <span className="font-serif text-lg font-semibold leading-tight">
-              Data Protection
+              Nyamira Polytechnic
             </span>
             <span className="text-xs text-muted-foreground">
-              Kenya Complaints Portal
+              Complaints Portal
             </span>
           </div>
         </Link>

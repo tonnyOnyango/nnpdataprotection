@@ -16,17 +16,17 @@ const Index = () => {
             <div className="mx-auto max-w-3xl text-center">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-sm text-primary animate-fade-in">
                 <Shield className="h-4 w-4" />
-                Official Portal
+                Internal Portal
               </div>
               
               <h1 className="mb-6 font-serif text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl animate-slide-up" style={{ animationDelay: '0.1s' }}>
-                Protect Your{' '}
-                <span className="text-primary">Data Rights</span>
+                Nyamira National{' '}
+                <span className="text-primary">Polytechnic</span>
               </h1>
               
               <p className="mb-8 text-lg text-muted-foreground md:text-xl animate-slide-up" style={{ animationDelay: '0.2s' }}>
-                File complaints against organizations that violate your data protection rights
-                under the Kenya Data Protection Act, 2019.
+                Submit and track institutional complaints. We're committed to addressing 
+                your concerns promptly and fairly.
               </p>
               
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center animate-slide-up" style={{ animationDelay: '0.3s' }}>
@@ -56,11 +56,11 @@ const Index = () => {
           <div className="container">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <h2 className="mb-4 font-serif text-3xl font-bold">
-                Your Rights Under the Data Protection Act
+                Our Commitment to You
               </h2>
               <p className="text-muted-foreground">
-                The Data Protection Act, 2019 gives you comprehensive rights over your personal data.
-                We help you enforce those rights.
+                Nyamira National Polytechnic is committed to addressing all complaints 
+                with transparency, fairness, and efficiency.
               </p>
             </div>
 
@@ -69,10 +69,10 @@ const Index = () => {
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Scale className="h-7 w-7" />
                 </div>
-                <h3 className="mb-2 font-serif text-lg font-semibold">Legal Framework</h3>
+                <h3 className="mb-2 font-serif text-lg font-semibold">Fair Process</h3>
                 <p className="text-sm text-muted-foreground">
-                  Complaints are processed under the Data Protection Act, 2019 and 
-                  the Data Protection (General) Regulations, 2021.
+                  All complaints are reviewed impartially following established 
+                  institutional policies and procedures.
                 </p>
               </div>
 
@@ -80,10 +80,10 @@ const Index = () => {
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Shield className="h-7 w-7" />
                 </div>
-                <h3 className="mb-2 font-serif text-lg font-semibold">Confidential Process</h3>
+                <h3 className="mb-2 font-serif text-lg font-semibold">Confidential Handling</h3>
                 <p className="text-sm text-muted-foreground">
                   Your complaint details are handled with strict confidentiality 
-                  and shared only with relevant parties.
+                  and shared only with authorized personnel.
                 </p>
               </div>
 
@@ -91,10 +91,10 @@ const Index = () => {
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <CheckCircle className="h-7 w-7" />
                 </div>
-                <h3 className="mb-2 font-serif text-lg font-semibold">Resolution Support</h3>
+                <h3 className="mb-2 font-serif text-lg font-semibold">Timely Resolution</h3>
                 <p className="text-sm text-muted-foreground">
-                  Our Data Protection Officers investigate complaints and 
-                  work towards resolution or enforcement action.
+                  Our team investigates complaints promptly and works 
+                  towards fair and timely resolution.
                 </p>
               </div>
             </div>
