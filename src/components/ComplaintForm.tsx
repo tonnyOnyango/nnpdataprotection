@@ -11,10 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from './ui/select';
-import { complaintCategories } from '@/types/complaint';
+import { complaintCategories, departments, complainantTypes } from '@/types/complaint';
 import { addComplaint } from '@/lib/complaintStore';
 import { useToast } from '@/hooks/use-toast';
-import { FileText, Send, User, Building, Calendar } from 'lucide-react';
+import { FileText, Send, User, Building, Calendar, IdCard } from 'lucide-react';
 
 export const ComplaintForm = () => {
   const navigate = useNavigate();
@@ -24,6 +24,9 @@ export const ComplaintForm = () => {
     complainantName: '',
     complainantEmail: '',
     complainantPhone: '',
+    complainantType: '',
+    complainantId: '',
+    department: '',
     dataController: '',
     category: '',
     description: '',
@@ -38,10 +41,14 @@ export const ComplaintForm = () => {
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     try {
-      addComplaint(formData);
+      const complaintData = {
+        ...formData,
+        complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
+      };
+      addComplaint(complaintData);
       toast({
         title: 'Complaint Submitted Successfully',
-        description: 'Your complaint has been received and will be reviewed by a Data Protection Officer.',
+        description: 'Your complaint has been received and will be reviewed by the Data Protection Officer.',
       });
       navigate('/');
     } catch (error) {
@@ -99,7 +106,7 @@ export const ComplaintForm = () => {
             />
           </div>
 
-          <div className="space-y-2 md:col-span-2">
+          <div className="space-y-2">
             <Label htmlFor="phone">Phone Number *</Label>
             <Input
               id="phone"
@@ -109,28 +116,82 @@ export const ComplaintForm = () => {
               required
             />
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="complainantType">I am a *</Label>
+            <Select
+              value={formData.complainantType}
+              onValueChange={value => handleChange('complainantType', value)}
+              required
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select your role" />
+              </SelectTrigger>
+              <SelectContent>
+                {complainantTypes.map(type => (
+                  <SelectItem key={type.value} value={type.value}>
+                    {type.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="complainantId" className="flex items-center gap-2">
+              <IdCard className="h-4 w-4" />
+              Student/Staff ID *
+            </Label>
+            <Input
+              id="complainantId"
+              placeholder="e.g., NNP/2023/001 or STAFF/HR/001"
+              value={formData.complainantId}
+              onChange={e => handleChange('complainantId', e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="department">Department *</Label>
+            <Select
+              value={formData.department}
+              onValueChange={value => handleChange('department', value)}
+              required
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select your department" />
+              </SelectTrigger>
+              <SelectContent>
+                {departments.map(dept => (
+                  <SelectItem key={dept} value={dept}>
+                    {dept}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
-      {/* Data Controller Information */}
+      {/* Data Controller / Entity Information */}
       <div className="card-elevated p-6">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Building className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-serif text-lg font-semibold">Data Controller</h3>
+            <h3 className="font-serif text-lg font-semibold">Entity Involved</h3>
             <p className="text-sm text-muted-foreground">
-              The organization you are filing the complaint against
+              The department or office you are filing the complaint against
             </p>
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="dataController">Organization Name *</Label>
+          <Label htmlFor="dataController">Department/Office Name *</Label>
           <Input
             id="dataController"
-            placeholder="Enter the organization name"
+            placeholder="e.g., Examinations, Student Affairs, Administration"
             value={formData.dataController}
             onChange={e => handleChange('dataController', e.target.value)}
             required

@@ -20,11 +20,14 @@ export type Database = {
           assigned_to: string | null
           category: string
           complainant_email: string
+          complainant_id: string | null
           complainant_name: string
           complainant_phone: string
+          complainant_type: string | null
           created_at: string
           data_controller: string
           date_of_incident: string
+          department: string | null
           description: string
           id: string
           status: string
@@ -35,11 +38,14 @@ export type Database = {
           assigned_to?: string | null
           category: string
           complainant_email: string
+          complainant_id?: string | null
           complainant_name: string
           complainant_phone: string
+          complainant_type?: string | null
           created_at?: string
           data_controller: string
           date_of_incident: string
+          department?: string | null
           description: string
           id?: string
           status?: string
@@ -50,11 +56,14 @@ export type Database = {
           assigned_to?: string | null
           category?: string
           complainant_email?: string
+          complainant_id?: string | null
           complainant_name?: string
           complainant_phone?: string
+          complainant_type?: string | null
           created_at?: string
           data_controller?: string
           date_of_incident?: string
+          department?: string | null
           description?: string
           id?: string
           status?: string
