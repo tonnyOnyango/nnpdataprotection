@@ -1,0 +1,180 @@
+import { useState, useEffect } from 'react';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
+import { StatsCard } from '@/components/StatsCard';
+import { ComplaintCard } from '@/components/ComplaintCard';
+import { ComplaintDetail } from '@/components/ComplaintDetail';
+import { Complaint, ComplaintStatus } from '@/types/complaint';
+import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  FileText,
+  Clock,
+  Search as SearchIcon,
+  CheckCircle,
+  XCircle,
+  LayoutDashboard,
+} from 'lucide-react';
+
+const AdminDashboard = () => {
+  const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [stats, setStats] = useState({ total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 });
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all'>('all');
+  const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
+
+  const loadData = () => {
+    setComplaints(getComplaints());
+    setStats(getComplaintStats());
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const filteredComplaints = complaints.filter(complaint => {
+    const matchesSearch = 
+      complaint.complainantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      complaint.dataController.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      complaint.category.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || complaint.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  const handleViewComplaint = (id: string) => {
+    const complaint = getComplaintById(id);
+    if (complaint) {
+      setSelectedComplaint(complaint);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-muted/20">
+      <Header />
+
+      <main className="flex-1 py-8">
+        <div className="container">
+          {/* Page Header */}
+          <div className="mb-8 animate-fade-in">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <LayoutDashboard className="h-5 w-5" />
+              </div>
+              <h1 className="font-serif text-2xl font-bold md:text-3xl">
+                DPO Dashboard
+              </h1>
+            </div>
+            <p className="text-muted-foreground">
+              Manage and respond to data protection complaints
+            </p>
+          </div>
+
+          {/* Stats Grid */}
+          <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 animate-slide-up">
+            <StatsCard
+              title="Total Complaints"
+              value={stats.total}
+              icon={FileText}
+              variant="default"
+            />
+            <StatsCard
+              title="Pending"
+              value={stats.pending}
+              icon={Clock}
+              variant="pending"
+            />
+            <StatsCard
+              title="Reviewing"
+              value={stats.reviewing}
+              icon={SearchIcon}
+              variant="reviewing"
+            />
+            <StatsCard
+              title="Resolved"
+              value={stats.resolved}
+              icon={CheckCircle}
+              variant="resolved"
+            />
+            <StatsCard
+              title="Rejected"
+              value={stats.rejected}
+              icon={XCircle}
+              variant="rejected"
+            />
+          </div>
+
+          {/* Filters */}
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row animate-slide-up" style={{ animationDelay: '0.1s' }}>
+            <div className="relative flex-1">
+              <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, organization, or category..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all')}>
+              <SelectTrigger className="w-full sm:w-48">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="reviewing">Reviewing</SelectItem>
+                <SelectItem value="resolved">Resolved</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Complaints List */}
+          <div className="space-y-4 animate-slide-up" style={{ animationDelay: '0.2s' }}>
+            {filteredComplaints.length === 0 ? (
+              <div className="card-elevated p-12 text-center">
+                <FileText className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
+                <h3 className="mb-2 font-serif text-lg font-semibold">No Complaints Found</h3>
+                <p className="text-sm text-muted-foreground">
+                  {searchQuery || statusFilter !== 'all'
+                    ? 'Try adjusting your search or filter criteria'
+                    : 'No complaints have been submitted yet'}
+                </p>
+              </div>
+            ) : (
+              filteredComplaints.map((complaint) => (
+                <ComplaintCard
+                  key={complaint.id}
+                  complaint={complaint}
+                  onView={handleViewComplaint}
+                />
+              ))
+            )}
+          </div>
+
+          {/* Complaint Detail Modal */}
+          {selectedComplaint && (
+            <ComplaintDetail
+              complaint={selectedComplaint}
+              open={!!selectedComplaint}
+              onClose={() => setSelectedComplaint(null)}
+              onUpdate={loadData}
+            />
+          )}
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default AdminDashboard;
