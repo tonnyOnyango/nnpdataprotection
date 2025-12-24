@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Complaint, ComplaintStatus } from '@/types/complaint';
+import { Complaint, ComplaintStatus, complainantTypes, departments } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
@@ -28,6 +28,8 @@ import {
   FileText,
   Clock,
   Save,
+  GraduationCap,
+  IdCard,
 } from 'lucide-react';
 
 interface ComplaintDetailProps {
@@ -69,6 +71,9 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
     });
   };
 
+  const complainantTypeLabel = complainantTypes.find(t => t.value === complaint.complainantType)?.label || complaint.complainantType;
+  const departmentLabel = complaint.department || 'Not specified';
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -99,6 +104,26 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
                 <Phone className="h-4 w-4 text-muted-foreground" />
                 <span>{complaint.complainantPhone}</span>
               </div>
+              {complaint.complainantType && (
+                <div className="flex items-center gap-2">
+                  <IdCard className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">Type:</span>
+                  <span className="font-medium">{complainantTypeLabel}</span>
+                </div>
+              )}
+              {complaint.complainantId && (
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground">ID Number:</span>
+                  <span className="font-medium">{complaint.complainantId}</span>
+                </div>
+              )}
+              {complaint.department && (
+                <div className="flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">Department:</span>
+                  <span className="font-medium">{departmentLabel}</span>
+                </div>
+              )}
             </div>
           </div>
 

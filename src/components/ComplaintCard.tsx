@@ -1,7 +1,7 @@
-import { Complaint } from '@/types/complaint';
+import { Complaint, complainantTypes } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
 import { Button } from './ui/button';
-import { ChevronRight, Calendar, Building } from 'lucide-react';
+import { ChevronRight, Calendar, Building, GraduationCap, IdCard } from 'lucide-react';
 
 interface ComplaintCardProps {
   complaint: Complaint;
@@ -14,6 +14,8 @@ export const ComplaintCard = ({ complaint, onView }: ComplaintCardProps) => {
     month: 'short',
     day: 'numeric',
   });
+
+  const complainantTypeLabel = complainantTypes.find(t => t.value === complaint.complainantType)?.label || complaint.complainantType;
 
   return (
     <div className="card-elevated p-5 transition-all duration-200 hover:scale-[1.01]">
@@ -31,15 +33,29 @@ export const ComplaintCard = ({ complaint, onView }: ComplaintCardProps) => {
               <Building className="h-4 w-4" />
               {complaint.dataController}
             </span>
+            {complaint.department && (
+              <span className="flex items-center gap-1.5">
+                <GraduationCap className="h-4 w-4" />
+                {complaint.department}
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <Calendar className="h-4 w-4" />
               {formattedDate}
             </span>
           </div>
           
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">Category:</span> {complaint.category}
-          </p>
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+            <span>
+              <span className="font-medium text-foreground">Category:</span> {complaint.category}
+            </span>
+            {complaint.complainantId && (
+              <span className="flex items-center gap-1.5">
+                <IdCard className="h-4 w-4" />
+                {complainantTypeLabel}: {complaint.complainantId}
+              </span>
+            )}
+          </div>
         </div>
         
         <Button
