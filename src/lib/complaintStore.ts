@@ -1,4 +1,4 @@
-import { Complaint, ComplaintStatus } from '@/types/complaint';
+import { Complaint, ComplaintStatus, ComplainantType } from '@/types/complaint';
 
 // In-memory store for demo purposes (would be replaced by Supabase in production)
 let complaints: Complaint[] = [
@@ -7,9 +7,12 @@ let complaints: Complaint[] = [
     complainantName: 'Jane Wanjiku',
     complainantEmail: 'jane.wanjiku@email.com',
     complainantPhone: '+254 712 345 678',
-    dataController: 'ABC Bank Kenya',
-    category: 'Unauthorized data sharing',
-    description: 'My personal banking information was shared with third-party marketing companies without my consent. I have been receiving unsolicited calls and messages from companies I have never interacted with.',
+    complainantType: 'student',
+    complainantId: 'NNP/2023/001',
+    department: 'Business & Commerce',
+    dataController: 'Examinations Department',
+    category: 'Unauthorized access to academic records',
+    description: 'My academic records were accessed and shared without my consent. I discovered that my grades were discussed openly during a staff meeting.',
     dateOfIncident: '2024-12-15',
     status: 'pending',
     createdAt: '2024-12-20T10:30:00Z',
@@ -18,30 +21,36 @@ let complaints: Complaint[] = [
   {
     id: '2',
     complainantName: 'Peter Omondi',
-    complainantEmail: 'p.omondi@gmail.com',
+    complainantEmail: 'p.omondi@email.com',
     complainantPhone: '+254 722 987 654',
-    dataController: 'TechCorp Solutions Ltd',
-    category: 'Denial of data access request',
-    description: 'I submitted a data access request under Section 26 of the Data Protection Act, but the company has refused to provide me with a copy of my personal data after 30 days.',
+    complainantType: 'staff',
+    complainantId: 'STAFF/HR/045',
+    department: 'Human Resources',
+    dataController: 'Administration',
+    category: 'Denial of data access/correction request',
+    description: 'I submitted a data access request to view my personnel file, but the administration has refused to provide me with access after 30 days.',
     dateOfIncident: '2024-11-28',
     status: 'reviewing',
     createdAt: '2024-12-10T14:20:00Z',
     updatedAt: '2024-12-18T09:15:00Z',
-    adminNotes: 'Contacted data controller for response. Awaiting documentation.',
+    adminNotes: 'Contacted administration for response. Awaiting documentation.',
   },
   {
     id: '3',
     complainantName: 'Aisha Mohamed',
-    complainantEmail: 'aisha.m@outlook.com',
+    complainantEmail: 'aisha.m@email.com',
     complainantPhone: '+254 733 456 789',
-    dataController: 'Health Plus Insurance',
-    category: 'Data breach notification failure',
-    description: 'I discovered that my health records were exposed in a data breach through a news article, but the company never notified me directly as required by the Data Protection Act.',
+    complainantType: 'alumni',
+    complainantId: 'NNP/2020/156',
+    department: 'Information Technology',
+    dataController: 'Student Affairs',
+    category: 'Data breach or security incident',
+    description: 'I discovered that my personal contact information and academic history were exposed in a data breach through a social media post.',
     dateOfIncident: '2024-12-01',
     status: 'resolved',
     createdAt: '2024-12-05T08:45:00Z',
     updatedAt: '2024-12-22T16:30:00Z',
-    adminNotes: 'Investigation completed. Company issued formal apology and notification. Fine issued.',
+    adminNotes: 'Investigation completed. Security measures enhanced. Affected parties notified.',
   },
 ];
 
@@ -58,6 +67,7 @@ export const getComplaintById = (id: string): Complaint | undefined => {
 export const addComplaint = (complaint: Omit<Complaint, 'id' | 'status' | 'createdAt' | 'updatedAt'>): Complaint => {
   const newComplaint: Complaint = {
     ...complaint,
+    complainantType: complaint.complainantType as ComplainantType,
     id: Date.now().toString(),
     status: 'pending',
     createdAt: new Date().toISOString(),
