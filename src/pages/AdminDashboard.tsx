@@ -21,6 +21,7 @@ import {
   CheckCircle,
   XCircle,
   LayoutDashboard,
+  Loader2,
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -29,10 +30,22 @@ const AdminDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all'>('all');
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const loadData = () => {
-    setComplaints(getComplaints());
-    setStats(getComplaintStats());
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      const [complaintsData, statsData] = await Promise.all([
+        getComplaints(),
+        getComplaintStats(),
+      ]);
+      setComplaints(complaintsData);
+      setStats(statsData);
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -43,15 +56,17 @@ const AdminDashboard = () => {
     const matchesSearch = 
       complaint.complainantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       complaint.dataController.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      complaint.category.toLowerCase().includes(searchQuery.toLowerCase());
+      complaint.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (complaint.department?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
+      (complaint.complainantId?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
     
     const matchesStatus = statusFilter === 'all' || complaint.status === statusFilter;
     
     return matchesSearch && matchesStatus;
   });
 
-  const handleViewComplaint = (id: string) => {
-    const complaint = getComplaintById(id);
+  const handleViewComplaint = async (id: string) => {
+    const complaint = await getComplaintById(id);
     if (complaint) {
       setSelectedComplaint(complaint);
     }
@@ -117,7 +132,7 @@ const AdminDashboard = () => {
             <div className="relative flex-1">
               <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by name, organization, or category..."
+                placeholder="Search by name, organization, department, ID, or category..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -139,7 +154,15 @@ const AdminDashboard = () => {
 
           {/* Complaints List */}
           <div className="space-y-4 animate-slide-up" style={{ animationDelay: '0.2s' }}>
-            {filteredComplaints.length === 0 ? (
+            {isLoading ? (
+              <div className="card-elevated p-12 text-center">
+                <Loader2 className="mx-auto mb-4 h-12 w-12 text-primary animate-spin" />
+                <h3 className="mb-2 font-serif text-lg font-semibold">Loading Complaints</h3>
+                <p className="text-sm text-muted-foreground">
+                  Please wait while we fetch the data...
+                </p>
+              </div>
+            ) : filteredComplaints.length === 0 ? (
               <div className="card-elevated p-12 text-center">
                 <FileText className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
                 <h3 className="mb-2 font-serif text-lg font-semibold">No Complaints Found</h3>
