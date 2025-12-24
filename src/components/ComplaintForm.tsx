@@ -37,21 +37,19 @@ export const ComplaintForm = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
     try {
       const complaintData = {
         ...formData,
         complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
       };
-      addComplaint(complaintData);
+      await addComplaint(complaintData);
       toast({
         title: 'Complaint Submitted Successfully',
         description: 'Your complaint has been received and will be reviewed by the Data Protection Officer.',
       });
       navigate('/');
     } catch (error) {
+      console.error('Error submitting complaint:', error);
       toast({
         title: 'Error',
         description: 'Failed to submit complaint. Please try again.',

@@ -47,18 +47,27 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
 
   const handleSave = async () => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 500));
     
-    updateComplaintStatus(complaint.id, status, adminNotes);
-    
-    toast({
-      title: 'Complaint Updated',
-      description: 'The complaint status has been updated successfully.',
-    });
-    
-    setIsSaving(false);
-    onUpdate();
-    onClose();
+    try {
+      await updateComplaintStatus(complaint.id, status, adminNotes);
+      
+      toast({
+        title: 'Complaint Updated',
+        description: 'The complaint status has been updated successfully.',
+      });
+      
+      onUpdate();
+      onClose();
+    } catch (error) {
+      console.error('Error updating complaint:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update complaint. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const formatDate = (dateString: string) => {
