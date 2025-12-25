@@ -18,7 +18,7 @@ export const Header = () => {
               Nyamira Polytechnic
             </span>
             <span className="text-xs text-muted-foreground">
-              Complaints Portal
+              Data Protection Portal
             </span>
           </div>
         </Link>
@@ -30,7 +30,7 @@ export const Header = () => {
                 <Link to="/">Home</Link>
               </Button>
               <Button variant="ghost" asChild>
-                <Link to="/submit">Submit Complaint</Link>
+                <Link to="/submit">Report Violation</Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link to="/admin">Admin Portal</Link>

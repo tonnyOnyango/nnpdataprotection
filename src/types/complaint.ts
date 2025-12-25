@@ -1,6 +1,6 @@
 export type ComplaintStatus = 'pending' | 'reviewing' | 'resolved' | 'rejected';
 
-export type ComplainantType = 'student' | 'staff' | 'alumni' | 'other';
+export type ComplainantType = 'student' | 'staff' | 'alumni' | 'external' | 'other';
 
 export interface Complaint {
   id: string;
@@ -20,16 +20,55 @@ export interface Complaint {
   adminNotes?: string;
 }
 
+// Based on Kenya Data Protection Act 2019 and ODPC guidelines
+// These categories align with data subject rights violations per Section 26-29 of the Act
 export const complaintCategories = [
-  'Unauthorized access to academic records',
-  'Unauthorized disclosure of student data',
+  // Right to be informed (Section 26)
+  'Failure to inform about data collection purpose',
+  'Lack of transparency in data processing',
+  
+  // Right of access (Section 26(b))
+  'Denial of access to personal data',
+  'Delayed response to data access request',
+  
+  // Right to object (Section 26(c))
+  'Ignored objection to data processing',
+  'Continued processing despite objection',
+  
+  // Right to rectification (Section 26(d))
+  'Refusal to correct inaccurate data',
+  'Failure to update personal information',
+  
+  // Right to erasure/deletion (Section 26(e))
+  'Refusal to delete personal data',
+  'Improper data retention beyond purpose',
+  
+  // Consent violations (Section 30-32)
+  'Processing without valid consent',
   'Failure to obtain consent for data collection',
-  'Denial of data access/correction request',
-  'Unauthorized sharing of personal information',
+  'Processing of minor\'s data without guardian consent',
+  
+  // Unauthorized disclosure/sharing
+  'Unauthorized disclosure of personal data',
+  'Sharing data with third parties without consent',
+  'Publication of photos/images without consent',
+  
+  // Data security (Section 41)
   'Data breach or security incident',
-  'Improper data retention',
-  'Biometric data misuse',
+  'Inadequate data protection measures',
+  
+  // Sensitive personal data violations
+  'Misuse of biometric data',
+  'Unauthorized processing of health records',
+  
+  // Surveillance and monitoring
   'CCTV/surveillance privacy violation',
+  'Unlawful monitoring or tracking',
+  
+  // Cross-border transfer (Section 48)
+  'Unauthorized transfer of data outside Kenya',
+  
+  // Other
   'Other data protection violation',
 ] as const;
 
@@ -47,12 +86,17 @@ export const departments = [
   'Human Resources',
   'Library Services',
   'Examinations',
+  'Marketing & Communications',
+  'ICT Department',
+  'Research & Innovation',
+  'External Affairs',
   'Other',
 ] as const;
 
 export const complainantTypes: { value: ComplainantType; label: string }[] = [
-  { value: 'student', label: 'Student' },
-  { value: 'staff', label: 'Staff' },
-  { value: 'alumni', label: 'Alumni' },
+  { value: 'student', label: 'Current Student' },
+  { value: 'staff', label: 'Staff Member' },
+  { value: 'alumni', label: 'Alumni/Former Student' },
+  { value: 'external', label: 'External Party (visitor, training participant, etc.)' },
   { value: 'other', label: 'Other' },
 ];

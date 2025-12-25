@@ -135,39 +135,43 @@ export const ComplaintForm = () => {
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="complainantId" className="flex items-center gap-2">
-              <IdCard className="h-4 w-4" />
-              Student/Staff ID *
-            </Label>
-            <Input
-              id="complainantId"
-              placeholder="e.g., NNP/2023/001 or STAFF/HR/001"
-              value={formData.complainantId}
-              onChange={e => handleChange('complainantId', e.target.value)}
-              required
-            />
-          </div>
+          {formData.complainantType && formData.complainantType !== 'external' && (
+            <div className="space-y-2">
+              <Label htmlFor="complainantId" className="flex items-center gap-2">
+                <IdCard className="h-4 w-4" />
+                Student/Staff ID {formData.complainantType !== 'other' && '*'}
+              </Label>
+              <Input
+                id="complainantId"
+                placeholder="e.g., NNP/2023/001 or STAFF/HR/001"
+                value={formData.complainantId}
+                onChange={e => handleChange('complainantId', e.target.value)}
+                required={formData.complainantType !== 'other' && formData.complainantType !== 'external'}
+              />
+            </div>
+          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="department">Department *</Label>
-            <Select
-              value={formData.department}
-              onValueChange={value => handleChange('department', value)}
-              required
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select your department" />
-              </SelectTrigger>
-              <SelectContent>
-                {departments.map(dept => (
-                  <SelectItem key={dept} value={dept}>
-                    {dept}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {formData.complainantType !== 'external' && (
+            <div className="space-y-2">
+              <Label htmlFor="department">Department {formData.complainantType !== 'other' && '*'}</Label>
+              <Select
+                value={formData.department}
+                onValueChange={value => handleChange('department', value)}
+                required={formData.complainantType !== 'other' && formData.complainantType !== 'external'}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select your department" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map(dept => (
+                    <SelectItem key={dept} value={dept}>
+                      {dept}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
       </div>
 
