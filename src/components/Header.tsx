@@ -1,10 +1,16 @@
-import { Shield } from 'lucide-react';
+import { Shield, LogOut, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from './ui/button';
+import { useAuth } from '@/hooks/useAuth';
 
 export const Header = () => {
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
+  const { user, isDPO, signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -32,9 +38,25 @@ export const Header = () => {
               <Button variant="ghost" asChild>
                 <Link to="/submit">Report Violation</Link>
               </Button>
-              <Button variant="outline" asChild>
-                <Link to="/admin">Admin Portal</Link>
-              </Button>
+              {user ? (
+                <>
+                  {isDPO && (
+                    <Button variant="outline" asChild>
+                      <Link to="/admin">DPO Dashboard</Link>
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out">
+                    <LogOut className="h-4 w-4" />
+                  </Button>
+                </>
+              ) : (
+                <Button variant="outline" asChild>
+                  <Link to="/auth">
+                    <User className="h-4 w-4" />
+                    DPO Login
+                  </Link>
+                </Button>
+              )}
             </>
           ) : (
             <>
@@ -44,6 +66,11 @@ export const Header = () => {
               <Button variant="ghost" asChild>
                 <Link to="/admin">Dashboard</Link>
               </Button>
+              {user && (
+                <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out">
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              )}
             </>
           )}
         </nav>
