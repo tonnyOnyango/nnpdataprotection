@@ -16,7 +16,7 @@ const Index = () => {
             <div className="mx-auto max-w-3xl text-center">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-sm text-primary animate-fade-in">
                 <Shield className="h-4 w-4" />
-                Internal Portal
+                Data Protection Portal
               </div>
               
               <h1 className="mb-6 font-serif text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl animate-slide-up" style={{ animationDelay: '0.1s' }}>
@@ -25,15 +25,15 @@ const Index = () => {
               </h1>
               
               <p className="mb-8 text-lg text-muted-foreground md:text-xl animate-slide-up" style={{ animationDelay: '0.2s' }}>
-                Submit and track institutional complaints. We're committed to addressing 
-                your concerns promptly and fairly.
+                Report data protection concerns under the Kenya Data Protection Act, 2019.
+                Your privacy matters — we're committed to addressing violations promptly and fairly.
               </p>
               
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center animate-slide-up" style={{ animationDelay: '0.3s' }}>
                 <Button variant="hero" size="xl" asChild>
                   <Link to="/submit">
                     <FileText className="h-5 w-5" />
-                    Submit a Complaint
+                    Report a Privacy Violation
                   </Link>
                 </Button>
                 <Button variant="outline" size="lg" asChild>
@@ -56,11 +56,11 @@ const Index = () => {
           <div className="container">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <h2 className="mb-4 font-serif text-3xl font-bold">
-                Our Commitment to You
+                Your Data Rights Under the DPA 2019
               </h2>
               <p className="text-muted-foreground">
-                Nyamira National Polytechnic is committed to addressing all complaints 
-                with transparency, fairness, and efficiency.
+                The Kenya Data Protection Act protects your right to privacy. As a data subject,
+                you have rights including access, correction, and deletion of your personal data.
               </p>
             </div>
 
@@ -69,10 +69,10 @@ const Index = () => {
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Scale className="h-7 w-7" />
                 </div>
-                <h3 className="mb-2 font-serif text-lg font-semibold">Fair Process</h3>
+                <h3 className="mb-2 font-serif text-lg font-semibold">DPA Compliant Process</h3>
                 <p className="text-sm text-muted-foreground">
-                  All complaints are reviewed impartially following established 
-                  institutional policies and procedures.
+                  All complaints are reviewed in accordance with the Data Protection Act, 2019
+                  and ODPC guidelines.
                 </p>
               </div>
 
@@ -106,11 +106,11 @@ const Index = () => {
           <div className="container">
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="mb-4 font-serif text-2xl font-bold">
-                Ready to File a Complaint?
+                Ready to Report a Privacy Concern?
               </h2>
               <p className="mb-6 text-muted-foreground">
-                Our online form makes it easy to submit your data protection complaint.
-                You'll receive updates as your case progresses.
+                Whether you're a student, staff, alumni, or external party — if your data rights
+                have been violated, our DPO is here to help.
               </p>
               <Button variant="hero" size="lg" asChild>
                 <Link to="/submit">
