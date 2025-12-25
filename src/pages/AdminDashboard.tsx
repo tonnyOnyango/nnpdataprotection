@@ -6,6 +6,7 @@ import { ComplaintCard } from '@/components/ComplaintCard';
 import { ComplaintDetail } from '@/components/ComplaintDetail';
 import { Complaint, ComplaintStatus } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
+import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -22,6 +23,7 @@ import {
   XCircle,
   LayoutDashboard,
   Loader2,
+  User,
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -31,6 +33,7 @@ const AdminDashboard = () => {
   const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all'>('all');
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
 
   const loadData = async () => {
     setIsLoading(true);
@@ -80,17 +83,31 @@ const AdminDashboard = () => {
         <div className="container">
           {/* Page Header */}
           <div className="mb-8 animate-fade-in">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <LayoutDashboard className="h-5 w-5" />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <LayoutDashboard className="h-5 w-5" />
+                </div>
+                <div>
+                  <h1 className="font-serif text-2xl font-bold md:text-3xl">
+                    DPO Dashboard
+                  </h1>
+                  <p className="text-muted-foreground">
+                    Manage and respond to data protection complaints
+                  </p>
+                </div>
               </div>
-              <h1 className="font-serif text-2xl font-bold md:text-3xl">
-                DPO Dashboard
-              </h1>
+              
+              {/* Logged in user info */}
+              {user && (
+                <div className="hidden items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 sm:flex">
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">
+                    {user.email}
+                  </span>
+                </div>
+              )}
             </div>
-            <p className="text-muted-foreground">
-              Manage and respond to data protection complaints
-            </p>
           </div>
 
           {/* Stats Grid */}
