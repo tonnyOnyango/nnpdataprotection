@@ -4,10 +4,12 @@ import { Footer } from '@/components/Footer';
 import { StatsCard } from '@/components/StatsCard';
 import { ComplaintCard } from '@/components/ComplaintCard';
 import { ComplaintDetail } from '@/components/ComplaintDetail';
+import { UserRoleManager } from '@/components/UserRoleManager';
 import { Complaint, ComplaintStatus } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -24,6 +26,7 @@ import {
   LayoutDashboard,
   Loader2,
   User,
+  Users,
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -33,7 +36,8 @@ const AdminDashboard = () => {
   const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all'>('all');
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('complaints');
+  const { user, isAdmin } = useAuth();
 
   const loadData = async () => {
     setIsLoading(true);
@@ -110,95 +114,119 @@ const AdminDashboard = () => {
             </div>
           </div>
 
-          {/* Stats Grid */}
-          <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 animate-slide-up">
-            <StatsCard
-              title="Total Complaints"
-              value={stats.total}
-              icon={FileText}
-              variant="default"
-            />
-            <StatsCard
-              title="Pending"
-              value={stats.pending}
-              icon={Clock}
-              variant="pending"
-            />
-            <StatsCard
-              title="Reviewing"
-              value={stats.reviewing}
-              icon={SearchIcon}
-              variant="reviewing"
-            />
-            <StatsCard
-              title="Resolved"
-              value={stats.resolved}
-              icon={CheckCircle}
-              variant="resolved"
-            />
-            <StatsCard
-              title="Rejected"
-              value={stats.rejected}
-              icon={XCircle}
-              variant="rejected"
-            />
-          </div>
+          {/* Tabs for Complaints and User Management */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="animate-slide-up">
+            <TabsList className="mb-6">
+              <TabsTrigger value="complaints" className="gap-2">
+                <FileText className="h-4 w-4" />
+                Complaints
+              </TabsTrigger>
+              {isAdmin && (
+                <TabsTrigger value="users" className="gap-2">
+                  <Users className="h-4 w-4" />
+                  User Roles
+                </TabsTrigger>
+              )}
+            </TabsList>
 
-          {/* Filters */}
-          <div className="mb-6 flex flex-col gap-4 sm:flex-row animate-slide-up" style={{ animationDelay: '0.1s' }}>
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search by name, organization, department, ID, or category..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all')}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="reviewing">Reviewing</SelectItem>
-                <SelectItem value="resolved">Resolved</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Complaints List */}
-          <div className="space-y-4 animate-slide-up" style={{ animationDelay: '0.2s' }}>
-            {isLoading ? (
-              <div className="card-elevated p-12 text-center">
-                <Loader2 className="mx-auto mb-4 h-12 w-12 text-primary animate-spin" />
-                <h3 className="mb-2 font-serif text-lg font-semibold">Loading Complaints</h3>
-                <p className="text-sm text-muted-foreground">
-                  Please wait while we fetch the data...
-                </p>
-              </div>
-            ) : filteredComplaints.length === 0 ? (
-              <div className="card-elevated p-12 text-center">
-                <FileText className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
-                <h3 className="mb-2 font-serif text-lg font-semibold">No Complaints Found</h3>
-                <p className="text-sm text-muted-foreground">
-                  {searchQuery || statusFilter !== 'all'
-                    ? 'Try adjusting your search or filter criteria'
-                    : 'No complaints have been submitted yet'}
-                </p>
-              </div>
-            ) : (
-              filteredComplaints.map((complaint) => (
-                <ComplaintCard
-                  key={complaint.id}
-                  complaint={complaint}
-                  onView={handleViewComplaint}
+            <TabsContent value="complaints" className="space-y-6">
+              {/* Stats Grid */}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <StatsCard
+                  title="Total Complaints"
+                  value={stats.total}
+                  icon={FileText}
+                  variant="default"
                 />
-              ))
+                <StatsCard
+                  title="Pending"
+                  value={stats.pending}
+                  icon={Clock}
+                  variant="pending"
+                />
+                <StatsCard
+                  title="Reviewing"
+                  value={stats.reviewing}
+                  icon={SearchIcon}
+                  variant="reviewing"
+                />
+                <StatsCard
+                  title="Resolved"
+                  value={stats.resolved}
+                  icon={CheckCircle}
+                  variant="resolved"
+                />
+                <StatsCard
+                  title="Rejected"
+                  value={stats.rejected}
+                  icon={XCircle}
+                  variant="rejected"
+                />
+              </div>
+
+              {/* Filters */}
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="relative flex-1">
+                  <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by name, organization, department, ID, or category..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all')}>
+                  <SelectTrigger className="w-full sm:w-48">
+                    <SelectValue placeholder="Filter by status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="reviewing">Reviewing</SelectItem>
+                    <SelectItem value="resolved">Resolved</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Complaints List */}
+              <div className="space-y-4">
+                {isLoading ? (
+                  <div className="card-elevated p-12 text-center">
+                    <Loader2 className="mx-auto mb-4 h-12 w-12 text-primary animate-spin" />
+                    <h3 className="mb-2 font-serif text-lg font-semibold">Loading Complaints</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Please wait while we fetch the data...
+                    </p>
+                  </div>
+                ) : filteredComplaints.length === 0 ? (
+                  <div className="card-elevated p-12 text-center">
+                    <FileText className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
+                    <h3 className="mb-2 font-serif text-lg font-semibold">No Complaints Found</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {searchQuery || statusFilter !== 'all'
+                        ? 'Try adjusting your search or filter criteria'
+                        : 'No complaints have been submitted yet'}
+                    </p>
+                  </div>
+                ) : (
+                  filteredComplaints.map((complaint) => (
+                    <ComplaintCard
+                      key={complaint.id}
+                      complaint={complaint}
+                      onView={handleViewComplaint}
+                    />
+                  ))
+                )}
+              </div>
+            </TabsContent>
+
+            {isAdmin && (
+              <TabsContent value="users">
+                <UserRoleManager />
+              </TabsContent>
             )}
-          </div>
+          </Tabs>
 
           {/* Complaint Detail Modal */}
           {selectedComplaint && (
