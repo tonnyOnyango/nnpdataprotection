@@ -18,7 +18,9 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import { updateComplaintStatus } from '@/lib/complaintStore';
+import { exportSingleComplaintToPDF } from '@/lib/exportUtils';
 import { useToast } from '@/hooks/use-toast';
+import { toast as sonnerToast } from 'sonner';
 import {
   User,
   Mail,
@@ -30,6 +32,7 @@ import {
   Save,
   GraduationCap,
   IdCard,
+  FileDown,
 } from 'lucide-react';
 
 interface ComplaintDetailProps {
@@ -216,14 +219,27 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
               />
             </div>
 
-            <Button
-              onClick={handleSave}
-              disabled={isSaving}
-              className="w-full"
-            >
-              <Save className="h-4 w-4" />
-              {isSaving ? 'Saving...' : 'Save Changes'}
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  exportSingleComplaintToPDF(complaint);
+                  sonnerToast.success('PDF report downloaded');
+                }}
+                className="flex-1 gap-2"
+              >
+                <FileDown className="h-4 w-4" />
+                Export PDF
+              </Button>
+              <Button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="flex-1"
+              >
+                <Save className="h-4 w-4" />
+                {isSaving ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>

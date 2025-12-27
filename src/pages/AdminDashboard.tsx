@@ -9,6 +9,7 @@ import { Complaint, ComplaintStatus } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -17,6 +18,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { exportToCSV, exportToPDF } from '@/lib/exportUtils';
+import { toast } from 'sonner';
 import {
   FileText,
   Clock,
@@ -27,6 +36,9 @@ import {
   Loader2,
   User,
   Users,
+  Download,
+  FileSpreadsheet,
+  FileDown,
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -164,7 +176,7 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              {/* Filters */}
+              {/* Filters and Export */}
               <div className="flex flex-col gap-4 sm:flex-row">
                 <div className="relative flex-1">
                   <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -187,6 +199,38 @@ const AdminDashboard = () => {
                     <SelectItem value="rejected">Rejected</SelectItem>
                   </SelectContent>
                 </Select>
+                
+                {/* Export Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="gap-2">
+                      <Download className="h-4 w-4" />
+                      Export
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onClick={() => {
+                        exportToCSV(filteredComplaints, 'odpc_complaints');
+                        toast.success('CSV file downloaded');
+                      }}
+                      className="gap-2"
+                    >
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Export as CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        exportToPDF(filteredComplaints, 'odpc_complaints');
+                        toast.success('PDF report downloaded');
+                      }}
+                      className="gap-2"
+                    >
+                      <FileDown className="h-4 w-4" />
+                      Export as PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               {/* Complaints List */}
