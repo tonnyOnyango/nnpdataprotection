@@ -1,7 +1,8 @@
-import { Shield, LogOut, User } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import logo from '@/assets/logo.jpg';
 
 export const Header = () => {
   const location = useLocation();
@@ -16,12 +17,14 @@ export const Header = () => {
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center gap-3 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-transform group-hover:scale-105">
-            <Shield className="h-5 w-5" />
-          </div>
+          <img 
+            src={logo} 
+            alt="The Nyamira National Polytechnic Logo" 
+            className="h-12 w-12 object-contain transition-transform group-hover:scale-105"
+          />
           <div className="flex flex-col">
             <span className="font-serif text-lg font-semibold leading-tight">
-              Nyamira Polytechnic
+              The Nyamira National Polytechnic
             </span>
             <span className="text-xs text-muted-foreground">
               Data Protection Portal
@@ -37,6 +40,9 @@ export const Header = () => {
               </Button>
               <Button variant="ghost" asChild>
                 <Link to="/submit">Report Violation</Link>
+              </Button>
+              <Button variant="ghost" asChild>
+                <Link to="/track">Track Complaint</Link>
               </Button>
               {user ? (
                 <>
