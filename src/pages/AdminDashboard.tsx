@@ -5,6 +5,7 @@ import { StatsCard } from '@/components/StatsCard';
 import { ComplaintCard } from '@/components/ComplaintCard';
 import { ComplaintDetail } from '@/components/ComplaintDetail';
 import { UserRoleManager } from '@/components/UserRoleManager';
+import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
 import { Complaint, ComplaintStatus } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -175,6 +176,9 @@ const AdminDashboard = () => {
                   variant="rejected"
                 />
               </div>
+
+              {/* Trends Chart */}
+              <ComplaintTrendsChart complaints={complaints} />
 
               {/* Filters and Export */}
               <div className="flex flex-col gap-4 sm:flex-row">
