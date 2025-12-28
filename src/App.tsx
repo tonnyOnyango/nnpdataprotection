@@ -7,6 +7,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import SubmitComplaint from "./pages/SubmitComplaint";
+import TrackComplaint from "./pages/TrackComplaint";
 import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -23,6 +24,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/submit" element={<SubmitComplaint />} />
+            <Route path="/track" element={<TrackComplaint />} />
             <Route path="/auth" element={<Auth />} />
             <Route
               path="/admin"

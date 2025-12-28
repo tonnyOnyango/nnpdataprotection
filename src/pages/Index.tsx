@@ -20,7 +20,7 @@ const Index = () => {
               </div>
               
               <h1 className="mb-6 font-serif text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl animate-slide-up" style={{ animationDelay: '0.1s' }}>
-                Nyamira National{' '}
+                The Nyamira National{' '}
                 <span className="text-primary">Polytechnic</span>
               </h1>
               
