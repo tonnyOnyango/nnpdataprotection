@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { PublicStatsWidget } from '@/components/PublicStatsWidget';
 import { Shield, FileText, Scale, CheckCircle, ArrowRight } from 'lucide-react';
 
 const Index = () => {
@@ -98,6 +99,19 @@ const Index = () => {
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Stats Section */}
+        <section className="border-t border-border py-12">
+          <div className="container">
+            <div className="mx-auto mb-8 max-w-2xl text-center">
+              <h2 className="mb-2 font-serif text-2xl font-bold">Complaint Statistics</h2>
+              <p className="text-sm text-muted-foreground">
+                Transparency in how we handle data protection complaints
+              </p>
+            </div>
+            <PublicStatsWidget />
           </div>
         </section>
 
