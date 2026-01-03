@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
+import { Checkbox } from './ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -14,13 +15,14 @@ import {
 import { complaintCategories, departments, complainantTypes } from '@/types/complaint';
 import { addComplaint, uploadAttachment } from '@/lib/complaintStore';
 import { useToast } from '@/hooks/use-toast';
-import { FileText, Send, User, Building, Calendar, IdCard, Paperclip } from 'lucide-react';
+import { FileText, Send, User, Building, Calendar, IdCard, Paperclip, Shield } from 'lucide-react';
 import { FileUpload } from './FileUpload';
 
 export const ComplaintForm = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consentGiven, setConsentGiven] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [formData, setFormData] = useState({
     complainantName: '',
@@ -304,14 +306,57 @@ export const ComplaintForm = () => {
         />
       </div>
 
-      {/* Legal Notice */}
-      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
-        <p className="text-sm text-foreground">
-          <strong>Declaration:</strong> By submitting this complaint, I confirm that the
-          information provided is true and accurate to the best of my knowledge. I
-          understand that this complaint will be processed under the provisions of the
-          Data Protection Act, 2019.
-        </p>
+      {/* Consent & Legal Notice */}
+      <div className="card-elevated p-6">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Shield className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="font-serif text-lg font-semibold">Consent & Declaration</h3>
+            <p className="text-sm text-muted-foreground">
+              Required under the Data Protection Act, 2019
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-lg border border-muted bg-muted/30 p-4">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              By submitting this complaint, your personal data will be processed by the Data Protection Officer 
+              for the purpose of investigating and resolving your complaint. Your data will be handled in accordance 
+              with our{' '}
+              <Link to="/privacy" className="font-medium text-primary hover:underline">
+                Privacy Notice
+              </Link>{' '}
+              and the Data Protection Act, 2019 (Kenya).
+            </p>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="consent"
+              checked={consentGiven}
+              onCheckedChange={(checked) => setConsentGiven(checked === true)}
+              className="mt-1"
+            />
+            <Label htmlFor="consent" className="text-sm leading-relaxed cursor-pointer">
+              I consent to the processing of my personal data for the purpose of handling this complaint. 
+              I confirm that the information provided is true and accurate to the best of my knowledge, 
+              and I understand that I may exercise my data subject rights as outlined in the{' '}
+              <Link to="/privacy" className="font-medium text-primary hover:underline">
+                Privacy Notice
+              </Link>.
+            </Label>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            You may withdraw your consent at any time by contacting our DPO at{' '}
+            <a href="mailto:dpo@nyamirapoly.ac.ke" className="text-primary hover:underline">
+              dpo@nyamirapoly.ac.ke
+            </a>
+          </p>
+        </div>
       </div>
 
       <Button
@@ -319,7 +364,7 @@ export const ComplaintForm = () => {
         variant="hero"
         size="xl"
         className="w-full"
-        disabled={isSubmitting}
+        disabled={isSubmitting || !consentGiven}
       >
         {isSubmitting ? (
           'Submitting...'
@@ -330,6 +375,12 @@ export const ComplaintForm = () => {
           </>
         )}
       </Button>
+
+      {!consentGiven && (
+        <p className="text-center text-sm text-muted-foreground">
+          Please provide your consent above to submit this complaint.
+        </p>
+      )}
     </form>
   );
 };
