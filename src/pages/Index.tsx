@@ -61,7 +61,10 @@ const Index = () => {
               </h2>
               <p className="text-muted-foreground">
                 The Kenya Data Protection Act protects your right to privacy. As a data subject,
-                you have rights including access, correction, and deletion of your personal data.
+                you have rights including access, correction, and deletion of your personal data.{' '}
+                <Link to="/privacy" className="text-primary hover:underline">
+                  Read our Privacy Notice
+                </Link>
               </p>
             </div>
 
@@ -94,7 +97,7 @@ const Index = () => {
                 </div>
                 <h3 className="mb-2 font-serif text-lg font-semibold">Timely Resolution</h3>
                 <p className="text-sm text-muted-foreground">
-                  Our team investigates complaints promptly and works 
+                  Our DPO investigates complaints within 14 working days and works 
                   towards fair and timely resolution.
                 </p>
               </div>
