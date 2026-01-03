@@ -2,6 +2,16 @@ export type ComplaintStatus = 'pending' | 'reviewing' | 'resolved' | 'rejected';
 
 export type ComplainantType = 'student' | 'staff' | 'alumni' | 'external' | 'other';
 
+export interface ComplaintAttachment {
+  id: string;
+  complaintId: string;
+  fileName: string;
+  filePath: string;
+  fileSize: number;
+  mimeType: string;
+  createdAt: string;
+}
+
 export interface Complaint {
   id: string;
   complainantName: string;
