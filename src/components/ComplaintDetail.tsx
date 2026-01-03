@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Complaint, ComplaintStatus, complainantTypes, departments } from '@/types/complaint';
+import { useState, useEffect } from 'react';
+import { Complaint, ComplaintStatus, complainantTypes, ComplaintAttachment } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
-import { updateComplaintStatus } from '@/lib/complaintStore';
+import { updateComplaintStatus, getComplaintAttachments, getAttachmentPublicUrl } from '@/lib/complaintStore';
 import { exportSingleComplaintToPDF } from '@/lib/exportUtils';
 import { useToast } from '@/hooks/use-toast';
 import { toast as sonnerToast } from 'sonner';
@@ -33,6 +33,10 @@ import {
   GraduationCap,
   IdCard,
   FileDown,
+  Paperclip,
+  Image,
+  File,
+  Download,
 } from 'lucide-react';
 
 interface ComplaintDetailProps {
@@ -47,6 +51,29 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
   const [status, setStatus] = useState<ComplaintStatus>(complaint.status);
   const [adminNotes, setAdminNotes] = useState(complaint.adminNotes || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [attachments, setAttachments] = useState<ComplaintAttachment[]>([]);
+  const [loadingAttachments, setLoadingAttachments] = useState(false);
+
+  useEffect(() => {
+    if (open && complaint.id) {
+      setLoadingAttachments(true);
+      getComplaintAttachments(complaint.id)
+        .then(setAttachments)
+        .finally(() => setLoadingAttachments(false));
+    }
+  }, [open, complaint.id]);
+
+  const getFileIcon = (mimeType: string) => {
+    if (mimeType.startsWith('image/')) return <Image className="h-4 w-4 text-primary" />;
+    if (mimeType === 'application/pdf') return <FileText className="h-4 w-4 text-destructive" />;
+    return <File className="h-4 w-4 text-muted-foreground" />;
+  };
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -187,6 +214,53 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
                 <span>{formatDate(complaint.updatedAt)}</span>
               </div>
             </div>
+          </div>
+
+          {/* Attachments */}
+          <div className="rounded-lg border border-border p-4">
+            <h4 className="mb-4 flex items-center gap-2 font-medium">
+              <Paperclip className="h-4 w-4 text-primary" />
+              Attachments
+            </h4>
+            {loadingAttachments ? (
+              <p className="text-sm text-muted-foreground">Loading attachments...</p>
+            ) : attachments.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No attachments</p>
+            ) : (
+              <ul className="space-y-2">
+                {attachments.map((attachment) => (
+                  <li
+                    key={attachment.id}
+                    className="flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3"
+                  >
+                    <div className="flex items-center gap-3 overflow-hidden">
+                      {getFileIcon(attachment.mimeType)}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{attachment.fileName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatFileSize(attachment.fileSize)}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      asChild
+                      className="h-8 w-8 shrink-0"
+                    >
+                      <a
+                        href={getAttachmentPublicUrl(attachment.filePath)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={attachment.fileName}
+                      >
+                        <Download className="h-4 w-4" />
+                      </a>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Admin Actions */}

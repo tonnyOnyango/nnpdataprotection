@@ -1,4 +1,5 @@
-import { Complaint, ComplaintStatus, ComplainantType } from '@/types/complaint';
+import { Complaint, ComplaintStatus, ComplainantType, ComplaintAttachment } from '@/types/complaint';
+import { supabase } from '@/integrations/supabase/client';
 
 // In-memory store for demo purposes (would be replaced by Supabase in production)
 let complaints: Complaint[] = [
@@ -99,4 +100,82 @@ export const getComplaintStats = () => {
   const rejected = complaints.filter(c => c.status === 'rejected').length;
   
   return { total, pending, reviewing, resolved, rejected };
+};
+
+// File attachment functions using Supabase storage
+export const uploadAttachment = async (
+  complaintId: string,
+  file: File
+): Promise<ComplaintAttachment | null> => {
+  const filePath = `${complaintId}/${Date.now()}-${file.name}`;
+  
+  // Upload to storage
+  const { error: uploadError } = await supabase.storage
+    .from('complaint-attachments')
+    .upload(filePath, file);
+
+  if (uploadError) {
+    console.error('Error uploading file:', uploadError);
+    throw new Error(`Failed to upload ${file.name}`);
+  }
+
+  // Create record in database
+  const { data, error: dbError } = await supabase
+    .from('complaint_attachments')
+    .insert({
+      complaint_id: complaintId,
+      file_name: file.name,
+      file_path: filePath,
+      file_size: file.size,
+      mime_type: file.type,
+    })
+    .select()
+    .single();
+
+  if (dbError) {
+    console.error('Error creating attachment record:', dbError);
+    throw new Error(`Failed to save ${file.name} metadata`);
+  }
+
+  return {
+    id: data.id,
+    complaintId: data.complaint_id,
+    fileName: data.file_name,
+    filePath: data.file_path,
+    fileSize: data.file_size,
+    mimeType: data.mime_type,
+    createdAt: data.created_at,
+  };
+};
+
+export const getComplaintAttachments = async (
+  complaintId: string
+): Promise<ComplaintAttachment[]> => {
+  const { data, error } = await supabase
+    .from('complaint_attachments')
+    .select('*')
+    .eq('complaint_id', complaintId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    console.error('Error fetching attachments:', error);
+    return [];
+  }
+
+  return data.map(row => ({
+    id: row.id,
+    complaintId: row.complaint_id,
+    fileName: row.file_name,
+    filePath: row.file_path,
+    fileSize: row.file_size,
+    mimeType: row.mime_type,
+    createdAt: row.created_at,
+  }));
+};
+
+export const getAttachmentPublicUrl = (filePath: string): string => {
+  const { data } = supabase.storage
+    .from('complaint-attachments')
+    .getPublicUrl(filePath);
+  return data.publicUrl;
 };

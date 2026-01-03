@@ -12,14 +12,16 @@ import {
   SelectValue,
 } from './ui/select';
 import { complaintCategories, departments, complainantTypes } from '@/types/complaint';
-import { addComplaint } from '@/lib/complaintStore';
+import { addComplaint, uploadAttachment } from '@/lib/complaintStore';
 import { useToast } from '@/hooks/use-toast';
-import { FileText, Send, User, Building, Calendar, IdCard } from 'lucide-react';
+import { FileText, Send, User, Building, Calendar, IdCard, Paperclip } from 'lucide-react';
+import { FileUpload } from './FileUpload';
 
 export const ComplaintForm = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const [formData, setFormData] = useState({
     complainantName: '',
     complainantEmail: '',
@@ -42,7 +44,19 @@ export const ComplaintForm = () => {
         ...formData,
         complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
       };
-      await addComplaint(complaintData);
+      const newComplaint = await addComplaint(complaintData);
+      
+      // Upload files if any
+      if (files.length > 0) {
+        for (const file of files) {
+          try {
+            await uploadAttachment(newComplaint.id, file);
+          } catch (error) {
+            console.error('Error uploading file:', error);
+          }
+        }
+      }
+      
       toast({
         title: 'Complaint Submitted Successfully',
         description: 'Your complaint has been received and will be reviewed by the Data Protection Officer.',
@@ -267,6 +281,27 @@ export const ComplaintForm = () => {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Supporting Documents */}
+      <div className="card-elevated p-6">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Paperclip className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="font-serif text-lg font-semibold">Supporting Documents (Optional)</h3>
+            <p className="text-sm text-muted-foreground">
+              Attach any evidence or relevant documentation
+            </p>
+          </div>
+        </div>
+
+        <FileUpload 
+          files={files} 
+          onFilesChange={setFiles} 
+          disabled={isSubmitting} 
+        />
       </div>
 
       {/* Legal Notice */}
