@@ -259,8 +259,8 @@ const PrivacyPolicy = () => {
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 text-muted-foreground">
                     <Mail className="h-4 w-4 text-primary" />
-                    <a href="mailto:dpo@nyamirapoly.ac.ke" className="hover:text-primary transition-colors">
-                      dpo@nyamirapoly.ac.ke
+                    <a href="mailto:dataprotection@nyamirapoly.ac.ke" className="hover:text-primary transition-colors">
+                      dataprotection@nyamirapoly.ac.ke
                     </a>
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground">
@@ -271,8 +271,8 @@ const PrivacyPolicy = () => {
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground">
                     <Phone className="h-4 w-4 text-primary" />
-                    <a href="tel:+254794519220" className="hover:text-primary transition-colors">
-                      +254 794 519 220
+                    <a href="tel:+254704700699" className="hover:text-primary transition-colors">
+                      +254 704 700 699
                     </a>
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground">

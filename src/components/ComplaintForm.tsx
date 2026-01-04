@@ -352,8 +352,8 @@ export const ComplaintForm = () => {
 
           <p className="text-xs text-muted-foreground">
             You may withdraw your consent at any time by contacting our DPO at{' '}
-            <a href="mailto:dpo@nyamirapoly.ac.ke" className="text-primary hover:underline">
-              dpo@nyamirapoly.ac.ke
+            <a href="mailto:dataprotection@nyamirapoly.ac.ke" className="text-primary hover:underline">
+              dataprotection@nyamirapoly.ac.ke
             </a>
           </p>
         </div>

@@ -29,18 +29,18 @@ export const Footer = () => {
             </h3>
             <div className="space-y-2 text-sm text-muted-foreground">
               <a 
-                href="mailto:dpo@nyamirapoly.ac.ke" 
+                href="mailto:dataprotection@nyamirapoly.ac.ke" 
                 className="flex items-center gap-2 hover:text-primary transition-colors"
               >
                 <Mail className="h-4 w-4" />
-                dpo@nyamirapoly.ac.ke
+                dataprotection@nyamirapoly.ac.ke
               </a>
               <a 
-                href="tel:+254794519220" 
+                href="tel:+254704700699" 
                 className="flex items-center gap-2 hover:text-primary transition-colors"
               >
                 <Phone className="h-4 w-4" />
-                +254 794 519 220
+                +254 704 700 699
               </a>
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4" />

@@ -60,8 +60,8 @@ const SubmitComplaint = () => {
               <p>
                 Your complaint will be reviewed by the Data Protection Officer (DPO) within 14 working days. 
                 You will receive a reference number for tracking purposes. For urgent matters, contact the DPO directly at{' '}
-                <a href="mailto:dpo@nyamirapoly.ac.ke" className="text-primary hover:underline">
-                  dpo@nyamirapoly.ac.ke
+                <a href="mailto:dataprotection@nyamirapoly.ac.ke" className="text-primary hover:underline">
+                  dataprotection@nyamirapoly.ac.ke
                 </a>
               </p>
             </div>
