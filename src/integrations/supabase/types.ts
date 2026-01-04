@@ -117,6 +117,60 @@ export type Database = {
           },
         ]
       }
+      dsar_requests: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          department: string | null
+          description: string
+          email: string
+          full_name: string
+          id: string
+          id_number: string | null
+          phone: string | null
+          processed_at: string | null
+          processed_by: string | null
+          relationship_to_data: string
+          request_type: Database["public"]["Enums"]["dsar_request_type"]
+          status: Database["public"]["Enums"]["dsar_status"]
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          department?: string | null
+          description: string
+          email: string
+          full_name: string
+          id?: string
+          id_number?: string | null
+          phone?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          relationship_to_data: string
+          request_type: Database["public"]["Enums"]["dsar_request_type"]
+          status?: Database["public"]["Enums"]["dsar_status"]
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          department?: string | null
+          description?: string
+          email?: string
+          full_name?: string
+          id?: string
+          id_number?: string | null
+          phone?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          relationship_to_data?: string
+          request_type?: Database["public"]["Enums"]["dsar_request_type"]
+          status?: Database["public"]["Enums"]["dsar_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -177,6 +231,14 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "dpo" | "user"
+      dsar_request_type:
+        | "access"
+        | "rectification"
+        | "erasure"
+        | "restriction"
+        | "portability"
+        | "objection"
+      dsar_status: "pending" | "in_progress" | "completed" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -305,6 +367,15 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "dpo", "user"],
+      dsar_request_type: [
+        "access",
+        "rectification",
+        "erasure",
+        "restriction",
+        "portability",
+        "objection",
+      ],
+      dsar_status: ["pending", "in_progress", "completed", "rejected"],
     },
   },
 } as const

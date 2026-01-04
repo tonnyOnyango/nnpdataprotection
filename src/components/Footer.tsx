@@ -76,6 +76,12 @@ export const Footer = () => {
                 File a Complaint
               </Link>
               <Link 
+                to="/dsar" 
+                className="block text-muted-foreground hover:text-primary transition-colors"
+              >
+                Data Subject Access Request
+              </Link>
+              <Link 
                 to="/track" 
                 className="block text-muted-foreground hover:text-primary transition-colors"
               >
