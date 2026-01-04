@@ -12,6 +12,7 @@ import TrackComplaint from "./pages/TrackComplaint";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
+import DSARRequest from "./pages/DSARRequest";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,7 @@ const App = () => (
             <Route path="/track" element={<TrackComplaint />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/dsar" element={<DSARRequest />} />
             <Route
               path="/admin"
               element={
