@@ -5,6 +5,7 @@ import { StatsCard } from '@/components/StatsCard';
 import { ComplaintCard } from '@/components/ComplaintCard';
 import { ComplaintDetail } from '@/components/ComplaintDetail';
 import { UserRoleManager } from '@/components/UserRoleManager';
+import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
 import { Complaint, ComplaintStatus } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
@@ -40,6 +41,7 @@ import {
   Download,
   FileSpreadsheet,
   FileDown,
+  ClipboardList,
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -133,6 +135,10 @@ const AdminDashboard = () => {
               <TabsTrigger value="complaints" className="gap-2">
                 <FileText className="h-4 w-4" />
                 Complaints
+              </TabsTrigger>
+              <TabsTrigger value="dsar" className="gap-2">
+                <ClipboardList className="h-4 w-4" />
+                DSAR Requests
               </TabsTrigger>
               {isAdmin && (
                 <TabsTrigger value="users" className="gap-2">
@@ -267,6 +273,10 @@ const AdminDashboard = () => {
                   ))
                 )}
               </div>
+            </TabsContent>
+
+            <TabsContent value="dsar">
+              <DSARManager />
             </TabsContent>
 
             {isAdmin && (
