@@ -82,6 +82,12 @@ export const Footer = () => {
                 Data Subject Access Request
               </Link>
               <Link 
+                to="/dsar/track" 
+                className="block text-muted-foreground hover:text-primary transition-colors"
+              >
+                Track DSAR Request
+              </Link>
+              <Link 
                 to="/track" 
                 className="block text-muted-foreground hover:text-primary transition-colors"
               >
