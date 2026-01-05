@@ -214,10 +214,10 @@ export default function DSARRequest() {
               </div>
               <div className="flex flex-col sm:flex-row gap-3 pt-4">
                 <Button asChild className="flex-1">
-                  <Link to="/">Return to Home</Link>
+                  <Link to="/dsar/track">Track Your Request</Link>
                 </Button>
                 <Button variant="outline" asChild className="flex-1">
-                  <Link to="/privacy">View Privacy Notice</Link>
+                  <Link to="/">Return to Home</Link>
                 </Button>
               </div>
             </CardContent>
