@@ -83,23 +83,14 @@ export const complaintCategories = [
 ] as const;
 
 export const departments = [
-  'Academic Affairs',
-  'Administration',
-  'Business & Commerce',
-  'Engineering & Technology',
-  'Information Technology',
-  'Hospitality & Tourism',
-  'Applied Sciences',
-  'Liberal Studies',
-  'Student Affairs',
-  'Finance',
-  'Human Resources',
-  'Library Services',
-  'Examinations',
-  'Marketing & Communications',
-  'ICT Department',
-  'Research & Innovation',
-  'External Affairs',
+  'Agriculture & Environmental Studies',
+  'Building & Civil Engineering',
+  'Computing & Informatics',
+  'Electrical & Electronic Engineering',
+  'Business & Entrepreneurship',
+  'Fashion Design & Cosmetology',
+  'Hospitality',
+  'Mechanical & Automotive Engineering',
   'Other',
 ] as const;
 
