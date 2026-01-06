@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Complaint, ComplaintStatus, complainantTypes, ComplaintAttachment } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
+import { AdminFollowups } from './AdminFollowups';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
@@ -262,6 +263,9 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
               </ul>
             )}
           </div>
+
+          {/* Follow-up Messages */}
+          <AdminFollowups complaintId={complaint.id} />
 
           {/* Admin Actions */}
           <div className="space-y-4 rounded-lg border-2 border-primary/20 bg-primary/5 p-4">
