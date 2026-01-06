@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/StatusBadge';
+import { ComplaintFollowups } from '@/components/ComplaintFollowups';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Search, FileText, Calendar, Building2, ChevronRight } from 'lucide-react';
@@ -19,6 +20,7 @@ interface ComplaintResult {
   date_of_incident: string;
   created_at: string;
   updated_at: string;
+  complainant_email: string;
 }
 
 const TrackComplaint = () => {
@@ -43,7 +45,7 @@ const TrackComplaint = () => {
     try {
       const { data, error } = await supabase
         .from('complaints')
-        .select('id, status, category, data_controller, date_of_incident, created_at, updated_at')
+        .select('id, status, category, data_controller, date_of_incident, created_at, updated_at, complainant_email')
         .eq('complainant_email', email.trim().toLowerCase())
         .order('created_at', { ascending: false });
 
@@ -172,54 +174,62 @@ const TrackComplaint = () => {
 
           {/* Complaint details */}
           {searched && selectedComplaint && (
-            <Card className="animate-fade-in">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Complaint Status
-                  </CardTitle>
-                  <StatusBadge status={selectedComplaint.status as any} />
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="rounded-lg border border-border bg-muted/30 p-4">
-                  <p className="text-sm text-muted-foreground">{getStatusMessage(selectedComplaint.status)}</p>
-                </div>
+            <div className="space-y-6">
+              <Card className="animate-fade-in">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2">
+                      <FileText className="h-5 w-5" />
+                      Complaint Status
+                    </CardTitle>
+                    <StatusBadge status={selectedComplaint.status as any} />
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="rounded-lg border border-border bg-muted/30 p-4">
+                    <p className="text-sm text-muted-foreground">{getStatusMessage(selectedComplaint.status)}</p>
+                  </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium uppercase text-muted-foreground">Reference Number</p>
-                    <p className="font-mono text-sm">{selectedComplaint.id}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium uppercase text-muted-foreground">Category</p>
-                    <p className="text-sm">{selectedComplaint.category}</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Building2 className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <p className="text-xs font-medium uppercase text-muted-foreground">Data Controller</p>
-                      <p className="text-sm">{selectedComplaint.data_controller}</p>
+                      <p className="text-xs font-medium uppercase text-muted-foreground">Reference Number</p>
+                      <p className="font-mono text-sm">{selectedComplaint.id}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium uppercase text-muted-foreground">Category</p>
+                      <p className="text-sm">{selectedComplaint.category}</p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Building2 className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium uppercase text-muted-foreground">Data Controller</p>
+                        <p className="text-sm">{selectedComplaint.data_controller}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium uppercase text-muted-foreground">Date of Incident</p>
+                        <p className="text-sm">{format(new Date(selectedComplaint.date_of_incident), 'PPP')}</p>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-start gap-2">
-                    <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                    <div className="space-y-1">
-                      <p className="text-xs font-medium uppercase text-muted-foreground">Date of Incident</p>
-                      <p className="text-sm">{format(new Date(selectedComplaint.date_of_incident), 'PPP')}</p>
+
+                  <div className="border-t border-border pt-4">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Submitted: {format(new Date(selectedComplaint.created_at), 'PPP')}</span>
+                      <span>Last Updated: {format(new Date(selectedComplaint.updated_at), 'PPP')}</span>
                     </div>
                   </div>
-                </div>
+                </CardContent>
+              </Card>
 
-                <div className="border-t border-border pt-4">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Submitted: {format(new Date(selectedComplaint.created_at), 'PPP')}</span>
-                    <span>Last Updated: {format(new Date(selectedComplaint.updated_at), 'PPP')}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              {/* Follow-up messages section */}
+              <ComplaintFollowups 
+                complaintId={selectedComplaint.id} 
+                complainantEmail={selectedComplaint.complainant_email} 
+              />
+            </div>
           )}
 
           {searched && complaints.length === 0 && !isLoading && (
