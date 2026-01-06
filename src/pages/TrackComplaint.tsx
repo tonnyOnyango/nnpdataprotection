@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { StatusBadge } from '@/components/StatusBadge';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Search, FileText, Calendar, Building2 } from 'lucide-react';
+import { Search, FileText, Calendar, Building2, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface ComplaintResult {
@@ -23,43 +23,46 @@ interface ComplaintResult {
 
 const TrackComplaint = () => {
   const [email, setEmail] = useState('');
-  const [referenceId, setReferenceId] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [complaint, setComplaint] = useState<ComplaintResult | null>(null);
+  const [complaints, setComplaints] = useState<ComplaintResult[]>([]);
+  const [selectedComplaint, setSelectedComplaint] = useState<ComplaintResult | null>(null);
   const [searched, setSearched] = useState(false);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!email.trim() || !referenceId.trim()) {
-      toast.error('Please enter both email and reference number');
+    if (!email.trim()) {
+      toast.error('Please enter your email address');
       return;
     }
 
     setIsLoading(true);
     setSearched(true);
+    setSelectedComplaint(null);
 
     try {
       const { data, error } = await supabase
         .from('complaints')
         .select('id, status, category, data_controller, date_of_incident, created_at, updated_at')
         .eq('complainant_email', email.trim().toLowerCase())
-        .eq('id', referenceId.trim())
-        .maybeSingle();
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      if (data) {
-        setComplaint(data);
-        toast.success('Complaint found');
+      if (data && data.length > 0) {
+        setComplaints(data);
+        if (data.length === 1) {
+          setSelectedComplaint(data[0]);
+        }
+        toast.success(`Found ${data.length} complaint${data.length > 1 ? 's' : ''}`);
       } else {
-        setComplaint(null);
-        toast.error('No complaint found with the provided details');
+        setComplaints([]);
+        toast.error('No complaints found with the provided email');
       }
     } catch (error) {
-      console.error('Error searching complaint:', error);
+      console.error('Error searching complaints:', error);
       toast.error('An error occurred while searching');
-      setComplaint(null);
+      setComplaints([]);
     } finally {
       setIsLoading(false);
     }
@@ -93,15 +96,15 @@ const TrackComplaint = () => {
             </div>
             <h1 className="mb-2 font-serif text-3xl font-bold">Track Your Complaint</h1>
             <p className="text-muted-foreground">
-              Enter your email and reference number to check the status of your complaint.
+              Enter the email address you used when submitting your complaint.
             </p>
           </div>
 
           <Card className="mb-8">
             <CardHeader>
-              <CardTitle>Search Your Complaint</CardTitle>
+              <CardTitle>Search Your Complaints</CardTitle>
               <CardDescription>
-                Use the details from your submission confirmation to track your complaint.
+                Enter the email address associated with your complaint submission.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -117,25 +120,58 @@ const TrackComplaint = () => {
                     required
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="referenceId">Reference Number</Label>
-                  <Input
-                    id="referenceId"
-                    type="text"
-                    placeholder="e.g., 12345678-abcd-1234-efgh-123456789012"
-                    value={referenceId}
-                    onChange={(e) => setReferenceId(e.target.value)}
-                    required
-                  />
-                </div>
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Searching...' : 'Track Complaint'}
+                  {isLoading ? 'Searching...' : 'Track Complaints'}
                 </Button>
               </form>
             </CardContent>
           </Card>
 
-          {searched && complaint && (
+          {/* List of complaints when multiple exist */}
+          {searched && complaints.length > 1 && !selectedComplaint && (
+            <Card className="mb-8 animate-fade-in">
+              <CardHeader>
+                <CardTitle>Your Complaints</CardTitle>
+                <CardDescription>
+                  You have {complaints.length} complaints on file. Select one to view details.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {complaints.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setSelectedComplaint(c)}
+                    className="flex w-full items-center justify-between rounded-lg border border-border bg-card p-4 text-left transition-colors hover:bg-muted/50"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 mb-1">
+                        <p className="text-sm font-medium truncate">{c.category}</p>
+                        <StatusBadge status={c.status as any} />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Submitted: {format(new Date(c.created_at), 'PPP')}
+                      </p>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Back button when viewing a specific complaint from multiple */}
+          {searched && complaints.length > 1 && selectedComplaint && (
+            <Button
+              variant="ghost"
+              className="mb-4"
+              onClick={() => setSelectedComplaint(null)}
+            >
+              ← Back to complaint list
+            </Button>
+          )}
+
+          {/* Complaint details */}
+          {searched && selectedComplaint && (
             <Card className="animate-fade-in">
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -143,57 +179,57 @@ const TrackComplaint = () => {
                     <FileText className="h-5 w-5" />
                     Complaint Status
                   </CardTitle>
-                  <StatusBadge status={complaint.status as any} />
+                  <StatusBadge status={selectedComplaint.status as any} />
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="rounded-lg border border-border bg-muted/30 p-4">
-                  <p className="text-sm text-muted-foreground">{getStatusMessage(complaint.status)}</p>
+                  <p className="text-sm text-muted-foreground">{getStatusMessage(selectedComplaint.status)}</p>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1">
                     <p className="text-xs font-medium uppercase text-muted-foreground">Reference Number</p>
-                    <p className="font-mono text-sm">{complaint.id}</p>
+                    <p className="font-mono text-sm">{selectedComplaint.id}</p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-medium uppercase text-muted-foreground">Category</p>
-                    <p className="text-sm">{complaint.category}</p>
+                    <p className="text-sm">{selectedComplaint.category}</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <Building2 className="mt-0.5 h-4 w-4 text-muted-foreground" />
                     <div className="space-y-1">
                       <p className="text-xs font-medium uppercase text-muted-foreground">Data Controller</p>
-                      <p className="text-sm">{complaint.data_controller}</p>
+                      <p className="text-sm">{selectedComplaint.data_controller}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2">
                     <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
                     <div className="space-y-1">
                       <p className="text-xs font-medium uppercase text-muted-foreground">Date of Incident</p>
-                      <p className="text-sm">{format(new Date(complaint.date_of_incident), 'PPP')}</p>
+                      <p className="text-sm">{format(new Date(selectedComplaint.date_of_incident), 'PPP')}</p>
                     </div>
                   </div>
                 </div>
 
                 <div className="border-t border-border pt-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Submitted: {format(new Date(complaint.created_at), 'PPP')}</span>
-                    <span>Last Updated: {format(new Date(complaint.updated_at), 'PPP')}</span>
+                    <span>Submitted: {format(new Date(selectedComplaint.created_at), 'PPP')}</span>
+                    <span>Last Updated: {format(new Date(selectedComplaint.updated_at), 'PPP')}</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
           )}
 
-          {searched && !complaint && !isLoading && (
+          {searched && complaints.length === 0 && !isLoading && (
             <Card className="animate-fade-in border-destructive/50">
               <CardContent className="py-8 text-center">
                 <p className="text-muted-foreground">
-                  No complaint found matching the provided email and reference number.
+                  No complaints found for this email address.
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Please verify your details and try again.
+                  Please verify your email and try again.
                 </p>
               </CardContent>
             </Card>
