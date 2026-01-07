@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { MessageSquare, Send, User, Shield, FileText, Image, File, Download } from 'lucide-react';
+import { FileUpload } from '@/components/FileUpload';
 
 interface Followup {
   id: string;
@@ -34,6 +35,7 @@ export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
   const [followups, setFollowups] = useState<Followup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -99,18 +101,46 @@ export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
     setIsSubmitting(true);
 
     try {
-      const { error } = await supabase
+      const { data: followupData, error: followupError } = await supabase
         .from('complaint_followups')
         .insert({
           complaint_id: complaintId,
           message: message.trim(),
           sender_type: 'admin'
-        });
+        })
+        .select()
+        .single();
 
-      if (error) throw error;
+      if (followupError) throw followupError;
+
+      // Upload files if any
+      if (files.length > 0) {
+        for (const file of files) {
+          const fileExt = file.name.split('.').pop();
+          const filePath = `followups/${followupData.id}/${crypto.randomUUID()}.${fileExt}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('complaint-attachments')
+            .upload(filePath, file);
+
+          if (uploadError) {
+            console.error('Error uploading file:', uploadError);
+            continue;
+          }
+
+          await supabase.from('complaint_followup_attachments').insert({
+            followup_id: followupData.id,
+            file_name: file.name,
+            file_path: filePath,
+            file_size: file.size,
+            mime_type: file.type
+          });
+        }
+      }
 
       toast.success('Response sent successfully');
       setMessage('');
+      setFiles([]);
       fetchFollowups();
     } catch (error) {
       console.error('Error submitting response:', error);
@@ -209,6 +239,10 @@ export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
             onChange={(e) => setMessage(e.target.value)}
             rows={2}
           />
+        </div>
+        <div className="space-y-2">
+          <Label>Attachments (optional)</Label>
+          <FileUpload files={files} onFilesChange={setFiles} disabled={isSubmitting} />
         </div>
         <Button type="submit" size="sm" disabled={isSubmitting || !message.trim()}>
           {isSubmitting ? (
