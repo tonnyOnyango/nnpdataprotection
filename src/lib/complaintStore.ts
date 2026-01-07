@@ -1,104 +1,174 @@
 import { Complaint, ComplaintStatus, ComplainantType, ComplaintAttachment } from '@/types/complaint';
 import { supabase } from '@/integrations/supabase/client';
 
-// In-memory store for demo purposes (would be replaced by Supabase in production)
-let complaints: Complaint[] = [
-  {
-    id: '1',
-    complainantName: 'Jane Wanjiku',
-    complainantEmail: 'jane.wanjiku@email.com',
-    complainantPhone: '+254 712 345 678',
-    complainantType: 'student',
-    complainantId: 'NNP/2023/001',
-    department: 'Business & Commerce',
-    dataController: 'Examinations Department',
-    category: 'Unauthorized access to academic records',
-    description: 'My academic records were accessed and shared without my consent. I discovered that my grades were discussed openly during a staff meeting.',
-    dateOfIncident: '2024-12-15',
-    status: 'pending',
-    createdAt: '2024-12-20T10:30:00Z',
-    updatedAt: '2024-12-20T10:30:00Z',
-  },
-  {
-    id: '2',
-    complainantName: 'Peter Omondi',
-    complainantEmail: 'p.omondi@email.com',
-    complainantPhone: '+254 722 987 654',
-    complainantType: 'staff',
-    complainantId: 'STAFF/HR/045',
-    department: 'Human Resources',
-    dataController: 'Administration',
-    category: 'Denial of data access/correction request',
-    description: 'I submitted a data access request to view my personnel file, but the administration has refused to provide me with access after 30 days.',
-    dateOfIncident: '2024-11-28',
-    status: 'reviewing',
-    createdAt: '2024-12-10T14:20:00Z',
-    updatedAt: '2024-12-18T09:15:00Z',
-    adminNotes: 'Contacted administration for response. Awaiting documentation.',
-  },
-  {
-    id: '3',
-    complainantName: 'Aisha Mohamed',
-    complainantEmail: 'aisha.m@email.com',
-    complainantPhone: '+254 733 456 789',
-    complainantType: 'alumni',
-    complainantId: 'NNP/2020/156',
-    department: 'Information Technology',
-    dataController: 'Student Affairs',
-    category: 'Data breach or security incident',
-    description: 'I discovered that my personal contact information and academic history were exposed in a data breach through a social media post.',
-    dateOfIncident: '2024-12-01',
-    status: 'resolved',
-    createdAt: '2024-12-05T08:45:00Z',
-    updatedAt: '2024-12-22T16:30:00Z',
-    adminNotes: 'Investigation completed. Security measures enhanced. Affected parties notified.',
-  },
-];
+// Fetch all complaints from the database
+export const getComplaints = async (): Promise<Complaint[]> => {
+  const { data, error } = await supabase
+    .from('complaints')
+    .select('*')
+    .order('created_at', { ascending: false });
 
-export const getComplaints = (): Complaint[] => {
-  return [...complaints].sort((a, b) => 
-    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  if (error) {
+    console.error('Error fetching complaints:', error);
+    return [];
+  }
+
+  return data.map(row => ({
+    id: row.id,
+    complainantName: row.complainant_name,
+    complainantEmail: row.complainant_email,
+    complainantPhone: row.complainant_phone,
+    complainantType: row.complainant_type as ComplainantType,
+    complainantId: row.complainant_id || '',
+    department: row.department || '',
+    dataController: row.data_controller,
+    category: row.category,
+    description: row.description,
+    dateOfIncident: row.date_of_incident,
+    status: row.status as ComplaintStatus,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    adminNotes: row.admin_notes || undefined,
+  }));
 };
 
-export const getComplaintById = (id: string): Complaint | undefined => {
-  return complaints.find(c => c.id === id);
-};
+// Fetch a single complaint by ID
+export const getComplaintById = async (id: string): Promise<Complaint | undefined> => {
+  const { data, error } = await supabase
+    .from('complaints')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
 
-export const addComplaint = (complaint: Omit<Complaint, 'id' | 'status' | 'createdAt' | 'updatedAt'>): Complaint => {
-  const newComplaint: Complaint = {
-    ...complaint,
-    complainantType: complaint.complainantType as ComplainantType,
-    id: Date.now().toString(),
-    status: 'pending',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+  if (error || !data) {
+    console.error('Error fetching complaint:', error);
+    return undefined;
+  }
+
+  return {
+    id: data.id,
+    complainantName: data.complainant_name,
+    complainantEmail: data.complainant_email,
+    complainantPhone: data.complainant_phone,
+    complainantType: data.complainant_type as ComplainantType,
+    complainantId: data.complainant_id || '',
+    department: data.department || '',
+    dataController: data.data_controller,
+    category: data.category,
+    description: data.description,
+    dateOfIncident: data.date_of_incident,
+    status: data.status as ComplaintStatus,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    adminNotes: data.admin_notes || undefined,
   };
-  complaints.push(newComplaint);
-  return newComplaint;
 };
 
-export const updateComplaintStatus = (id: string, status: ComplaintStatus, adminNotes?: string): Complaint | undefined => {
-  const index = complaints.findIndex(c => c.id === id);
-  if (index === -1) return undefined;
-  
-  complaints[index] = {
-    ...complaints[index],
-    status,
-    adminNotes: adminNotes || complaints[index].adminNotes,
-    updatedAt: new Date().toISOString(),
+// Add a new complaint to the database
+export const addComplaint = async (
+  complaint: Omit<Complaint, 'id' | 'status' | 'createdAt' | 'updatedAt'>
+): Promise<Complaint> => {
+  const { data, error } = await supabase
+    .from('complaints')
+    .insert({
+      complainant_name: complaint.complainantName,
+      complainant_email: complaint.complainantEmail.toLowerCase(),
+      complainant_phone: complaint.complainantPhone,
+      complainant_type: complaint.complainantType,
+      complainant_id: complaint.complainantId || null,
+      department: complaint.department || null,
+      data_controller: complaint.dataController,
+      category: complaint.category,
+      description: complaint.description,
+      date_of_incident: complaint.dateOfIncident,
+      status: 'pending',
+    })
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.error('Error creating complaint:', error);
+    throw new Error('Failed to submit complaint');
+  }
+
+  return {
+    id: data.id,
+    complainantName: data.complainant_name,
+    complainantEmail: data.complainant_email,
+    complainantPhone: data.complainant_phone,
+    complainantType: data.complainant_type as ComplainantType,
+    complainantId: data.complainant_id || '',
+    department: data.department || '',
+    dataController: data.data_controller,
+    category: data.category,
+    description: data.description,
+    dateOfIncident: data.date_of_incident,
+    status: data.status as ComplaintStatus,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    adminNotes: data.admin_notes || undefined,
   };
-  
-  return complaints[index];
 };
 
-export const getComplaintStats = () => {
-  const total = complaints.length;
-  const pending = complaints.filter(c => c.status === 'pending').length;
-  const reviewing = complaints.filter(c => c.status === 'reviewing').length;
-  const resolved = complaints.filter(c => c.status === 'resolved').length;
-  const rejected = complaints.filter(c => c.status === 'rejected').length;
-  
+// Update complaint status
+export const updateComplaintStatus = async (
+  id: string,
+  status: ComplaintStatus,
+  adminNotes?: string
+): Promise<Complaint | undefined> => {
+  const updateData: { status: string; admin_notes?: string } = { status };
+  if (adminNotes !== undefined) {
+    updateData.admin_notes = adminNotes;
+  }
+
+  const { data, error } = await supabase
+    .from('complaints')
+    .update(updateData)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.error('Error updating complaint:', error);
+    return undefined;
+  }
+
+  return {
+    id: data.id,
+    complainantName: data.complainant_name,
+    complainantEmail: data.complainant_email,
+    complainantPhone: data.complainant_phone,
+    complainantType: data.complainant_type as ComplainantType,
+    complainantId: data.complainant_id || '',
+    department: data.department || '',
+    dataController: data.data_controller,
+    category: data.category,
+    description: data.description,
+    dateOfIncident: data.date_of_incident,
+    status: data.status as ComplaintStatus,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    adminNotes: data.admin_notes || undefined,
+  };
+};
+
+// Get complaint statistics from the database
+export const getComplaintStats = async () => {
+  const { data, error } = await supabase
+    .from('complaints')
+    .select('status');
+
+  if (error) {
+    console.error('Error fetching stats:', error);
+    return { total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 };
+  }
+
+  const total = data.length;
+  const pending = data.filter(c => c.status === 'pending').length;
+  const reviewing = data.filter(c => c.status === 'reviewing').length;
+  const resolved = data.filter(c => c.status === 'resolved').length;
+  const rejected = data.filter(c => c.status === 'rejected').length;
+
   return { total, pending, reviewing, resolved, rejected };
 };
 
