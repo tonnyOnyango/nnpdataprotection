@@ -57,10 +57,8 @@ const AdminDashboard = () => {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [complaintsData, statsData] = await Promise.all([
-        getComplaints(),
-        getComplaintStats(),
-      ]);
+      const complaintsData = await getComplaints();
+      const statsData = await getComplaintStats();
       setComplaints(complaintsData);
       setStats(statsData);
     } catch (error) {
