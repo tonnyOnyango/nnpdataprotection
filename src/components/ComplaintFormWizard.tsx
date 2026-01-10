@@ -1,0 +1,543 @@
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Textarea } from './ui/textarea';
+import { Checkbox } from './ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+import { complaintCategories, departments, complainantTypes } from '@/types/complaint';
+import { addComplaint, uploadAttachment } from '@/lib/complaintStore';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  FileText, Send, User, Building, Calendar, IdCard, Paperclip, Shield,
+  ChevronLeft, ChevronRight, Check
+} from 'lucide-react';
+import { FileUpload } from './FileUpload';
+import { cn } from '@/lib/utils';
+
+const STEPS = [
+  { id: 1, title: 'Your Info', icon: User },
+  { id: 2, title: 'Entity', icon: Building },
+  { id: 3, title: 'Details', icon: FileText },
+  { id: 4, title: 'Documents', icon: Paperclip },
+  { id: 5, title: 'Submit', icon: Shield },
+];
+
+export const ComplaintFormWizard = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [currentStep, setCurrentStep] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consentGiven, setConsentGiven] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [formData, setFormData] = useState({
+    complainantName: '',
+    complainantEmail: '',
+    complainantPhone: '',
+    complainantType: '',
+    complainantId: '',
+    department: '',
+    dataController: '',
+    category: '',
+    description: '',
+    dateOfIncident: '',
+  });
+
+  const handleChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const validateStep = (step: number): boolean => {
+    switch (step) {
+      case 1:
+        if (!formData.complainantName || !formData.complainantEmail || !formData.complainantPhone || !formData.complainantType) {
+          toast({
+            title: 'Missing Information',
+            description: 'Please fill in all required fields.',
+            variant: 'destructive',
+          });
+          return false;
+        }
+        if (formData.complainantType !== 'external' && formData.complainantType !== 'other') {
+          if (!formData.complainantId || !formData.department) {
+            toast({
+              title: 'Missing Information',
+              description: 'Please provide your ID and department.',
+              variant: 'destructive',
+            });
+            return false;
+          }
+        }
+        return true;
+      case 2:
+        if (!formData.dataController) {
+          toast({
+            title: 'Missing Information',
+            description: 'Please specify the department/office involved.',
+            variant: 'destructive',
+          });
+          return false;
+        }
+        return true;
+      case 3:
+        if (!formData.category || !formData.dateOfIncident || !formData.description) {
+          toast({
+            title: 'Missing Information',
+            description: 'Please fill in all complaint details.',
+            variant: 'destructive',
+          });
+          return false;
+        }
+        return true;
+      case 4:
+        return true; // Documents are optional
+      case 5:
+        if (!consentGiven) {
+          toast({
+            title: 'Consent Required',
+            description: 'Please provide your consent to proceed.',
+            variant: 'destructive',
+          });
+          return false;
+        }
+        return true;
+      default:
+        return true;
+    }
+  };
+
+  const handleNext = () => {
+    if (validateStep(currentStep)) {
+      setCurrentStep(prev => Math.min(prev + 1, STEPS.length));
+    }
+  };
+
+  const handleBack = () => {
+    setCurrentStep(prev => Math.max(prev - 1, 1));
+  };
+
+  const handleSubmit = async () => {
+    if (!validateStep(5)) return;
+    
+    setIsSubmitting(true);
+
+    try {
+      const complaintData = {
+        ...formData,
+        complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
+      };
+      const newComplaint = await addComplaint(complaintData);
+      
+      if (files.length > 0) {
+        for (const file of files) {
+          try {
+            await uploadAttachment(newComplaint.id, file);
+          } catch (error) {
+            console.error('Error uploading file:', error);
+          }
+        }
+      }
+      
+      toast({
+        title: 'Complaint Submitted Successfully',
+        description: 'Your complaint has been received and will be reviewed by the Data Protection Officer.',
+      });
+      navigate('/');
+    } catch (error) {
+      console.error('Error submitting complaint:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to submit complaint. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const renderStepContent = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="text-center mb-6">
+              <h3 className="font-serif text-xl font-semibold">Your Information</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Provide your contact details for case updates
+              </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="name">Full Name *</Label>
+                <Input
+                  id="name"
+                  placeholder="Enter your full name"
+                  value={formData.complainantName}
+                  onChange={e => handleChange('complainantName', e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email Address *</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="your.email@example.com"
+                  value={formData.complainantEmail}
+                  onChange={e => handleChange('complainantEmail', e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number *</Label>
+                <Input
+                  id="phone"
+                  placeholder="+254 7XX XXX XXX"
+                  value={formData.complainantPhone}
+                  onChange={e => handleChange('complainantPhone', e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="complainantType">I am a *</Label>
+                <Select
+                  value={formData.complainantType}
+                  onValueChange={value => handleChange('complainantType', value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select your role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {complainantTypes.map(type => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {formData.complainantType && formData.complainantType !== 'external' && (
+                <div className="space-y-2">
+                  <Label htmlFor="complainantId" className="flex items-center gap-2">
+                    <IdCard className="h-4 w-4" />
+                    Student/Staff ID {formData.complainantType !== 'other' && '*'}
+                  </Label>
+                  <Input
+                    id="complainantId"
+                    placeholder="e.g., NNP/2023/001 or STAFF/HR/001"
+                    value={formData.complainantId}
+                    onChange={e => handleChange('complainantId', e.target.value)}
+                  />
+                </div>
+              )}
+
+              {formData.complainantType && formData.complainantType !== 'external' && (
+                <div className="space-y-2">
+                  <Label htmlFor="department">Department {formData.complainantType !== 'other' && '*'}</Label>
+                  <Select
+                    value={formData.department}
+                    onValueChange={value => handleChange('department', value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select your department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {departments.map(dept => (
+                        <SelectItem key={dept} value={dept}>
+                          {dept}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+
+      case 2:
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="text-center mb-6">
+              <h3 className="font-serif text-xl font-semibold">Entity Involved</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                The department or office you are filing the complaint against
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="dataController">Department/Office Name *</Label>
+              <Input
+                id="dataController"
+                placeholder="e.g., Examinations, Student Affairs, Administration"
+                value={formData.dataController}
+                onChange={e => handleChange('dataController', e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground mt-2">
+                Specify the department, office, or entity that you believe has violated your data protection rights.
+              </p>
+            </div>
+          </div>
+        );
+
+      case 3:
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="text-center mb-6">
+              <h3 className="font-serif text-xl font-semibold">Complaint Details</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Describe the data protection violation
+              </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="category">Complaint Category *</Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={value => handleChange('category', value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {complaintCategories.map(category => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="dateOfIncident" className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  Date of Incident *
+                </Label>
+                <Input
+                  id="dateOfIncident"
+                  type="date"
+                  value={formData.dateOfIncident}
+                  onChange={e => handleChange('dateOfIncident', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Detailed Description *</Label>
+              <Textarea
+                id="description"
+                placeholder="Provide a detailed description of the data protection violation, including any evidence or documentation you may have..."
+                rows={6}
+                value={formData.description}
+                onChange={e => handleChange('description', e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Include dates, actions taken, and any communication with the data controller
+              </p>
+            </div>
+          </div>
+        );
+
+      case 4:
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="text-center mb-6">
+              <h3 className="font-serif text-xl font-semibold">Supporting Documents</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Attach any evidence or relevant documentation (optional)
+              </p>
+            </div>
+
+            <FileUpload 
+              files={files} 
+              onFilesChange={setFiles} 
+              disabled={isSubmitting} 
+            />
+
+            <p className="text-xs text-muted-foreground text-center">
+              You can upload up to 5 files (PDF, images, or documents). Max 10MB each.
+            </p>
+          </div>
+        );
+
+      case 5:
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="text-center mb-6">
+              <h3 className="font-serif text-xl font-semibold">Consent & Declaration</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Required under the Data Protection Act, 2019
+              </p>
+            </div>
+
+            {/* Summary */}
+            <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-3">
+              <h4 className="font-medium text-sm">Review Your Submission</h4>
+              <div className="grid gap-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Name:</span>
+                  <span className="font-medium">{formData.complainantName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Email:</span>
+                  <span className="font-medium">{formData.complainantEmail}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Entity:</span>
+                  <span className="font-medium">{formData.dataController}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Category:</span>
+                  <span className="font-medium">{formData.category}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Documents:</span>
+                  <span className="font-medium">{files.length} file(s)</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-muted bg-muted/30 p-4">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                By submitting this complaint, your personal data will be processed by the Data Protection Officer 
+                for the purpose of investigating and resolving your complaint. Your data will be handled in accordance 
+                with our{' '}
+                <Link to="/privacy" className="font-medium text-primary hover:underline">
+                  Privacy Notice
+                </Link>{' '}
+                and the Data Protection Act, 2019 (Kenya).
+              </p>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="consent"
+                checked={consentGiven}
+                onCheckedChange={(checked) => setConsentGiven(checked === true)}
+                className="mt-1"
+              />
+              <Label htmlFor="consent" className="text-sm leading-relaxed cursor-pointer">
+                I consent to the processing of my personal data for the purpose of handling this complaint. 
+                I confirm that the information provided is true and accurate to the best of my knowledge.
+              </Label>
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Progress Indicator */}
+      <div className="relative">
+        <div className="flex justify-between">
+          {STEPS.map((step, index) => {
+            const StepIcon = step.icon;
+            const isCompleted = currentStep > step.id;
+            const isCurrent = currentStep === step.id;
+            
+            return (
+              <div key={step.id} className="flex flex-col items-center relative z-10">
+                <div
+                  className={cn(
+                    "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300",
+                    isCompleted && "bg-primary text-primary-foreground",
+                    isCurrent && "bg-primary text-primary-foreground ring-4 ring-primary/20",
+                    !isCompleted && !isCurrent && "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {isCompleted ? (
+                    <Check className="h-5 w-5" />
+                  ) : (
+                    <StepIcon className="h-5 w-5" />
+                  )}
+                </div>
+                <span className={cn(
+                  "mt-2 text-xs font-medium hidden sm:block",
+                  isCurrent ? "text-primary" : "text-muted-foreground"
+                )}>
+                  {step.title}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        
+        {/* Progress Line */}
+        <div className="absolute top-5 left-0 right-0 h-0.5 bg-muted -z-0">
+          <div 
+            className="h-full bg-primary transition-all duration-500"
+            style={{ width: `${((currentStep - 1) / (STEPS.length - 1)) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Step Content */}
+      <div className="card-elevated p-6 min-h-[400px]">
+        {renderStepContent()}
+      </div>
+
+      {/* Navigation */}
+      <div className="flex justify-between gap-4">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleBack}
+          disabled={currentStep === 1 || isSubmitting}
+          className="gap-2"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Back
+        </Button>
+
+        {currentStep < STEPS.length ? (
+          <Button
+            type="button"
+            onClick={handleNext}
+            disabled={isSubmitting}
+            className="gap-2"
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="hero"
+            onClick={handleSubmit}
+            disabled={isSubmitting || !consentGiven}
+            className="gap-2"
+          >
+            {isSubmitting ? (
+              'Submitting...'
+            ) : (
+              <>
+                <Send className="h-4 w-4" />
+                Submit Complaint
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+
+      {/* Step Counter (Mobile) */}
+      <p className="text-center text-sm text-muted-foreground sm:hidden">
+        Step {currentStep} of {STEPS.length}
+      </p>
+    </div>
+  );
+};
