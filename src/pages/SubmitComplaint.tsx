@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { ComplaintForm } from '@/components/ComplaintForm';
+import { ComplaintFormWizard } from '@/components/ComplaintFormWizard';
 import { AlertCircle, Shield, Info } from 'lucide-react';
 
 const SubmitComplaint = () => {
@@ -68,7 +68,7 @@ const SubmitComplaint = () => {
           </div>
 
           <div className="animate-slide-up" style={{ animationDelay: '0.15s' }}>
-            <ComplaintForm />
+            <ComplaintFormWizard />
           </div>
         </div>
       </main>
