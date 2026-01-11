@@ -1,4 +1,4 @@
-import { LogOut, User } from 'lucide-react';
+import { LogOut, User, UserCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -43,6 +43,12 @@ export const Header = () => {
               </Button>
               <Button variant="ghost" asChild>
                 <Link to="/track">Track Complaint</Link>
+              </Button>
+              <Button variant="ghost" asChild>
+                <Link to="/dsar">
+                  <UserCheck className="h-4 w-4 mr-1" />
+                  DSAR
+                </Link>
               </Button>
               {user ? (
                 <>
