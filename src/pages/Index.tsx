@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { PublicStatsWidget } from '@/components/PublicStatsWidget';
-import { Shield, FileText, Scale, CheckCircle, ArrowRight } from 'lucide-react';
+import { Shield, FileText, Scale, CheckCircle, ArrowRight, UserCheck, Search } from 'lucide-react';
 
 const Index = () => {
   return (
@@ -115,6 +115,62 @@ const Index = () => {
               </p>
             </div>
             <PublicStatsWidget />
+          </div>
+        </section>
+
+        {/* DSAR Section */}
+        <section className="border-t border-border bg-primary/5 py-16">
+          <div className="container">
+            <div className="mx-auto max-w-4xl">
+              <div className="grid gap-8 md:grid-cols-2 items-center">
+                <div>
+                  <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm text-primary">
+                    <UserCheck className="h-4 w-4" />
+                    Data Subject Rights
+                  </div>
+                  <h2 className="mb-4 font-serif text-2xl font-bold">
+                    Exercise Your Data Rights
+                  </h2>
+                  <p className="mb-6 text-muted-foreground">
+                    Under the Kenya Data Protection Act 2019, you have the right to access, 
+                    correct, delete, or transfer your personal data. Submit a Data Subject 
+                    Access Request (DSAR) to exercise these rights.
+                  </p>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Button variant="hero" size="lg" asChild>
+                      <Link to="/dsar">
+                        <UserCheck className="h-5 w-5" />
+                        Submit DSAR Request
+                      </Link>
+                    </Button>
+                    <Button variant="outline" size="lg" asChild>
+                      <Link to="/dsar/track">
+                        <Search className="h-4 w-4" />
+                        Track DSAR Status
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-lg border border-border bg-background p-4 text-center">
+                    <div className="mb-2 text-2xl font-bold text-primary">Access</div>
+                    <p className="text-xs text-muted-foreground">Request a copy of your data</p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background p-4 text-center">
+                    <div className="mb-2 text-2xl font-bold text-primary">Rectify</div>
+                    <p className="text-xs text-muted-foreground">Correct inaccurate data</p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background p-4 text-center">
+                    <div className="mb-2 text-2xl font-bold text-primary">Erase</div>
+                    <p className="text-xs text-muted-foreground">Delete your personal data</p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background p-4 text-center">
+                    <div className="mb-2 text-2xl font-bold text-primary">Port</div>
+                    <p className="text-xs text-muted-foreground">Transfer your data</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
