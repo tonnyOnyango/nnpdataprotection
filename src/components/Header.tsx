@@ -1,8 +1,16 @@
-import { LogOut, User, UserCheck } from 'lucide-react';
+import { LogOut, User, ChevronDown, FileText, Search, UserCheck, AlertTriangle } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.jpg';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 
 export const Header = () => {
   const location = useLocation();
@@ -38,18 +46,54 @@ export const Header = () => {
               <Button variant="ghost" asChild>
                 <Link to="/">Home</Link>
               </Button>
-              <Button variant="ghost" asChild>
-                <Link to="/submit">Report Violation</Link>
-              </Button>
-              <Button variant="ghost" asChild>
-                <Link to="/track">Track Complaint</Link>
-              </Button>
-              <Button variant="ghost" asChild>
-                <Link to="/dsar">
-                  <UserCheck className="h-4 w-4 mr-1" />
-                  DSAR
-                </Link>
-              </Button>
+              
+              {/* Services Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="gap-1">
+                    Services
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 bg-popover">
+                  <DropdownMenuLabel className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-primary" />
+                    Report Violations
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem asChild>
+                    <Link to="/submit" className="flex items-center gap-2 cursor-pointer">
+                      <FileText className="h-4 w-4" />
+                      Submit Complaint
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/track" className="flex items-center gap-2 cursor-pointer">
+                      <Search className="h-4 w-4" />
+                      Track Complaint
+                    </Link>
+                  </DropdownMenuItem>
+                  
+                  <DropdownMenuSeparator />
+                  
+                  <DropdownMenuLabel className="flex items-center gap-2">
+                    <UserCheck className="h-4 w-4 text-primary" />
+                    Data Subject Rights
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem asChild>
+                    <Link to="/dsar" className="flex items-center gap-2 cursor-pointer">
+                      <FileText className="h-4 w-4" />
+                      Submit DSAR Request
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/dsar/track" className="flex items-center gap-2 cursor-pointer">
+                      <Search className="h-4 w-4" />
+                      Track DSAR Status
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               {user ? (
                 <>
                   {isDPO && (
