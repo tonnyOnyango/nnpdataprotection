@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { Button } from './ui/button';
@@ -14,14 +14,18 @@ import {
   SelectValue,
 } from './ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
+import { Alert, AlertDescription } from './ui/alert';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { 
   FileText, User, Building, Shield, ChevronLeft, ChevronRight, Check,
-  CheckCircle, Clock, Mail
+  CheckCircle, Clock, Mail, Save, Trash2, Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { departments } from '@/types/complaint';
+
+const DRAFT_STORAGE_KEY = 'dsar_form_draft';
+const DRAFT_STEP_KEY = 'dsar_form_step';
 
 const STEPS = [
   { id: 1, title: 'Request Type', icon: FileText },
@@ -90,14 +94,16 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-export const DSARFormWizard = () => {
-  const { toast } = useToast();
-  const [currentStep, setCurrentStep] = useState(1);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [referenceId, setReferenceId] = useState<string>("");
-  const [consentGiven, setConsentGiven] = useState(false);
-  const [formData, setFormData] = useState({
+const getInitialFormData = () => {
+  try {
+    const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (e) {
+    console.error('Error loading draft:', e);
+  }
+  return {
     request_type: '',
     full_name: '',
     email: '',
@@ -106,7 +112,68 @@ export const DSARFormWizard = () => {
     relationship_to_data: '',
     department: '',
     description: '',
-  });
+  };
+};
+
+const getInitialStep = () => {
+  try {
+    const saved = localStorage.getItem(DRAFT_STEP_KEY);
+    if (saved) {
+      const step = parseInt(saved, 10);
+      if (step >= 1 && step <= STEPS.length) return step;
+    }
+  } catch (e) {
+    console.error('Error loading step:', e);
+  }
+  return 1;
+};
+
+export const DSARFormWizard = () => {
+  const { toast } = useToast();
+  const [currentStep, setCurrentStep] = useState(getInitialStep);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [referenceId, setReferenceId] = useState<string>("");
+  const [consentGiven, setConsentGiven] = useState(false);
+  const [formData, setFormData] = useState(getInitialFormData);
+  const [hasDraft, setHasDraft] = useState(() => !!localStorage.getItem(DRAFT_STORAGE_KEY));
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+
+  // Auto-save to localStorage when formData or step changes
+  useEffect(() => {
+    if (!isSubmitted) {
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(formData));
+        localStorage.setItem(DRAFT_STEP_KEY, currentStep.toString());
+        setLastSaved(new Date());
+        setHasDraft(true);
+      } catch (e) {
+        console.error('Error saving draft:', e);
+      }
+    }
+  }, [formData, currentStep, isSubmitted]);
+
+  const clearDraft = useCallback(() => {
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    localStorage.removeItem(DRAFT_STEP_KEY);
+    setHasDraft(false);
+    setFormData({
+      request_type: '',
+      full_name: '',
+      email: '',
+      phone: '',
+      id_number: '',
+      relationship_to_data: '',
+      department: '',
+      description: '',
+    });
+    setCurrentStep(1);
+    setConsentGiven(false);
+    toast({
+      title: 'Draft Cleared',
+      description: 'Your saved progress has been removed.',
+    });
+  }, [toast]);
 
   const handleChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -203,6 +270,10 @@ export const DSARFormWizard = () => {
 
       setReferenceId(result.id.slice(0, 8).toUpperCase());
       setIsSubmitted(true);
+      // Clear draft after successful submission
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      localStorage.removeItem(DRAFT_STEP_KEY);
+      setHasDraft(false);
       toast({
         title: 'DSAR Request Submitted',
         description: 'Your request has been received and will be processed within 30 days.',
@@ -530,7 +601,42 @@ export const DSARFormWizard = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {/* Auto-save & Tracking Notice */}
+      <Alert className="border-primary/20 bg-primary/5">
+        <Info className="h-4 w-4 text-primary" />
+        <AlertDescription className="text-sm">
+          <span className="font-medium">Your progress is auto-saved</span> — You can leave and return anytime without losing your data.
+          After submission, <Link to="/dsar/track" className="font-medium text-primary underline underline-offset-2 hover:text-primary/80">track your request status</Link> using your email and reference ID.
+        </AlertDescription>
+      </Alert>
+
+      {/* Draft Status Bar */}
+      {hasDraft && (
+        <div className="flex items-center justify-between bg-muted/50 rounded-lg px-4 py-2 text-sm">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Save className="h-4 w-4 text-green-600" />
+            <span>
+              Draft saved
+              {lastSaved && (
+                <span className="text-xs ml-1">
+                  ({lastSaved.toLocaleTimeString()})
+                </span>
+              )}
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearDraft}
+            className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1 h-7"
+          >
+            <Trash2 className="h-3 w-3" />
+            Clear Draft
+          </Button>
+        </div>
+      )}
+
       {/* Progress Indicator */}
       <div className="relative">
         <div className="flex justify-between">
