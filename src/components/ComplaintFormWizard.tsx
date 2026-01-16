@@ -218,11 +218,16 @@ export const ComplaintFormWizard = () => {
       localStorage.removeItem(DRAFT_STEP_KEY);
       setHasDraft(false);
       
-      toast({
-        title: 'Complaint Submitted Successfully',
-        description: 'Your complaint has been received and will be reviewed by the Data Protection Officer.',
+      // Navigate to success page with complaint details
+      navigate('/submit/success', {
+        state: {
+          complaintId: newComplaint.id,
+          category: formData.category,
+          dataController: formData.dataController,
+          complainantName: formData.complainantName,
+          complainantEmail: formData.complainantEmail,
+        }
       });
-      navigate('/');
     } catch (error) {
       console.error('Error submitting complaint:', error);
       toast({

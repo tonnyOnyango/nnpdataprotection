@@ -8,6 +8,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { CookieConsent } from "@/components/CookieConsent";
 import Index from "./pages/Index";
 import SubmitComplaint from "./pages/SubmitComplaint";
+import ComplaintSuccess from "./pages/ComplaintSuccess";
 import TrackComplaint from "./pages/TrackComplaint";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -28,6 +29,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/submit" element={<SubmitComplaint />} />
+            <Route path="/submit/success" element={<ComplaintSuccess />} />
             <Route path="/track" element={<TrackComplaint />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/auth" element={<Auth />} />
