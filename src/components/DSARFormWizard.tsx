@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -129,11 +129,10 @@ const getInitialStep = () => {
 };
 
 export const DSARFormWizard = () => {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(getInitialStep);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [referenceId, setReferenceId] = useState<string>("");
   const [consentGiven, setConsentGiven] = useState(false);
   const [formData, setFormData] = useState(getInitialFormData);
   const [hasDraft, setHasDraft] = useState(() => !!localStorage.getItem(DRAFT_STORAGE_KEY));
@@ -141,17 +140,15 @@ export const DSARFormWizard = () => {
 
   // Auto-save to localStorage when formData or step changes
   useEffect(() => {
-    if (!isSubmitted) {
-      try {
-        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(formData));
-        localStorage.setItem(DRAFT_STEP_KEY, currentStep.toString());
-        setLastSaved(new Date());
-        setHasDraft(true);
-      } catch (e) {
-        console.error('Error saving draft:', e);
-      }
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(formData));
+      localStorage.setItem(DRAFT_STEP_KEY, currentStep.toString());
+      setLastSaved(new Date());
+      setHasDraft(true);
+    } catch (e) {
+      console.error('Error saving draft:', e);
     }
-  }, [formData, currentStep, isSubmitted]);
+  }, [formData, currentStep]);
 
   const clearDraft = useCallback(() => {
     localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -268,15 +265,19 @@ export const DSARFormWizard = () => {
 
       if (error) throw error;
 
-      setReferenceId(result.id.slice(0, 8).toUpperCase());
-      setIsSubmitted(true);
       // Clear draft after successful submission
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       localStorage.removeItem(DRAFT_STEP_KEY);
       setHasDraft(false);
-      toast({
-        title: 'DSAR Request Submitted',
-        description: 'Your request has been received and will be processed within 30 days.',
+
+      // Navigate to success page with request details
+      navigate('/dsar/success', {
+        state: {
+          requestId: result.id,
+          requestType: formData.request_type,
+          fullName: formData.full_name,
+          email: formData.email,
+        }
       });
     } catch (error) {
       console.error('Error submitting DSAR request:', error);
@@ -290,58 +291,6 @@ export const DSARFormWizard = () => {
     }
   };
 
-  if (isSubmitted) {
-    return (
-      <Card className="max-w-2xl mx-auto animate-fade-in">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-4">
-            <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
-          </div>
-          <CardTitle className="text-2xl text-green-700 dark:text-green-400">Request Submitted Successfully</CardTitle>
-          <CardDescription>
-            Your Data Subject Access Request has been received
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="bg-muted p-4 rounded-lg text-center">
-            <p className="text-sm text-muted-foreground mb-1">Reference Number</p>
-            <p className="text-2xl font-mono font-bold text-primary">DSAR-{referenceId}</p>
-          </div>
-          <div className="space-y-3 text-sm">
-            <div className="flex items-start gap-3">
-              <Clock className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <p>
-                <strong>Response Timeline:</strong> Under the DPA 2019, we will respond to your 
-                request within 30 days of receipt.
-              </p>
-            </div>
-            <div className="flex items-start gap-3">
-              <Mail className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <p>
-                <strong>Confirmation:</strong> A confirmation email has been sent to your 
-                registered email address.
-              </p>
-            </div>
-            <div className="flex items-start gap-3">
-              <Shield className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <p>
-                <strong>Identity Verification:</strong> We may contact you to verify your 
-                identity before processing your request.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 pt-4">
-            <Button asChild className="flex-1">
-              <Link to="/dsar/track">Track Your Request</Link>
-            </Button>
-            <Button variant="outline" asChild className="flex-1">
-              <Link to="/">Return to Home</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
 
   const renderStepContent = () => {
     switch (currentStep) {

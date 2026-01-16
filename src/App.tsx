@@ -14,6 +14,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
 import DSARRequest from "./pages/DSARRequest";
+import DSARSuccess from "./pages/DSARSuccess";
 import TrackDSAR from "./pages/TrackDSAR";
 import NotFound from "./pages/NotFound";
 
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dsar" element={<DSARRequest />} />
+            <Route path="/dsar/success" element={<DSARSuccess />} />
             <Route path="/dsar/track" element={<TrackDSAR />} />
             <Route
               path="/admin"
