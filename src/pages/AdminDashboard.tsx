@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { StatsCard } from '@/components/StatsCard';
@@ -7,9 +7,11 @@ import { ComplaintDetail } from '@/components/ComplaintDetail';
 import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
+import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { Complaint, ComplaintStatus } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -44,6 +46,13 @@ import {
   ClipboardList,
 } from 'lucide-react';
 
+interface NewComplaint {
+  id: string;
+  complainant_name: string;
+  category: string;
+  created_at: string;
+}
+
 const AdminDashboard = () => {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [stats, setStats] = useState({ total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 });
@@ -52,9 +61,10 @@ const AdminDashboard = () => {
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('complaints');
+  const [newComplaintNotification, setNewComplaintNotification] = useState<NewComplaint | null>(null);
   const { user, isAdmin } = useAuth();
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
       const complaintsData = await getComplaints();
@@ -66,11 +76,61 @@ const AdminDashboard = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
+  // Initial data load
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
+
+  // Real-time subscription for new complaints
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-complaints')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'complaints',
+        },
+        (payload) => {
+          const newComplaint = payload.new as NewComplaint;
+          
+          // Show toast notification
+          toast.success('New Complaint Received', {
+            description: `${newComplaint.complainant_name} - ${newComplaint.category.replace(/_/g, ' ')}`,
+          });
+
+          // Show visual notification
+          setNewComplaintNotification(newComplaint);
+
+          // Auto-dismiss after 10 seconds
+          setTimeout(() => {
+            setNewComplaintNotification((current) => 
+              current?.id === newComplaint.id ? null : current
+            );
+          }, 10000);
+
+          // Refresh the data
+          loadData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [loadData]);
+
+  const handleViewNewComplaint = (id: string) => {
+    setNewComplaintNotification(null);
+    handleViewComplaint(id);
+  };
+
+  const dismissNotification = () => {
+    setNewComplaintNotification(null);
+  };
 
   const filteredComplaints = complaints.filter(complaint => {
     const matchesSearch = 
@@ -291,6 +351,15 @@ const AdminDashboard = () => {
               open={!!selectedComplaint}
               onClose={() => setSelectedComplaint(null)}
               onUpdate={loadData}
+            />
+          )}
+
+          {/* Real-time Notification */}
+          {newComplaintNotification && (
+            <NewComplaintNotification
+              complaint={newComplaintNotification}
+              onView={handleViewNewComplaint}
+              onDismiss={dismissNotification}
             />
           )}
         </div>
