@@ -1,5 +1,6 @@
 import { Complaint, complainantTypes } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
+import { PriorityBadge } from './PriorityBadge';
 import { Button } from './ui/button';
 import { ChevronRight, Calendar, Building, GraduationCap, IdCard } from 'lucide-react';
 
@@ -21,11 +22,12 @@ export const ComplaintCard = ({ complaint, onView }: ComplaintCardProps) => {
     <div className="card-elevated p-5 transition-all duration-200 hover:scale-[1.01]">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-3 mb-2 flex-wrap">
             <h4 className="font-serif font-semibold truncate">
               {complaint.complainantName}
             </h4>
             <StatusBadge status={complaint.status} />
+            <PriorityBadge priority={complaint.priority} />
           </div>
           
           <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-3">

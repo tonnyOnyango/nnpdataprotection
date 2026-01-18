@@ -1,5 +1,7 @@
 export type ComplaintStatus = 'pending' | 'reviewing' | 'resolved' | 'rejected';
 
+export type ComplaintPriority = 'low' | 'medium' | 'high' | 'urgent';
+
 export type ComplainantType = 'student' | 'staff' | 'alumni' | 'external' | 'other';
 
 export interface ComplaintAttachment {
@@ -25,6 +27,7 @@ export interface Complaint {
   description: string;
   dateOfIncident: string;
   status: ComplaintStatus;
+  priority: ComplaintPriority;
   createdAt: string;
   updatedAt: string;
   adminNotes?: string;
@@ -100,4 +103,11 @@ export const complainantTypes: { value: ComplainantType; label: string }[] = [
   { value: 'alumni', label: 'Alumni/Former Student' },
   { value: 'external', label: 'External Party (visitor, training participant, etc.)' },
   { value: 'other', label: 'Other' },
+];
+
+export const priorityLevels: { value: ComplaintPriority; label: string; color: string }[] = [
+  { value: 'low', label: 'Low', color: 'bg-muted text-muted-foreground' },
+  { value: 'medium', label: 'Medium', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
+  { value: 'high', label: 'High', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' },
+  { value: 'urgent', label: 'Urgent', color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
 ];

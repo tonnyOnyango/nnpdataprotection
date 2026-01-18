@@ -67,7 +67,11 @@ const statusConfig: Record<DSARStatus, { label: string; variant: 'default' | 'se
   rejected: { label: 'Rejected', variant: 'destructive', icon: XCircle },
 };
 
-export function DSARManager() {
+interface DSARManagerProps {
+  refreshTrigger?: number;
+}
+
+export function DSARManager({ refreshTrigger }: DSARManagerProps) {
   const [requests, setRequests] = useState<DSARRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,7 +101,7 @@ export function DSARManager() {
 
   useEffect(() => {
     loadRequests();
-  }, []);
+  }, [refreshTrigger]);
 
   const filteredRequests = requests.filter((request) => {
     const matchesSearch =

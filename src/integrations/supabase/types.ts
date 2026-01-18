@@ -138,6 +138,7 @@ export type Database = {
           department: string | null
           description: string
           id: string
+          priority: string | null
           status: string
           updated_at: string
         }
@@ -156,6 +157,7 @@ export type Database = {
           department?: string | null
           description: string
           id?: string
+          priority?: string | null
           status?: string
           updated_at?: string
         }
@@ -174,6 +176,7 @@ export type Database = {
           department?: string | null
           description?: string
           id?: string
+          priority?: string | null
           status?: string
           updated_at?: string
         }
