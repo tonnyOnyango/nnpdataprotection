@@ -1,4 +1,4 @@
-import { Complaint, ComplaintStatus, ComplainantType, ComplaintAttachment } from '@/types/complaint';
+import { Complaint, ComplaintStatus, ComplaintPriority, ComplainantType, ComplaintAttachment } from '@/types/complaint';
 import { supabase } from '@/integrations/supabase/client';
 
 // Fetch all complaints from the database
@@ -26,6 +26,7 @@ export const getComplaints = async (): Promise<Complaint[]> => {
     description: row.description,
     dateOfIncident: row.date_of_incident,
     status: row.status as ComplaintStatus,
+    priority: (row.priority as ComplaintPriority) || 'medium',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     adminNotes: row.admin_notes || undefined,
@@ -58,6 +59,7 @@ export const getComplaintById = async (id: string): Promise<Complaint | undefine
     description: data.description,
     dateOfIncident: data.date_of_incident,
     status: data.status as ComplaintStatus,
+    priority: (data.priority as ComplaintPriority) || 'medium',
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     adminNotes: data.admin_notes || undefined,
@@ -66,7 +68,7 @@ export const getComplaintById = async (id: string): Promise<Complaint | undefine
 
 // Add a new complaint to the database
 export const addComplaint = async (
-  complaint: Omit<Complaint, 'id' | 'status' | 'createdAt' | 'updatedAt'>
+  complaint: Omit<Complaint, 'id' | 'status' | 'priority' | 'createdAt' | 'updatedAt'>
 ): Promise<Complaint> => {
   const { data, error } = await supabase
     .from('complaints')
@@ -104,21 +106,26 @@ export const addComplaint = async (
     description: data.description,
     dateOfIncident: data.date_of_incident,
     status: data.status as ComplaintStatus,
+    priority: (data.priority as ComplaintPriority) || 'medium',
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     adminNotes: data.admin_notes || undefined,
   };
 };
 
-// Update complaint status
+// Update complaint status and/or priority
 export const updateComplaintStatus = async (
   id: string,
   status: ComplaintStatus,
-  adminNotes?: string
+  adminNotes?: string,
+  priority?: ComplaintPriority
 ): Promise<Complaint | undefined> => {
-  const updateData: { status: string; admin_notes?: string } = { status };
+  const updateData: { status: string; admin_notes?: string; priority?: string } = { status };
   if (adminNotes !== undefined) {
     updateData.admin_notes = adminNotes;
+  }
+  if (priority !== undefined) {
+    updateData.priority = priority;
   }
 
   const { data, error } = await supabase
@@ -146,6 +153,7 @@ export const updateComplaintStatus = async (
     description: data.description,
     dateOfIncident: data.date_of_incident,
     status: data.status as ComplaintStatus,
+    priority: (data.priority as ComplaintPriority) || 'medium',
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     adminNotes: data.admin_notes || undefined,

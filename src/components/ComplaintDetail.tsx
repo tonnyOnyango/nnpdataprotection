@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Complaint, ComplaintStatus, complainantTypes, ComplaintAttachment } from '@/types/complaint';
+import { Complaint, ComplaintStatus, ComplaintPriority, complainantTypes, priorityLevels, ComplaintAttachment } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
+import { PriorityBadge } from './PriorityBadge';
 import { AdminFollowups } from './AdminFollowups';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
@@ -38,6 +39,7 @@ import {
   Image,
   File,
   Download,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface ComplaintDetailProps {
@@ -50,6 +52,7 @@ interface ComplaintDetailProps {
 export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: ComplaintDetailProps) => {
   const { toast } = useToast();
   const [status, setStatus] = useState<ComplaintStatus>(complaint.status);
+  const [priority, setPriority] = useState<ComplaintPriority>(complaint.priority);
   const [adminNotes, setAdminNotes] = useState(complaint.adminNotes || '');
   const [isSaving, setIsSaving] = useState(false);
   const [attachments, setAttachments] = useState<ComplaintAttachment[]>([]);
@@ -80,7 +83,7 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
     setIsSaving(true);
     
     try {
-      await updateComplaintStatus(complaint.id, status, adminNotes);
+      await updateComplaintStatus(complaint.id, status, adminNotes, priority);
       
       toast({
         title: 'Complaint Updated',
@@ -118,9 +121,10 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-3 font-serif">
-            <span>Complaint #{complaint.id}</span>
+          <DialogTitle className="flex items-center gap-3 font-serif flex-wrap">
+            <span>Complaint #{complaint.id.slice(0, 8)}</span>
             <StatusBadge status={complaint.status} />
+            <PriorityBadge priority={complaint.priority} />
           </DialogTitle>
         </DialogHeader>
 
@@ -271,19 +275,44 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
           <div className="space-y-4 rounded-lg border-2 border-primary/20 bg-primary/5 p-4">
             <h4 className="font-serif font-semibold">DPO Actions</h4>
             
-            <div className="space-y-2">
-              <Label htmlFor="status">Update Status</Label>
-              <Select value={status} onValueChange={(v) => setStatus(v as ComplaintStatus)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pending">Pending Review</SelectItem>
-                  <SelectItem value="reviewing">Under Review</SelectItem>
-                  <SelectItem value="resolved">Resolved</SelectItem>
-                  <SelectItem value="rejected">Rejected</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="status">Update Status</Label>
+                <Select value={status} onValueChange={(v) => setStatus(v as ComplaintStatus)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pending Review</SelectItem>
+                    <SelectItem value="reviewing">Under Review</SelectItem>
+                    <SelectItem value="resolved">Resolved</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="priority">Priority Level</Label>
+                <Select value={priority} onValueChange={(v) => setPriority(v as ComplaintPriority)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {priorityLevels.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className={`h-3 w-3 ${
+                            p.value === 'urgent' ? 'text-red-500' :
+                            p.value === 'high' ? 'text-amber-500' :
+                            p.value === 'medium' ? 'text-blue-500' : 'text-muted-foreground'
+                          }`} />
+                          {p.label}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-2">

@@ -8,7 +8,8 @@ import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
-import { Complaint, ComplaintStatus } from '@/types/complaint';
+import { NewDSARNotification } from '@/components/NewDSARNotification';
+import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -44,6 +45,7 @@ import {
   FileSpreadsheet,
   FileDown,
   ClipboardList,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface NewComplaint {
@@ -53,15 +55,25 @@ interface NewComplaint {
   created_at: string;
 }
 
+interface NewDSARRequest {
+  id: string;
+  full_name: string;
+  request_type: string;
+  created_at: string;
+}
+
 const AdminDashboard = () => {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [stats, setStats] = useState({ total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 });
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all'>('all');
+  const [priorityFilter, setPriorityFilter] = useState<ComplaintPriority | 'all'>('all');
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('complaints');
   const [newComplaintNotification, setNewComplaintNotification] = useState<NewComplaint | null>(null);
+  const [newDSARNotification, setNewDSARNotification] = useState<NewDSARRequest | null>(null);
+  const [dsarRefreshTrigger, setDsarRefreshTrigger] = useState(0);
   const { user, isAdmin } = useAuth();
 
   const loadData = useCallback(async () => {
@@ -123,27 +135,85 @@ const AdminDashboard = () => {
     };
   }, [loadData]);
 
+  // Real-time subscription for new DSAR requests
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-dsar')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'dsar_requests',
+        },
+        (payload) => {
+          const newRequest = payload.new as NewDSARRequest;
+          
+          // Show toast notification
+          toast.success('New DSAR Request Received', {
+            description: `${newRequest.full_name} - ${newRequest.request_type.replace(/_/g, ' ')}`,
+          });
+
+          // Show visual notification
+          setNewDSARNotification(newRequest);
+
+          // Auto-dismiss after 10 seconds
+          setTimeout(() => {
+            setNewDSARNotification((current) => 
+              current?.id === newRequest.id ? null : current
+            );
+          }, 10000);
+
+          // Trigger DSAR refresh
+          setDsarRefreshTrigger(prev => prev + 1);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   const handleViewNewComplaint = (id: string) => {
     setNewComplaintNotification(null);
     handleViewComplaint(id);
   };
 
-  const dismissNotification = () => {
+  const dismissComplaintNotification = () => {
     setNewComplaintNotification(null);
   };
 
-  const filteredComplaints = complaints.filter(complaint => {
-    const matchesSearch = 
-      complaint.complainantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      complaint.dataController.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      complaint.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (complaint.department?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
-      (complaint.complainantId?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-    
-    const matchesStatus = statusFilter === 'all' || complaint.status === statusFilter;
-    
-    return matchesSearch && matchesStatus;
-  });
+  const handleViewNewDSAR = (id: string) => {
+    setNewDSARNotification(null);
+    setActiveTab('dsar');
+  };
+
+  const dismissDSARNotification = () => {
+    setNewDSARNotification(null);
+  };
+
+  const filteredComplaints = complaints
+    .filter(complaint => {
+      const matchesSearch = 
+        complaint.complainantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        complaint.dataController.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        complaint.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (complaint.department?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
+        (complaint.complainantId?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
+      
+      const matchesStatus = statusFilter === 'all' || complaint.status === statusFilter;
+      const matchesPriority = priorityFilter === 'all' || complaint.priority === priorityFilter;
+      
+      return matchesSearch && matchesStatus && matchesPriority;
+    })
+    // Sort by priority (urgent first) then by date
+    .sort((a, b) => {
+      const priorityOrder: Record<ComplaintPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+      const priorityDiff = priorityOrder[a.priority] - priorityOrder[b.priority];
+      if (priorityDiff !== 0) return priorityDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
   const handleViewComplaint = async (id: string) => {
     const complaint = await getComplaintById(id);
@@ -256,7 +326,7 @@ const AdminDashboard = () => {
                   />
                 </div>
                 <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all')}>
-                  <SelectTrigger className="w-full sm:w-48">
+                  <SelectTrigger className="w-full sm:w-40">
                     <SelectValue placeholder="Filter by status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -265,6 +335,26 @@ const AdminDashboard = () => {
                     <SelectItem value="reviewing">Reviewing</SelectItem>
                     <SelectItem value="resolved">Resolved</SelectItem>
                     <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={priorityFilter} onValueChange={(v) => setPriorityFilter(v as ComplaintPriority | 'all')}>
+                  <SelectTrigger className="w-full sm:w-40">
+                    <SelectValue placeholder="Filter by priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Priorities</SelectItem>
+                    {priorityLevels.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className={`h-3 w-3 ${
+                            p.value === 'urgent' ? 'text-red-500' :
+                            p.value === 'high' ? 'text-amber-500' :
+                            p.value === 'medium' ? 'text-blue-500' : 'text-muted-foreground'
+                          }`} />
+                          {p.label}
+                        </div>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 
@@ -334,7 +424,7 @@ const AdminDashboard = () => {
             </TabsContent>
 
             <TabsContent value="dsar">
-              <DSARManager />
+              <DSARManager refreshTrigger={dsarRefreshTrigger} />
             </TabsContent>
 
             {isAdmin && (
@@ -354,12 +444,20 @@ const AdminDashboard = () => {
             />
           )}
 
-          {/* Real-time Notification */}
+          {/* Real-time Notifications */}
           {newComplaintNotification && (
             <NewComplaintNotification
               complaint={newComplaintNotification}
               onView={handleViewNewComplaint}
-              onDismiss={dismissNotification}
+              onDismiss={dismissComplaintNotification}
+            />
+          )}
+
+          {newDSARNotification && (
+            <NewDSARNotification
+              request={newDSARNotification}
+              onView={handleViewNewDSAR}
+              onDismiss={dismissDSARNotification}
             />
           )}
         </div>
