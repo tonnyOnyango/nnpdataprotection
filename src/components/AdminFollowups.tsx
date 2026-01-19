@@ -150,10 +150,37 @@ export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
     }
   };
 
-  const getAttachmentUrl = (filePath: string) => {
-    const { data } = supabase.storage.from('complaint-attachments').getPublicUrl(filePath);
-    return data.publicUrl;
+  const getAttachmentUrl = async (filePath: string): Promise<string> => {
+    const { data, error } = await supabase.storage
+      .from('complaint-attachments')
+      .createSignedUrl(filePath, 3600); // 1 hour expiry
+    if (error || !data) {
+      console.error('Error getting signed URL:', error);
+      return '';
+    }
+    return data.signedUrl;
   };
+
+  const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
+
+  // Generate signed URLs for all attachments when followups change
+  useEffect(() => {
+    const generateUrls = async () => {
+      const urls: Record<string, string> = {};
+      for (const followup of followups) {
+        if (followup.attachments) {
+          for (const att of followup.attachments) {
+            const url = await getAttachmentUrl(att.file_path);
+            urls[att.id] = url;
+          }
+        }
+      }
+      setAttachmentUrls(urls);
+    };
+    if (followups.length > 0) {
+      generateUrls();
+    }
+  }, [followups]);
 
   if (isLoading) {
     return (
@@ -205,20 +232,20 @@ export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
               {/* Attachments */}
               {followup.attachments && followup.attachments.length > 0 && (
                 <div className="mt-2 space-y-1">
-                  {followup.attachments.map((att) => (
-                    <a
-                      key={att.id}
-                      href={getAttachmentUrl(att.file_path)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-xs text-primary hover:underline"
-                    >
-                      {getFileIcon(att.mime_type)}
-                      <span>{att.file_name}</span>
-                      <span className="text-muted-foreground">({formatFileSize(att.file_size)})</span>
-                      <Download className="h-3 w-3" />
-                    </a>
-                  ))}
+                    {followup.attachments.map((att) => (
+                      <a
+                        key={att.id}
+                        href={attachmentUrls[att.id] || '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-xs text-primary hover:underline"
+                      >
+                        {getFileIcon(att.mime_type)}
+                        <span>{att.file_name}</span>
+                        <span className="text-muted-foreground">({formatFileSize(att.file_size)})</span>
+                        <Download className="h-3 w-3" />
+                      </a>
+                    ))}
                 </div>
               )}
             </div>

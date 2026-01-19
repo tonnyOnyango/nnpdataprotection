@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
-import { updateComplaintStatus, getComplaintAttachments, getAttachmentPublicUrl } from '@/lib/complaintStore';
+import { updateComplaintStatus, getComplaintAttachments, getAttachmentSignedUrl } from '@/lib/complaintStore';
 import { exportSingleComplaintToPDF } from '@/lib/exportUtils';
 import { useToast } from '@/hooks/use-toast';
 import { toast as sonnerToast } from 'sonner';
@@ -57,12 +57,22 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
   const [isSaving, setIsSaving] = useState(false);
   const [attachments, setAttachments] = useState<ComplaintAttachment[]>([]);
   const [loadingAttachments, setLoadingAttachments] = useState(false);
+  const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (open && complaint.id) {
       setLoadingAttachments(true);
       getComplaintAttachments(complaint.id)
-        .then(setAttachments)
+        .then(async (atts) => {
+          setAttachments(atts);
+          // Generate signed URLs for all attachments
+          const urls: Record<string, string> = {};
+          for (const att of atts) {
+            const url = await getAttachmentSignedUrl(att.filePath);
+            urls[att.id] = url;
+          }
+          setAttachmentUrls(urls);
+        })
         .finally(() => setLoadingAttachments(false));
     }
   }, [open, complaint.id]);
@@ -254,7 +264,7 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
                       className="h-8 w-8 shrink-0"
                     >
                       <a
-                        href={getAttachmentPublicUrl(attachment.filePath)}
+                        href={attachmentUrls[attachment.id] || '#'}
                         target="_blank"
                         rel="noopener noreferrer"
                         download={attachment.fileName}
