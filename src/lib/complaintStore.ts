@@ -251,6 +251,18 @@ export const getComplaintAttachments = async (
   }));
 };
 
+export const getAttachmentSignedUrl = async (filePath: string): Promise<string> => {
+  const { data, error } = await supabase.storage
+    .from('complaint-attachments')
+    .createSignedUrl(filePath, 3600); // 1 hour expiry
+  if (error || !data) {
+    console.error('Error getting signed URL:', error);
+    return '';
+  }
+  return data.signedUrl;
+};
+
+// Keep old function for backward compatibility but mark as deprecated
 export const getAttachmentPublicUrl = (filePath: string): string => {
   const { data } = supabase.storage
     .from('complaint-attachments')

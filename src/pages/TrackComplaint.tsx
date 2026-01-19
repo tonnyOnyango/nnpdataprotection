@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ComplaintFollowups } from '@/components/ComplaintFollowups';
-import { supabase } from '@/integrations/supabase/client';
+import { trackComplaintsByEmail } from '@/lib/trackingService';
 import { toast } from 'sonner';
 import { Search, FileText, Calendar, Building2, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
@@ -20,7 +20,6 @@ interface ComplaintResult {
   date_of_incident: string;
   created_at: string;
   updated_at: string;
-  complainant_email: string;
 }
 
 const TrackComplaint = () => {
@@ -43,14 +42,8 @@ const TrackComplaint = () => {
     setSelectedComplaint(null);
 
     try {
-      const { data, error } = await supabase
-        .from('complaints')
-        .select('id, status, category, data_controller, date_of_incident, created_at, updated_at, complainant_email')
-        .eq('complainant_email', email.trim().toLowerCase())
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-
+      const data = await trackComplaintsByEmail(email.trim());
+      
       if (data && data.length > 0) {
         setComplaints(data);
         if (data.length === 1) {
@@ -227,7 +220,7 @@ const TrackComplaint = () => {
               {/* Follow-up messages section */}
               <ComplaintFollowups 
                 complaintId={selectedComplaint.id} 
-                complainantEmail={selectedComplaint.complainant_email} 
+                complainantEmail={email.trim().toLowerCase()} 
               />
             </div>
           )}

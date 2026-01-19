@@ -1,0 +1,189 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+interface TrackRequest {
+  email: string;
+}
+
+interface FollowupRequest {
+  complaintId: string;
+  email: string;
+  message: string;
+}
+
+Deno.serve(async (req) => {
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const url = new URL(req.url);
+    const action = url.searchParams.get('action');
+
+    if (req.method === 'POST' && action === 'track') {
+      // Track complaints by email
+      const { email } = await req.json() as TrackRequest;
+
+      if (!email || typeof email !== 'string') {
+        return new Response(
+          JSON.stringify({ error: 'Email is required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+
+      // Fetch complaints for this email
+      const { data: complaints, error } = await supabase
+        .from('complaints')
+        .select('id, status, category, data_controller, date_of_incident, created_at, updated_at')
+        .eq('complainant_email', normalizedEmail)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching complaints:', error);
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch complaints' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ complaints: complaints || [] }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (req.method === 'POST' && action === 'followups') {
+      // Get followups for a specific complaint
+      const { complaintId, email } = await req.json() as { complaintId: string; email: string };
+
+      if (!complaintId || !email) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint ID and email are required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+
+      // Verify ownership
+      const { data: complaint, error: complaintError } = await supabase
+        .from('complaints')
+        .select('id')
+        .eq('id', complaintId)
+        .eq('complainant_email', normalizedEmail)
+        .maybeSingle();
+
+      if (complaintError || !complaint) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint not found or access denied' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Fetch followups
+      const { data: followups, error: followupsError } = await supabase
+        .from('complaint_followups')
+        .select('id, message, sender_type, created_at')
+        .eq('complaint_id', complaintId)
+        .order('created_at', { ascending: true });
+
+      if (followupsError) {
+        console.error('Error fetching followups:', followupsError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch followups' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ followups: followups || [] }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (req.method === 'POST' && action === 'submit-followup') {
+      // Submit a followup message
+      const { complaintId, email, message } = await req.json() as FollowupRequest;
+
+      if (!complaintId || !email || !message) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint ID, email, and message are required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+      const trimmedMessage = message.trim();
+
+      if (!trimmedMessage) {
+        return new Response(
+          JSON.stringify({ error: 'Message cannot be empty' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Verify ownership
+      const { data: complaint, error: complaintError } = await supabase
+        .from('complaints')
+        .select('id')
+        .eq('id', complaintId)
+        .eq('complainant_email', normalizedEmail)
+        .maybeSingle();
+
+      if (complaintError || !complaint) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint not found or access denied' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Insert followup
+      const { data: followup, error: insertError } = await supabase
+        .from('complaint_followups')
+        .insert({
+          complaint_id: complaintId,
+          message: trimmedMessage,
+          sender_type: 'complainant'
+        })
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error('Error inserting followup:', insertError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to submit followup' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, followup }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({ error: 'Invalid action' }),
+      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    return new Response(
+      JSON.stringify({ error: 'An unexpected error occurred' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
