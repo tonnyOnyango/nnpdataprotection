@@ -16,6 +16,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Alert, AlertDescription } from './ui/alert';
 import { supabase } from '@/integrations/supabase/client';
+import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 import { useToast } from '@/hooks/use-toast';
 import { 
   FileText, User, Building, Shield, ChevronLeft, ChevronRight, Check,
@@ -264,6 +265,18 @@ export const DSARFormWizard = () => {
         .single();
 
       if (error) throw error;
+
+      // Send email notification (non-blocking)
+      const requestTypeLabel = dsarRequestTypes.find(t => t.value === formData.request_type)?.label || formData.request_type;
+      sendNotification(
+        'dsar_submitted',
+        formData.email,
+        formData.full_name,
+        {
+          referenceId: formatReferenceId(result.id),
+          requestType: requestTypeLabel,
+        }
+      ).catch((err) => console.error('Failed to send notification:', err));
 
       // Clear draft after successful submission
       localStorage.removeItem(DRAFT_STORAGE_KEY);

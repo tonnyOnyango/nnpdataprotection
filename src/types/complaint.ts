@@ -31,6 +31,7 @@ export interface Complaint {
   createdAt: string;
   updatedAt: string;
   adminNotes?: string;
+  deadlineAt?: string;
 }
 
 // Based on Kenya Data Protection Act 2019 and ODPC guidelines

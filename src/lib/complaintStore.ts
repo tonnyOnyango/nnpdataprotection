@@ -30,6 +30,7 @@ export const getComplaints = async (): Promise<Complaint[]> => {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     adminNotes: row.admin_notes || undefined,
+    deadlineAt: row.deadline_at || undefined,
   }));
 };
 
@@ -63,6 +64,7 @@ export const getComplaintById = async (id: string): Promise<Complaint | undefine
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     adminNotes: data.admin_notes || undefined,
+    deadlineAt: data.deadline_at || undefined,
   };
 };
 
@@ -110,6 +112,7 @@ export const addComplaint = async (
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     adminNotes: data.admin_notes || undefined,
+    deadlineAt: data.deadline_at || undefined,
   };
 };
 
@@ -157,6 +160,7 @@ export const updateComplaintStatus = async (
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     adminNotes: data.admin_notes || undefined,
+    deadlineAt: data.deadline_at || undefined,
   };
 };
 

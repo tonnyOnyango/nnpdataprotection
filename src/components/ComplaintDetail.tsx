@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { Complaint, ComplaintStatus, ComplaintPriority, complainantTypes, priorityLevels, ComplaintAttachment } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
 import { PriorityBadge } from './PriorityBadge';
+import { DeadlineBadge } from './DeadlineBadge';
 import { AdminFollowups } from './AdminFollowups';
+import { ActivityTimeline } from './ActivityTimeline';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
@@ -19,7 +21,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from './ui/collapsible';
 import { updateComplaintStatus, getComplaintAttachments, getAttachmentSignedUrl } from '@/lib/complaintStore';
+import { logActivity } from '@/lib/activityLogger';
+import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 import { exportSingleComplaintToPDF } from '@/lib/exportUtils';
 import { useToast } from '@/hooks/use-toast';
 import { toast as sonnerToast } from 'sonner';
@@ -40,6 +49,8 @@ import {
   File,
   Download,
   AlertTriangle,
+  Activity,
+  ChevronDown,
 } from 'lucide-react';
 
 interface ComplaintDetailProps {
@@ -58,7 +69,7 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
   const [attachments, setAttachments] = useState<ComplaintAttachment[]>([]);
   const [loadingAttachments, setLoadingAttachments] = useState(false);
   const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
-
+  const [activityOpen, setActivityOpen] = useState(false);
   useEffect(() => {
     if (open && complaint.id) {
       setLoadingAttachments(true);
@@ -93,7 +104,53 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
     setIsSaving(true);
     
     try {
+      const oldStatus = complaint.status;
+      const oldPriority = complaint.priority;
+      
       await updateComplaintStatus(complaint.id, status, adminNotes, priority);
+      
+      // Log activity for status change
+      if (oldStatus !== status) {
+        logActivity({
+          entityType: 'complaint',
+          entityId: complaint.id,
+          action: 'status_changed',
+          oldValue: oldStatus,
+          newValue: status,
+        });
+        
+        // Send email notification for status change
+        sendNotification(
+          'status_updated',
+          complaint.complainantEmail,
+          complaint.complainantName,
+          {
+            referenceId: formatReferenceId(complaint.id),
+            status: status,
+          }
+        ).catch((err) => console.error('Failed to send status notification:', err));
+      }
+      
+      // Log activity for priority change
+      if (oldPriority !== priority) {
+        logActivity({
+          entityType: 'complaint',
+          entityId: complaint.id,
+          action: 'priority_changed',
+          oldValue: oldPriority,
+          newValue: priority,
+        });
+      }
+      
+      // Log activity for note change
+      if (adminNotes !== (complaint.adminNotes || '')) {
+        logActivity({
+          entityType: 'complaint',
+          entityId: complaint.id,
+          action: 'note_added',
+          newValue: adminNotes.slice(0, 100) + (adminNotes.length > 100 ? '...' : ''),
+        });
+      }
       
       toast({
         title: 'Complaint Updated',
@@ -131,11 +188,14 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-3 font-serif flex-wrap">
-            <span>Complaint #{complaint.id.slice(0, 8)}</span>
-            <StatusBadge status={complaint.status} />
-            <PriorityBadge priority={complaint.priority} />
-          </DialogTitle>
+        <DialogTitle className="flex items-center gap-3 font-serif flex-wrap">
+          <span>Complaint #{complaint.id.slice(0, 8)}</span>
+          <StatusBadge status={complaint.status} />
+          <PriorityBadge priority={complaint.priority} />
+          {complaint.deadlineAt && (
+            <DeadlineBadge deadline={complaint.deadlineAt} status={complaint.status} />
+          )}
+        </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
@@ -280,6 +340,24 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
 
           {/* Follow-up Messages */}
           <AdminFollowups complaintId={complaint.id} />
+
+          {/* Activity Log */}
+          <Collapsible open={activityOpen} onOpenChange={setActivityOpen}>
+            <div className="rounded-lg border border-border p-4">
+              <CollapsibleTrigger asChild>
+                <button className="flex w-full items-center justify-between">
+                  <h4 className="flex items-center gap-2 font-medium">
+                    <Activity className="h-4 w-4 text-primary" />
+                    Activity History
+                  </h4>
+                  <ChevronDown className={`h-4 w-4 transition-transform ${activityOpen ? 'rotate-180' : ''}`} />
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pt-4">
+                <ActivityTimeline entityType="complaint" entityId={complaint.id} />
+              </CollapsibleContent>
+            </div>
+          </Collapsible>
 
           {/* Admin Actions */}
           <div className="space-y-4 rounded-lg border-2 border-primary/20 bg-primary/5 p-4">
