@@ -1,6 +1,7 @@
 import { Complaint, complainantTypes } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
 import { PriorityBadge } from './PriorityBadge';
+import { DeadlineBadge } from './DeadlineBadge';
 import { Button } from './ui/button';
 import { ChevronRight, Calendar, Building, GraduationCap, IdCard } from 'lucide-react';
 
@@ -28,6 +29,9 @@ export const ComplaintCard = ({ complaint, onView }: ComplaintCardProps) => {
             </h4>
             <StatusBadge status={complaint.status} />
             <PriorityBadge priority={complaint.priority} />
+            {complaint.deadlineAt && (
+              <DeadlineBadge deadline={complaint.deadlineAt} status={complaint.status} />
+            )}
           </div>
           
           <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-3">

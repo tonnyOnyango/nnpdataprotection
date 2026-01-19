@@ -15,6 +15,7 @@ import {
 import { Alert, AlertDescription } from './ui/alert';
 import { complaintCategories, departments, complainantTypes } from '@/types/complaint';
 import { addComplaint, uploadAttachment } from '@/lib/complaintStore';
+import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 import { useToast } from '@/hooks/use-toast';
 import { 
   FileText, Send, User, Building, Calendar, IdCard, Paperclip, Shield,
@@ -212,6 +213,17 @@ export const ComplaintFormWizard = () => {
           }
         }
       }
+      
+      // Send email notification (non-blocking)
+      sendNotification(
+        'complaint_submitted',
+        formData.complainantEmail,
+        formData.complainantName,
+        {
+          referenceId: formatReferenceId(newComplaint.id),
+          category: formData.category,
+        }
+      ).catch((err) => console.error('Failed to send notification:', err));
       
       // Clear draft after successful submission
       localStorage.removeItem(DRAFT_STORAGE_KEY);

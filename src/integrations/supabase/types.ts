@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          details: Json | null
+          entity_id: string
+          entity_type: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json | null
+          entity_id: string
+          entity_type: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json | null
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+        }
+        Relationships: []
+      }
       complaint_attachments: {
         Row: {
           complaint_id: string
@@ -135,6 +174,7 @@ export type Database = {
           created_at: string
           data_controller: string
           date_of_incident: string
+          deadline_at: string | null
           department: string | null
           description: string
           id: string
@@ -154,6 +194,7 @@ export type Database = {
           created_at?: string
           data_controller: string
           date_of_incident: string
+          deadline_at?: string | null
           department?: string | null
           description: string
           id?: string
@@ -173,6 +214,7 @@ export type Database = {
           created_at?: string
           data_controller?: string
           date_of_incident?: string
+          deadline_at?: string | null
           department?: string | null
           description?: string
           id?: string
@@ -194,6 +236,7 @@ export type Database = {
         Row: {
           admin_notes: string | null
           created_at: string
+          deadline_at: string | null
           department: string | null
           description: string
           email: string
@@ -211,6 +254,7 @@ export type Database = {
         Insert: {
           admin_notes?: string | null
           created_at?: string
+          deadline_at?: string | null
           department?: string | null
           description: string
           email: string
@@ -228,6 +272,7 @@ export type Database = {
         Update: {
           admin_notes?: string | null
           created_at?: string
+          deadline_at?: string | null
           department?: string | null
           description?: string
           email?: string
@@ -304,6 +349,17 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      log_activity: {
+        Args: {
+          _action: string
+          _details?: Json
+          _entity_id: string
+          _entity_type: string
+          _new_value?: string
+          _old_value?: string
+        }
+        Returns: string
       }
     }
     Enums: {
