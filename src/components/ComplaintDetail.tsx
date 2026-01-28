@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Complaint, ComplaintStatus, ComplaintPriority, complainantTypes, priorityLevels, ComplaintAttachment } from '@/types/complaint';
+import { Complaint, ComplaintStatus, ComplaintPriority, complainantTypes, priorityLevels, ComplaintAttachment, TeamMember } from '@/types/complaint';
 import { StatusBadge } from './StatusBadge';
 import { PriorityBadge } from './PriorityBadge';
 import { DeadlineBadge } from './DeadlineBadge';
@@ -8,6 +8,7 @@ import { ActivityTimeline } from './ActivityTimeline';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
+import { Avatar, AvatarFallback } from './ui/avatar';
 import {
   Select,
   SelectContent,
@@ -26,7 +27,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from './ui/collapsible';
-import { updateComplaintStatus, getComplaintAttachments, getAttachmentSignedUrl } from '@/lib/complaintStore';
+import { updateComplaintStatus, updateComplaintAssignment, getComplaintAttachments, getAttachmentSignedUrl, getTeamMembers } from '@/lib/complaintStore';
 import { logActivity } from '@/lib/activityLogger';
 import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 import { exportSingleComplaintToPDF } from '@/lib/exportUtils';
@@ -51,6 +52,7 @@ import {
   AlertTriangle,
   Activity,
   ChevronDown,
+  UserPlus,
 } from 'lucide-react';
 
 interface ComplaintDetailProps {
@@ -60,11 +62,23 @@ interface ComplaintDetailProps {
   onUpdate: () => void;
 }
 
+// Get initials from name
+const getInitials = (name: string): string => {
+  return name
+    .split(' ')
+    .map(n => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+};
+
 export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: ComplaintDetailProps) => {
   const { toast } = useToast();
   const [status, setStatus] = useState<ComplaintStatus>(complaint.status);
   const [priority, setPriority] = useState<ComplaintPriority>(complaint.priority);
   const [adminNotes, setAdminNotes] = useState(complaint.adminNotes || '');
+  const [assignedTo, setAssignedTo] = useState<string>(complaint.assignedTo || '');
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [attachments, setAttachments] = useState<ComplaintAttachment[]>([]);
   const [loadingAttachments, setLoadingAttachments] = useState(false);
@@ -85,6 +99,9 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
           setAttachmentUrls(urls);
         })
         .finally(() => setLoadingAttachments(false));
+      
+      // Load team members for assignment dropdown
+      getTeamMembers().then(setTeamMembers);
     }
   }, [open, complaint.id]);
 
@@ -106,8 +123,25 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
     try {
       const oldStatus = complaint.status;
       const oldPriority = complaint.priority;
+      const oldAssignedTo = complaint.assignedTo;
       
       await updateComplaintStatus(complaint.id, status, adminNotes, priority);
+      
+      // Handle assignment change separately
+      if (assignedTo !== (oldAssignedTo || '')) {
+        await updateComplaintAssignment(complaint.id, assignedTo || null);
+        
+        const oldAssigneeName = complaint.assignedToName || 'Unassigned';
+        const newAssigneeName = teamMembers.find(m => m.id === assignedTo)?.fullName || 'Unassigned';
+        
+        logActivity({
+          entityType: 'complaint',
+          entityId: complaint.id,
+          action: 'assigned',
+          oldValue: oldAssigneeName,
+          newValue: newAssigneeName,
+        });
+      }
       
       // Log activity for status change
       if (oldStatus !== status) {
@@ -359,7 +393,6 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
             </div>
           </Collapsible>
 
-          {/* Admin Actions */}
           <div className="space-y-4 rounded-lg border-2 border-primary/20 bg-primary/5 p-4">
             <h4 className="font-serif font-semibold">DPO Actions</h4>
             
@@ -401,6 +434,36 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            {/* Assignment Dropdown */}
+            <div className="space-y-2">
+              <Label htmlFor="assignee" className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4" />
+                Assign To
+              </Label>
+              <Select value={assignedTo} onValueChange={setAssignedTo}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select team member..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">
+                    <span className="text-muted-foreground">Unassigned</span>
+                  </SelectItem>
+                  {teamMembers.map((member) => (
+                    <SelectItem key={member.id} value={member.id}>
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-5 w-5">
+                          <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                            {getInitials(member.fullName)}
+                          </AvatarFallback>
+                        </Avatar>
+                        {member.fullName}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">

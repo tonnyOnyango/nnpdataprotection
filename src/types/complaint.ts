@@ -32,6 +32,15 @@ export interface Complaint {
   updatedAt: string;
   adminNotes?: string;
   deadlineAt?: string;
+  assignedTo?: string;
+  assignedToName?: string;
+}
+
+export interface TeamMember {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
 }
 
 // Based on Kenya Data Protection Act 2019 and ODPC guidelines
