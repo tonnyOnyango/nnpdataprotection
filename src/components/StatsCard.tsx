@@ -5,7 +5,9 @@ interface StatsCardProps {
   title: string;
   value: number;
   icon: LucideIcon;
-  variant?: 'default' | 'pending' | 'reviewing' | 'resolved' | 'rejected';
+  variant?: 'default' | 'pending' | 'reviewing' | 'resolved' | 'rejected' | 'overdue';
+  onClick?: () => void;
+  active?: boolean;
 }
 
 const variantStyles = {
@@ -14,11 +16,21 @@ const variantStyles = {
   reviewing: 'bg-primary/10 text-primary',
   resolved: 'bg-success/10 text-success',
   rejected: 'bg-destructive/10 text-destructive',
+  overdue: 'bg-destructive/10 text-destructive',
 };
 
-export const StatsCard = ({ title, value, icon: Icon, variant = 'default' }: StatsCardProps) => {
+export const StatsCard = ({ title, value, icon: Icon, variant = 'default', onClick, active }: StatsCardProps) => {
   return (
-    <div className="card-elevated p-6 transition-all duration-200 hover:scale-[1.02]">
+    <div 
+      className={cn(
+        "card-elevated p-6 transition-all duration-200 hover:scale-[1.02]",
+        onClick && "cursor-pointer",
+        active && "ring-2 ring-primary"
+      )}
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+    >
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{title}</p>

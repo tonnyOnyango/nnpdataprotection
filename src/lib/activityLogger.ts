@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 
 type EntityType = 'complaint' | 'dsar_request';
-type Action = 'status_changed' | 'priority_changed' | 'note_added' | 'followup_sent' | 'assigned' | 'created';
+type Action = 'status_changed' | 'priority_changed' | 'note_added' | 'followup_sent' | 'assigned' | 'created' | 'assignment_changed';
 
 interface LogActivityParams {
   entityType: EntityType;

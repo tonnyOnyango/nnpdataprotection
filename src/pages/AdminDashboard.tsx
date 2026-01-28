@@ -64,10 +64,11 @@ interface NewDSARRequest {
 
 const AdminDashboard = () => {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
-  const [stats, setStats] = useState({ total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 });
+  const [stats, setStats] = useState({ total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0, overdue: 0 });
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all' | 'overdue'>('all');
   const [priorityFilter, setPriorityFilter] = useState<ComplaintPriority | 'all'>('all');
+  const [assignmentFilter, setAssignmentFilter] = useState<'all' | 'mine' | 'unassigned'>('all');
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('complaints');
@@ -193,6 +194,13 @@ const AdminDashboard = () => {
     setNewDSARNotification(null);
   };
 
+  // Helper to check if complaint is overdue
+  const isOverdue = (complaint: Complaint): boolean => {
+    if (!complaint.deadlineAt) return false;
+    if (complaint.status === 'resolved' || complaint.status === 'rejected') return false;
+    return new Date(complaint.deadlineAt) < new Date();
+  };
+
   const filteredComplaints = complaints
     .filter(complaint => {
       const matchesSearch = 
@@ -202,10 +210,28 @@ const AdminDashboard = () => {
         (complaint.department?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
         (complaint.complainantId?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
       
-      const matchesStatus = statusFilter === 'all' || complaint.status === statusFilter;
+      // Status filter (including overdue)
+      let matchesStatus = false;
+      if (statusFilter === 'all') {
+        matchesStatus = true;
+      } else if (statusFilter === 'overdue') {
+        matchesStatus = isOverdue(complaint);
+      } else {
+        matchesStatus = complaint.status === statusFilter;
+      }
+      
       const matchesPriority = priorityFilter === 'all' || complaint.priority === priorityFilter;
       
-      return matchesSearch && matchesStatus && matchesPriority;
+      // Assignment filter
+      let matchesAssignment = true;
+      if (assignmentFilter === 'mine' && user) {
+        // Get profile id from the current user - for now check if complaint is assigned to any matching profile
+        matchesAssignment = !!complaint.assignedTo;
+      } else if (assignmentFilter === 'unassigned') {
+        matchesAssignment = !complaint.assignedTo;
+      }
+      
+      return matchesSearch && matchesStatus && matchesPriority && matchesAssignment;
     })
     // Sort by priority (urgent first) then by date
     .sort((a, b) => {
@@ -278,36 +304,54 @@ const AdminDashboard = () => {
 
             <TabsContent value="complaints" className="space-y-6">
               {/* Stats Grid */}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                 <StatsCard
                   title="Total Complaints"
                   value={stats.total}
                   icon={FileText}
                   variant="default"
+                  onClick={() => setStatusFilter('all')}
+                  active={statusFilter === 'all'}
                 />
                 <StatsCard
                   title="Pending"
                   value={stats.pending}
                   icon={Clock}
                   variant="pending"
+                  onClick={() => setStatusFilter('pending')}
+                  active={statusFilter === 'pending'}
                 />
                 <StatsCard
                   title="Reviewing"
                   value={stats.reviewing}
                   icon={SearchIcon}
                   variant="reviewing"
+                  onClick={() => setStatusFilter('reviewing')}
+                  active={statusFilter === 'reviewing'}
                 />
                 <StatsCard
                   title="Resolved"
                   value={stats.resolved}
                   icon={CheckCircle}
                   variant="resolved"
+                  onClick={() => setStatusFilter('resolved')}
+                  active={statusFilter === 'resolved'}
                 />
                 <StatsCard
                   title="Rejected"
                   value={stats.rejected}
                   icon={XCircle}
                   variant="rejected"
+                  onClick={() => setStatusFilter('rejected')}
+                  active={statusFilter === 'rejected'}
+                />
+                <StatsCard
+                  title="Overdue"
+                  value={stats.overdue}
+                  icon={AlertTriangle}
+                  variant="overdue"
+                  onClick={() => setStatusFilter('overdue')}
+                  active={statusFilter === 'overdue'}
                 />
               </div>
 
@@ -325,7 +369,7 @@ const AdminDashboard = () => {
                     className="pl-10"
                   />
                 </div>
-                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all')}>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all' | 'overdue')}>
                   <SelectTrigger className="w-full sm:w-40">
                     <SelectValue placeholder="Filter by status" />
                   </SelectTrigger>
@@ -335,6 +379,12 @@ const AdminDashboard = () => {
                     <SelectItem value="reviewing">Reviewing</SelectItem>
                     <SelectItem value="resolved">Resolved</SelectItem>
                     <SelectItem value="rejected">Rejected</SelectItem>
+                    <SelectItem value="overdue">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="h-3 w-3 text-destructive" />
+                        Overdue
+                      </div>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
                 <Select value={priorityFilter} onValueChange={(v) => setPriorityFilter(v as ComplaintPriority | 'all')}>
@@ -355,6 +405,16 @@ const AdminDashboard = () => {
                         </div>
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+                <Select value={assignmentFilter} onValueChange={(v) => setAssignmentFilter(v as 'all' | 'mine' | 'unassigned')}>
+                  <SelectTrigger className="w-full sm:w-40">
+                    <SelectValue placeholder="Assignment" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Assignments</SelectItem>
+                    <SelectItem value="mine">Assigned</SelectItem>
+                    <SelectItem value="unassigned">Unassigned</SelectItem>
                   </SelectContent>
                 </Select>
                 

@@ -1,11 +1,37 @@
-import { Complaint, ComplaintStatus, ComplaintPriority, ComplainantType, ComplaintAttachment } from '@/types/complaint';
+import { Complaint, ComplaintStatus, ComplaintPriority, ComplainantType, ComplaintAttachment, TeamMember } from '@/types/complaint';
 import { supabase } from '@/integrations/supabase/client';
 
-// Fetch all complaints from the database
+// Helper to map DB row to Complaint
+const mapRowToComplaint = (row: any, assigneeName?: string | null): Complaint => ({
+  id: row.id,
+  complainantName: row.complainant_name,
+  complainantEmail: row.complainant_email,
+  complainantPhone: row.complainant_phone,
+  complainantType: row.complainant_type as ComplainantType,
+  complainantId: row.complainant_id || '',
+  department: row.department || '',
+  dataController: row.data_controller,
+  category: row.category,
+  description: row.description,
+  dateOfIncident: row.date_of_incident,
+  status: row.status as ComplaintStatus,
+  priority: (row.priority as ComplaintPriority) || 'medium',
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+  adminNotes: row.admin_notes || undefined,
+  deadlineAt: row.deadline_at || undefined,
+  assignedTo: row.assigned_to || undefined,
+  assignedToName: assigneeName || undefined,
+});
+
+// Fetch all complaints from the database with assignee names
 export const getComplaints = async (): Promise<Complaint[]> => {
   const { data, error } = await supabase
     .from('complaints')
-    .select('*')
+    .select(`
+      *,
+      profiles!complaints_assigned_to_fkey(full_name)
+    `)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -13,32 +39,17 @@ export const getComplaints = async (): Promise<Complaint[]> => {
     return [];
   }
 
-  return data.map(row => ({
-    id: row.id,
-    complainantName: row.complainant_name,
-    complainantEmail: row.complainant_email,
-    complainantPhone: row.complainant_phone,
-    complainantType: row.complainant_type as ComplainantType,
-    complainantId: row.complainant_id || '',
-    department: row.department || '',
-    dataController: row.data_controller,
-    category: row.category,
-    description: row.description,
-    dateOfIncident: row.date_of_incident,
-    status: row.status as ComplaintStatus,
-    priority: (row.priority as ComplaintPriority) || 'medium',
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    adminNotes: row.admin_notes || undefined,
-    deadlineAt: row.deadline_at || undefined,
-  }));
+  return data.map(row => mapRowToComplaint(row, row.profiles?.full_name));
 };
 
-// Fetch a single complaint by ID
+// Fetch a single complaint by ID with assignee name
 export const getComplaintById = async (id: string): Promise<Complaint | undefined> => {
   const { data, error } = await supabase
     .from('complaints')
-    .select('*')
+    .select(`
+      *,
+      profiles!complaints_assigned_to_fkey(full_name)
+    `)
     .eq('id', id)
     .maybeSingle();
 
@@ -47,25 +58,7 @@ export const getComplaintById = async (id: string): Promise<Complaint | undefine
     return undefined;
   }
 
-  return {
-    id: data.id,
-    complainantName: data.complainant_name,
-    complainantEmail: data.complainant_email,
-    complainantPhone: data.complainant_phone,
-    complainantType: data.complainant_type as ComplainantType,
-    complainantId: data.complainant_id || '',
-    department: data.department || '',
-    dataController: data.data_controller,
-    category: data.category,
-    description: data.description,
-    dateOfIncident: data.date_of_incident,
-    status: data.status as ComplaintStatus,
-    priority: (data.priority as ComplaintPriority) || 'medium',
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-    adminNotes: data.admin_notes || undefined,
-    deadlineAt: data.deadline_at || undefined,
-  };
+  return mapRowToComplaint(data, data.profiles?.full_name);
 };
 
 // Add a new complaint to the database
@@ -95,25 +88,7 @@ export const addComplaint = async (
     throw new Error('Failed to submit complaint');
   }
 
-  return {
-    id: data.id,
-    complainantName: data.complainant_name,
-    complainantEmail: data.complainant_email,
-    complainantPhone: data.complainant_phone,
-    complainantType: data.complainant_type as ComplainantType,
-    complainantId: data.complainant_id || '',
-    department: data.department || '',
-    dataController: data.data_controller,
-    category: data.category,
-    description: data.description,
-    dateOfIncident: data.date_of_incident,
-    status: data.status as ComplaintStatus,
-    priority: (data.priority as ComplaintPriority) || 'medium',
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-    adminNotes: data.admin_notes || undefined,
-    deadlineAt: data.deadline_at || undefined,
-  };
+  return mapRowToComplaint(data);
 };
 
 // Update complaint status and/or priority
@@ -135,7 +110,10 @@ export const updateComplaintStatus = async (
     .from('complaints')
     .update(updateData)
     .eq('id', id)
-    .select()
+    .select(`
+      *,
+      profiles!complaints_assigned_to_fkey(full_name)
+    `)
     .single();
 
   if (error || !data) {
@@ -143,45 +121,92 @@ export const updateComplaintStatus = async (
     return undefined;
   }
 
-  return {
-    id: data.id,
-    complainantName: data.complainant_name,
-    complainantEmail: data.complainant_email,
-    complainantPhone: data.complainant_phone,
-    complainantType: data.complainant_type as ComplainantType,
-    complainantId: data.complainant_id || '',
-    department: data.department || '',
-    dataController: data.data_controller,
-    category: data.category,
-    description: data.description,
-    dateOfIncident: data.date_of_incident,
-    status: data.status as ComplaintStatus,
-    priority: (data.priority as ComplaintPriority) || 'medium',
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-    adminNotes: data.admin_notes || undefined,
-    deadlineAt: data.deadline_at || undefined,
-  };
+  return mapRowToComplaint(data, data.profiles?.full_name);
 };
 
-// Get complaint statistics from the database
+// Update complaint assignment
+export const updateComplaintAssignment = async (
+  id: string,
+  assignedTo: string | null
+): Promise<Complaint | undefined> => {
+  const { data, error } = await supabase
+    .from('complaints')
+    .update({ assigned_to: assignedTo })
+    .eq('id', id)
+    .select(`
+      *,
+      profiles!complaints_assigned_to_fkey(full_name)
+    `)
+    .single();
+
+  if (error || !data) {
+    console.error('Error updating assignment:', error);
+    return undefined;
+  }
+
+  return mapRowToComplaint(data, data.profiles?.full_name);
+};
+
+// Fetch team members (DPOs and admins) for assignment dropdown
+export const getTeamMembers = async (): Promise<TeamMember[]> => {
+  // First get user_ids with dpo or admin roles
+  const { data: roleData, error: roleError } = await supabase
+    .from('user_roles')
+    .select('user_id, role')
+    .in('role', ['dpo', 'admin']);
+
+  if (roleError || !roleData) {
+    console.error('Error fetching team roles:', roleError);
+    return [];
+  }
+
+  const userIds = [...new Set(roleData.map(r => r.user_id))];
+  
+  if (userIds.length === 0) return [];
+
+  // Then get their profiles
+  const { data: profileData, error: profileError } = await supabase
+    .from('profiles')
+    .select('id, user_id, full_name')
+    .in('user_id', userIds);
+
+  if (profileError || !profileData) {
+    console.error('Error fetching team profiles:', profileError);
+    return [];
+  }
+
+  return profileData.map(p => ({
+    id: p.id,
+    userId: p.user_id,
+    fullName: p.full_name || 'Unknown',
+    email: '', // Email not available from profiles, but we have name
+  }));
+};
+
+// Get complaint statistics from the database including overdue count
 export const getComplaintStats = async () => {
   const { data, error } = await supabase
     .from('complaints')
-    .select('status');
+    .select('status, deadline_at');
 
   if (error) {
     console.error('Error fetching stats:', error);
-    return { total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 };
+    return { total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0, overdue: 0 };
   }
 
+  const now = new Date();
   const total = data.length;
   const pending = data.filter(c => c.status === 'pending').length;
   const reviewing = data.filter(c => c.status === 'reviewing').length;
   const resolved = data.filter(c => c.status === 'resolved').length;
   const rejected = data.filter(c => c.status === 'rejected').length;
+  const overdue = data.filter(c => 
+    c.deadline_at && 
+    new Date(c.deadline_at) < now && 
+    (c.status === 'pending' || c.status === 'reviewing')
+  ).length;
 
-  return { total, pending, reviewing, resolved, rejected };
+  return { total, pending, reviewing, resolved, rejected, overdue };
 };
 
 // File attachment functions using Supabase storage
