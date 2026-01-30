@@ -1,148 +1,134 @@
 
-## Plan: Complaint Assignment and Overdue Complaints Dashboard
+## Plan: Add "Assigned to Me" Filter
 
-This plan implements two features:
-1. **Complaint Assignment** - Allow DPOs to assign complaints to specific team members
-2. **Overdue Complaints Filter and Stats Card** - Quick visibility into items needing immediate attention
+This feature will properly filter complaints to show only those assigned to the current logged-in DPO/admin user.
 
 ---
 
-### Feature 1: Complaint Assignment
+### Current Issue
 
-The database already has an `assigned_to` column (UUID) in the `complaints` table - we just need to implement the UI and logic.
-
-**Type Updates (`src/types/complaint.ts`)**
-- Add `assignedTo?: string` field to the `Complaint` interface
-- Add `assignedToName?: string` field for displaying the assignee's name
-
-**Store Updates (`src/lib/complaintStore.ts`)**
-- Update all mapping functions to include `assignedTo` from `assigned_to`
-- Add new function `updateComplaintAssignment(id: string, assignedTo: string | null)` 
-- Add function `getTeamMembers()` to fetch users with DPO or admin roles for the assignment dropdown
-- Modify `getComplaints()` to optionally join profiles for assignee name
-
-**ComplaintDetail Updates (`src/components/ComplaintDetail.tsx`)**
-- Add "Assign To" section in DPO Actions
-- Create a Select dropdown populated with team members (DPOs and admins)
-- Show current assignee with avatar/name
-- Log assignment changes to activity log
-
-**ComplaintCard Updates (`src/components/ComplaintCard.tsx`)**
-- Display assigned team member with avatar icon if assigned
-- Show "Unassigned" indicator for unassigned complaints
-
-**AdminDashboard Updates (`src/pages/AdminDashboard.tsx`)**
-- Add "Assigned to Me" filter option
-- Add "Unassigned" filter option
-
----
-
-### Feature 2: Overdue Complaints Filter and Stats Card
-
-**Stats Enhancement (`src/lib/complaintStore.ts`)**
-- Modify `getComplaintStats()` to also return `overdue` count
-- Calculate overdue based on `deadline_at < now()` and status not resolved/rejected
-
-**StatsCard Addition (`src/pages/AdminDashboard.tsx`)**
-- Add new "Overdue" StatsCard with `AlertTriangle` icon
-- Use destructive/red variant for visual urgency
-- Add click handler to filter by overdue complaints
-
-**Filter Enhancement (`src/pages/AdminDashboard.tsx`)**
-- Add "Overdue" option to the status filter dropdown
-- Filter logic: show complaints where `deadline_at < now()` and status is pending/reviewing
-
-**ComplaintCard Visual Update (`src/components/ComplaintCard.tsx`)**
-- Add subtle red border/highlight for overdue complaints
-
----
-
-### Implementation Details
-
-**New Types**
-```text
-// In src/types/complaint.ts
-interface TeamMember {
-  userId: string;
-  fullName: string;
-  email: string;
-  roles: string[];
+The existing "mine" filter in `AdminDashboard.tsx` (line 227-229) doesn't work correctly:
+```typescript
+if (assignmentFilter === 'mine' && user) {
+  matchesAssignment = !!complaint.assignedTo; // Wrong! Just checks if assigned to anyone
 }
 ```
 
-**Database Functions Needed**
-None - the `assigned_to` column already exists and is a UUID type that can reference a user
-
-**Files to Modify**
-
-| File | Changes |
-|------|---------|
-| `src/types/complaint.ts` | Add `assignedTo`, `assignedToName`, and `TeamMember` interface |
-| `src/lib/complaintStore.ts` | Add assignment functions, update stats for overdue count, update mappers |
-| `src/components/ComplaintCard.tsx` | Show assignee, add overdue highlight |
-| `src/components/ComplaintDetail.tsx` | Add assignment dropdown in DPO Actions |
-| `src/pages/AdminDashboard.tsx` | Add Overdue stats card, add overdue/assignment filters |
+It needs to compare `complaint.assignedTo` with the current user's **profile ID**.
 
 ---
 
-### UI Flow: Assignment
+### Data Model Understanding
 
-```text
-1. DPO opens complaint detail
-2. In "DPO Actions" section, sees "Assign To" dropdown
-3. Dropdown shows: "Unassigned", followed by list of DPOs/Admins
-4. DPO selects a team member
-5. On Save:
-   - Updates assigned_to in database
-   - Logs activity (assignment_changed)
-   - Optionally sends notification to assignee
-6. ComplaintCard shows small avatar/name of assignee
+- `profiles.id` = Profile UUID (used in `complaints.assigned_to`)
+- `profiles.user_id` = Auth user UUID (from `auth.users`)
+- `complaint.assignedTo` = Profile ID of the assignee
+
+To filter "Assigned to Me", we need to:
+1. Get the current user's `user_id` from auth
+2. Look up their `profile.id` from the profiles table
+3. Compare `complaint.assignedTo === profile.id`
+
+---
+
+### Implementation Approach
+
+**Option A: Fetch profile ID in dashboard (Simpler, localized change)**
+- Add state for `currentUserProfileId` in AdminDashboard
+- Fetch it on mount using the auth user's ID
+- Use it in the filter logic
+
+**Option B: Add profile ID to auth context (Reusable across app)**
+- Extend `useAuth` to include `profileId`
+- Fetch it alongside role checking
+- Available everywhere auth context is used
+
+**Recommended: Option B** - More maintainable and useful for future features
+
+---
+
+### Changes Required
+
+**1. Update `src/hooks/useAuth.tsx`**
+- Add `profileId: string | null` to AuthContextType
+- Fetch profile ID when user logs in (alongside role checking)
+- Return `profileId` in the context value
+
+**2. Update `src/pages/AdminDashboard.tsx`**
+- Get `profileId` from `useAuth()`
+- Update the assignment filter logic:
+  ```typescript
+  if (assignmentFilter === 'mine' && profileId) {
+    matchesAssignment = complaint.assignedTo === profileId;
+  }
+  ```
+- Update the dropdown label from "Assigned" to "Assigned to Me" for clarity
+
+---
+
+### File Changes
+
+| File | Change |
+|------|--------|
+| `src/hooks/useAuth.tsx` | Add `profileId` state and fetch logic |
+| `src/pages/AdminDashboard.tsx` | Use `profileId` in "mine" filter, update dropdown label |
+
+---
+
+### Updated Filter Logic
+
+```typescript
+// In AdminDashboard.tsx filteredComplaints filter
+let matchesAssignment = true;
+if (assignmentFilter === 'mine' && profileId) {
+  matchesAssignment = complaint.assignedTo === profileId;
+} else if (assignmentFilter === 'unassigned') {
+  matchesAssignment = !complaint.assignedTo;
+}
 ```
 
 ---
 
-### UI Flow: Overdue Filter
+### Updated Auth Context Interface
 
-```text
-1. Dashboard loads with new stats grid (6 cards now instead of 5)
-2. "Overdue" card shows count of overdue complaints in red
-3. User can:
-   - Click the Overdue stats card to filter
-   - Use status filter dropdown to select "Overdue"
-4. Filtered list shows only overdue complaints
-5. Overdue complaints have subtle red border for emphasis
+```typescript
+interface AuthContextType {
+  // ... existing fields
+  profileId: string | null; // NEW: Current user's profile ID for assignment matching
+}
 ```
 
 ---
 
-### Technical Notes
+### Profile Fetch Logic (in useAuth)
 
-**Fetching Team Members**
-- Query `profiles` table joined with `user_roles` 
-- Filter for roles containing 'dpo' or 'admin'
-- Return list with userId, fullName, and email
+```typescript
+const fetchProfileId = async (userId: string) => {
+  const { data } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('user_id', userId)
+    .single();
+  
+  if (data) {
+    setProfileId(data.id);
+  }
+};
+```
 
-**Overdue Calculation**
-- Compare `deadline_at` with current date
-- Only count complaints where status is 'pending' or 'reviewing'
-- Use client-side filtering initially (data already loaded)
-
-**Activity Logging**
-- When assignment changes, log with action `assignment_changed`
-- Include old assignee and new assignee names in log entry
+This is called alongside `checkRoles()` when a user logs in.
 
 ---
 
-### Stats Grid Layout
+### UI Improvement
 
-Current layout (5 cards):
-```text
-| Total | Pending | Reviewing | Resolved | Rejected |
+Update the assignment filter dropdown to be clearer:
+
+```typescript
+<SelectItem value="mine">
+  <div className="flex items-center gap-2">
+    <User className="h-3 w-3" />
+    Assigned to Me
+  </div>
+</SelectItem>
 ```
-
-New layout (6 cards):
-```text
-| Total | Pending | Reviewing | Resolved | Rejected | Overdue |
-```
-
-On smaller screens, grid adjusts to 2-3 columns automatically.
