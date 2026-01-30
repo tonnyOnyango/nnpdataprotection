@@ -75,7 +75,7 @@ const AdminDashboard = () => {
   const [newComplaintNotification, setNewComplaintNotification] = useState<NewComplaint | null>(null);
   const [newDSARNotification, setNewDSARNotification] = useState<NewDSARRequest | null>(null);
   const [dsarRefreshTrigger, setDsarRefreshTrigger] = useState(0);
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, profileId } = useAuth();
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -224,9 +224,8 @@ const AdminDashboard = () => {
       
       // Assignment filter
       let matchesAssignment = true;
-      if (assignmentFilter === 'mine' && user) {
-        // Get profile id from the current user - for now check if complaint is assigned to any matching profile
-        matchesAssignment = !!complaint.assignedTo;
+      if (assignmentFilter === 'mine' && profileId) {
+        matchesAssignment = complaint.assignedTo === profileId;
       } else if (assignmentFilter === 'unassigned') {
         matchesAssignment = !complaint.assignedTo;
       }
@@ -413,7 +412,12 @@ const AdminDashboard = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Assignments</SelectItem>
-                    <SelectItem value="mine">Assigned</SelectItem>
+                    <SelectItem value="mine">
+                      <div className="flex items-center gap-2">
+                        <User className="h-3 w-3" />
+                        Assigned to Me
+                      </div>
+                    </SelectItem>
                     <SelectItem value="unassigned">Unassigned</SelectItem>
                   </SelectContent>
                 </Select>
