@@ -32,6 +32,10 @@
     --accent: 145 55% 42%;
     --accent-foreground: 0 0% 100%;
 
+    /* Navy blue from logo border */
+    --navy: 210 60% 25%;
+    --navy-foreground: 0 0% 100%;
+
     --destructive: 0 65% 50%;
     --destructive-foreground: 0 0% 100%;
 
@@ -51,6 +55,7 @@
     --gradient-hero: linear-gradient(135deg, hsl(200, 75%, 55%) 0%, hsl(200, 80%, 45%) 100%);
     --gradient-subtle: linear-gradient(180deg, hsl(200, 20%, 98%) 0%, hsl(200, 15%, 95%) 100%);
     --gradient-card: linear-gradient(145deg, hsl(0, 0%, 100%) 0%, hsl(200, 20%, 99%) 100%);
+    --gradient-navy: linear-gradient(135deg, hsl(210, 60%, 25%) 0%, hsl(210, 55%, 30%) 100%);
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 hsl(210 30% 15% / 0.05);
@@ -92,6 +97,10 @@
     --accent: 145 50% 50%;
     --accent-foreground: 210 25% 10%;
 
+    /* Navy blue - dark mode */
+    --navy: 210 55% 35%;
+    --navy-foreground: 200 20% 95%;
+
     --destructive: 0 60% 45%;
     --destructive-foreground: 200 20% 95%;
 
@@ -108,6 +117,7 @@
     --gradient-hero: linear-gradient(135deg, hsl(200, 70%, 45%) 0%, hsl(200, 65%, 55%) 100%);
     --gradient-subtle: linear-gradient(180deg, hsl(210, 25%, 10%) 0%, hsl(210, 25%, 8%) 100%);
     --gradient-card: linear-gradient(145deg, hsl(210, 25%, 12%) 0%, hsl(210, 25%, 14%) 100%);
+    --gradient-navy: linear-gradient(135deg, hsl(210, 55%, 30%) 0%, hsl(210, 50%, 38%) 100%);
 
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
     --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.3), 0 2px 4px -1px hsl(0 0% 0% / 0.2);

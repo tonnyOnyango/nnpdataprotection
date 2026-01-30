@@ -22,7 +22,7 @@ export const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-navy/20 bg-navy text-navy-foreground shadow-md">
       <div className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center gap-3 group">
           <img 
@@ -31,10 +31,10 @@ export const Header = () => {
             className="h-12 w-12 object-contain transition-transform group-hover:scale-105"
           />
           <div className="flex flex-col">
-            <span className="font-serif text-lg font-semibold leading-tight">
+            <span className="font-serif text-lg font-semibold leading-tight text-white">
               The Nyamira National Polytechnic
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-white/70">
               Data Protection Portal
             </span>
           </div>
@@ -43,14 +43,14 @@ export const Header = () => {
         <nav className="flex items-center gap-2">
           {!isAdmin ? (
             <>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="text-white/90 hover:text-white hover:bg-white/10">
                 <Link to="/">Home</Link>
               </Button>
               
               {/* Services Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="gap-1">
+                  <Button variant="ghost" className="gap-1 text-white/90 hover:text-white hover:bg-white/10">
                     Services
                     <ChevronDown className="h-4 w-4" />
                   </Button>
@@ -97,16 +97,16 @@ export const Header = () => {
               {user ? (
                 <>
                   {isDPO && (
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" asChild className="border-white/30 text-white hover:bg-white/10 hover:text-white">
                       <Link to="/admin">DPO Dashboard</Link>
                     </Button>
                   )}
-                  <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out">
+                  <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
                     <LogOut className="h-4 w-4" />
                   </Button>
                 </>
               ) : (
-                <Button variant="outline" asChild>
+                <Button variant="outline" asChild className="border-white/30 text-white hover:bg-white/10 hover:text-white">
                   <Link to="/auth">
                     <User className="h-4 w-4" />
                     DPO Login
@@ -116,14 +116,14 @@ export const Header = () => {
             </>
           ) : (
             <>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="text-white/90 hover:text-white hover:bg-white/10">
                 <Link to="/">Public Portal</Link>
               </Button>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="text-white/90 hover:text-white hover:bg-white/10">
                 <Link to="/admin">Dashboard</Link>
               </Button>
               {user && (
-                <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out">
+                <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
                   <LogOut className="h-4 w-4" />
                 </Button>
               )}
