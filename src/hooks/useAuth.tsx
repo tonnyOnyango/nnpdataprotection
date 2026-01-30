@@ -14,6 +14,7 @@ interface AuthContextType {
   hasRole: (role: AppRole) => Promise<boolean>;
   isDPO: boolean;
   isAdmin: boolean;
+  profileId: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -24,6 +25,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isDPO, setIsDPO] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [profileId, setProfileId] = useState<string | null>(null);
 
   const checkRoles = async (userId: string) => {
     // Use setTimeout to defer the Supabase call and prevent deadlock
@@ -45,6 +47,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }, 0);
   };
 
+  const fetchProfileId = async (userId: string) => {
+    setTimeout(async () => {
+      try {
+        const { data } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('user_id', userId)
+          .single();
+
+        if (data) {
+          setProfileId(data.id);
+        }
+      } catch (error) {
+        console.error('Error fetching profile ID:', error);
+      }
+    }, 0);
+  };
+
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -55,9 +75,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         if (session?.user) {
           checkRoles(session.user.id);
+          fetchProfileId(session.user.id);
         } else {
           setIsDPO(false);
           setIsAdmin(false);
+          setProfileId(null);
         }
       }
     );
@@ -70,6 +92,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (session?.user) {
         checkRoles(session.user.id);
+        fetchProfileId(session.user.id);
       }
     });
 
@@ -104,6 +127,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
     setIsDPO(false);
     setIsAdmin(false);
+    setProfileId(null);
   };
 
   const hasRole = async (role: AppRole): Promise<boolean> => {
@@ -134,6 +158,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         hasRole,
         isDPO,
         isAdmin,
+        profileId,
       }}
     >
       {children}
