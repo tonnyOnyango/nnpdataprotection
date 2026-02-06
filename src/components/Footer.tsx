@@ -3,7 +3,7 @@ import { Shield, Mail, Phone, MapPin } from 'lucide-react';
 
 export const Footer = () => {
   return (
-    <footer className="border-t border-navy/20 bg-navy text-navy-foreground py-10">
+    <footer className="border-t border-navy/20 bg-gradient-to-b from-navy to-[hsl(210,65%,18%)] text-navy-foreground py-10">
       <div className="container">
         <div className="grid gap-8 md:grid-cols-3">
           {/* Brand */}
