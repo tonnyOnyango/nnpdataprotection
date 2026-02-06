@@ -23,7 +23,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
+import { getDSARDetails } from "@/lib/dsarTrackingService";
 import { toast } from "@/hooks/use-toast";
 import {
   Search,
@@ -66,7 +66,6 @@ interface DSARRequest {
   id: string;
   request_type: string;
   full_name: string;
-  email: string;
   status: string;
   created_at: string;
   updated_at: string;
@@ -79,6 +78,7 @@ export default function TrackDSAR() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchPerformed, setSearchPerformed] = useState(false);
   const [request, setRequest] = useState<DSARRequest | null>(null);
+  const [searchEmail, setSearchEmail] = useState("");
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -96,19 +96,16 @@ export default function TrackDSAR() {
     try {
       // Clean up the reference ID - remove "DSAR-" prefix if present
       const cleanId = data.reference_id.replace(/^DSAR-/i, "").toLowerCase();
+      const email = data.email.toLowerCase().trim();
+      setSearchEmail(email);
       
-      const { data: results, error } = await supabase
-        .from("dsar_requests")
-        .select("*")
-        .eq("email", data.email.toLowerCase().trim())
-        .ilike("id", `${cleanId}%`);
-
-      if (error) throw error;
-
+      // Use the secure edge function to fetch DSAR details
+      const result = await getDSARDetails(cleanId, email);
+      
       setSearchPerformed(true);
       
-      if (results && results.length > 0) {
-        setRequest(results[0] as DSARRequest);
+      if (result) {
+        setRequest(result as DSARRequest);
       } else {
         toast({
           title: "No Request Found",
@@ -118,9 +115,10 @@ export default function TrackDSAR() {
       }
     } catch (error) {
       console.error("Error searching for DSAR request:", error);
+      setSearchPerformed(true);
       toast({
         title: "Search Failed",
-        description: "There was an error searching for your request. Please try again.",
+        description: error instanceof Error ? error.message : "There was an error searching for your request. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -263,7 +261,7 @@ export default function TrackDSAR() {
                     <div className="flex items-center gap-3">
                       <Mail className="h-4 w-4 text-muted-foreground" />
                       <span className="text-muted-foreground">Email:</span>
-                      <span>{request.email}</span>
+                      <span>{searchEmail}</span>
                     </div>
                     <div>
                       <p className="text-muted-foreground mb-1">Description:</p>
@@ -273,8 +271,8 @@ export default function TrackDSAR() {
                 </div>
 
                 {/* Info Box */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <p className="text-sm text-blue-800">
+                <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
+                  <p className="text-sm text-foreground">
                     <strong>Note:</strong> Under the Kenya Data Protection Act 2019, we are required to respond to your request within 30 days. 
                     If you have any questions, please contact the Data Protection Officer.
                   </p>
