@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { CookieConsent } from "@/components/CookieConsent";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import Index from "./pages/Index";
 import SubmitComplaint from "./pages/SubmitComplaint";
 import ComplaintSuccess from "./pages/ComplaintSuccess";
@@ -49,6 +50,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
           <CookieConsent />
+          <ScrollToTop />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
