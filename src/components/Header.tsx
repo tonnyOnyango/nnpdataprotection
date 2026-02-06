@@ -106,7 +106,7 @@ export const Header = () => {
                   </Button>
                 </>
               ) : (
-                <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90 border-none">
+                <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90 border-none transition-transform duration-200 hover:scale-105">
                   <Link to="/auth">
                     <User className="h-4 w-4" />
                     DPO Login
