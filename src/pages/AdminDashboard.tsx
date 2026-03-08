@@ -47,6 +47,7 @@ import {
   FileDown,
   ClipboardList,
   AlertTriangle,
+  Activity,
 } from 'lucide-react';
 
 interface NewComplaint {
