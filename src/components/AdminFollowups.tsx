@@ -30,6 +30,8 @@ interface FollowupAttachment {
 
 interface AdminFollowupsProps {
   complaintId: string;
+  complainantEmail?: string;
+  complainantName?: string;
 }
 
 export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
