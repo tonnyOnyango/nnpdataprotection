@@ -440,103 +440,123 @@ const AdminDashboard = () => {
                 <CategoryBreakdownChart complaints={complaints} />
               </div>
 
-              {/* Filters and Export */}
-              <div className="flex flex-col gap-4 sm:flex-row">
-                <div className="relative flex-1">
-                  <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by name, organization, department, ID, or category..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all' | 'overdue')}>
-                  <SelectTrigger className="w-full sm:w-40">
-                    <SelectValue placeholder="Filter by status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="reviewing">Reviewing</SelectItem>
-                    <SelectItem value="resolved">Resolved</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
-                    <SelectItem value="overdue">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="h-3 w-3 text-destructive" />
-                        Overdue
-                      </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select value={priorityFilter} onValueChange={(v) => setPriorityFilter(v as ComplaintPriority | 'all')}>
-                  <SelectTrigger className="w-full sm:w-40">
-                    <SelectValue placeholder="Filter by priority" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Priorities</SelectItem>
-                    {priorityLevels.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle className={`h-3 w-3 ${
-                            p.value === 'urgent' ? 'text-red-500' :
-                            p.value === 'high' ? 'text-amber-500' :
-                            p.value === 'medium' ? 'text-blue-500' : 'text-muted-foreground'
-                          }`} />
-                          {p.label}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={assignmentFilter} onValueChange={(v) => setAssignmentFilter(v as 'all' | 'mine' | 'unassigned')}>
-                  <SelectTrigger className="w-full sm:w-40">
-                    <SelectValue placeholder="Assignment" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Assignments</SelectItem>
-                    <SelectItem value="mine">
-                      <div className="flex items-center gap-2">
-                        <User className="h-3 w-3" />
-                        Assigned to Me
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="unassigned">Unassigned</SelectItem>
-                  </SelectContent>
-                </Select>
-                
-                {/* Export Dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="gap-2">
-                      <Download className="h-4 w-4" />
-                      Export
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      onClick={() => {
-                        exportToCSV(filteredComplaints, 'odpc_complaints');
-                        toast.success('CSV file downloaded');
-                      }}
-                      className="gap-2"
-                    >
-                      <FileSpreadsheet className="h-4 w-4" />
-                      Export as CSV
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        exportToPDF(filteredComplaints, 'odpc_complaints');
-                        toast.success('PDF report downloaded');
-                      }}
-                      className="gap-2"
-                    >
-                      <FileDown className="h-4 w-4" />
-                      Export as PDF
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              {/* Search always visible */}
+              <div className="relative">
+                <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search by name, organization, department..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
               </div>
+
+              {/* Collapsible Filters on Mobile */}
+              <Collapsible open={!isMobile || filtersOpen} onOpenChange={setFiltersOpen}>
+                {isMobile && (
+                  <CollapsibleTrigger asChild>
+                    <Button variant="outline" className="w-full gap-2">
+                      <Filter className="h-4 w-4" />
+                      Filters & Export
+                      <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
+                      {(statusFilter !== 'all' || priorityFilter !== 'all' || assignmentFilter !== 'all') && (
+                        <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                          {[statusFilter !== 'all', priorityFilter !== 'all', assignmentFilter !== 'all'].filter(Boolean).length}
+                        </span>
+                      )}
+                    </Button>
+                  </CollapsibleTrigger>
+                )}
+                <CollapsibleContent>
+                  <div className="mt-3 flex flex-col gap-3 sm:mt-0 sm:flex-row">
+                    <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ComplaintStatus | 'all' | 'overdue')}>
+                      <SelectTrigger className="w-full sm:w-40">
+                        <SelectValue placeholder="Filter by status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Statuses</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="reviewing">Reviewing</SelectItem>
+                        <SelectItem value="resolved">Resolved</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                        <SelectItem value="overdue">
+                          <div className="flex items-center gap-2">
+                            <AlertTriangle className="h-3 w-3 text-destructive" />
+                            Overdue
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={priorityFilter} onValueChange={(v) => setPriorityFilter(v as ComplaintPriority | 'all')}>
+                      <SelectTrigger className="w-full sm:w-40">
+                        <SelectValue placeholder="Filter by priority" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Priorities</SelectItem>
+                        {priorityLevels.map((p) => (
+                          <SelectItem key={p.value} value={p.value}>
+                            <div className="flex items-center gap-2">
+                              <AlertTriangle className={`h-3 w-3 ${
+                                p.value === 'urgent' ? 'text-red-500' :
+                                p.value === 'high' ? 'text-amber-500' :
+                                p.value === 'medium' ? 'text-blue-500' : 'text-muted-foreground'
+                              }`} />
+                              {p.label}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={assignmentFilter} onValueChange={(v) => setAssignmentFilter(v as 'all' | 'mine' | 'unassigned')}>
+                      <SelectTrigger className="w-full sm:w-40">
+                        <SelectValue placeholder="Assignment" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Assignments</SelectItem>
+                        <SelectItem value="mine">
+                          <div className="flex items-center gap-2">
+                            <User className="h-3 w-3" />
+                            Assigned to Me
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="unassigned">Unassigned</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    
+                    {/* Export Dropdown */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full gap-2 sm:w-auto">
+                          <Download className="h-4 w-4" />
+                          Export
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => {
+                            exportToCSV(filteredComplaints, 'odpc_complaints');
+                            toast.success('CSV file downloaded');
+                          }}
+                          className="gap-2"
+                        >
+                          <FileSpreadsheet className="h-4 w-4" />
+                          Export as CSV
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            exportToPDF(filteredComplaints, 'odpc_complaints');
+                            toast.success('PDF report downloaded');
+                          }}
+                          className="gap-2"
+                        >
+                          <FileDown className="h-4 w-4" />
+                          Export as PDF
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Bulk Action Bar */}
               {selectedIds.size > 0 && (
