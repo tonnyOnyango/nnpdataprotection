@@ -364,9 +364,9 @@ const AdminDashboard = () => {
 
           {/* Tabs for Complaints and User Management */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="animate-slide-up">
-            <TabsList className="mb-6">
-              <TabsTrigger value="complaints" className="gap-2">
-                <FileText className="h-4 w-4" />
+            <TabsList className="mb-6 w-full justify-start overflow-x-auto">
+              <TabsTrigger value="complaints" className="gap-1.5 text-xs sm:gap-2 sm:text-sm">
+                <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Complaints
               </TabsTrigger>
               <TabsTrigger value="dsar" className="gap-2">
