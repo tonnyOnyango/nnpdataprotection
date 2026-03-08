@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ComplaintFollowups } from '@/components/ComplaintFollowups';
+import { ResolutionFeedback } from '@/components/ResolutionFeedback';
 import { trackComplaintsByEmail } from '@/lib/trackingService';
 import { toast } from 'sonner';
 import { Search, FileText, Calendar, Building2, ChevronRight } from 'lucide-react';
