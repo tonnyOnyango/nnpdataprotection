@@ -374,8 +374,8 @@ const AdminDashboard = () => {
                 DSAR Requests
               </TabsTrigger>
               {isAdmin && (
-                <TabsTrigger value="users" className="gap-2">
-                  <Users className="h-4 w-4" />
+                <TabsTrigger value="users" className="gap-1.5 text-xs sm:gap-2 sm:text-sm">
+                  <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   User Roles
                 </TabsTrigger>
               )}
