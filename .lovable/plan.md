@@ -1,91 +1,134 @@
 
+## Plan: Add "Assigned to Me" Filter
 
-## Suggested Improvements for the Data Protection Portal
-
-After reviewing the full codebase, here are actionable improvements grouped by category:
-
----
-
-### 1. Dark Mode Toggle
-The portal uses a navy theme but lacks a user-facing dark/light mode switch. Add a theme toggle in the Header using `next-themes` (already installed) for accessibility and user preference.
-
-**Changes:** Add `ThemeProvider` in `App.tsx`, add toggle button in `Header.tsx`.
+This feature will properly filter complaints to show only those assigned to the current logged-in DPO/admin user.
 
 ---
 
-### 2. Email Notifications for Complainants
-Currently `sendNotification` is called on status changes but there's no confirmation the complainant gets updates on follow-ups or resolution details. Add email notifications when:
-- A follow-up message is sent by the DPO
-- A complaint reaches "resolved" or "rejected" with a summary
+### Current Issue
 
-**Changes:** Update `AdminFollowups.tsx` to trigger notification on follow-up send. Update `send-notification` edge function with new templates.
+The existing "mine" filter in `AdminDashboard.tsx` (line 227-229) doesn't work correctly:
+```typescript
+if (assignmentFilter === 'mine' && user) {
+  matchesAssignment = !!complaint.assignedTo; // Wrong! Just checks if assigned to anyone
+}
+```
 
----
-
-### 3. Dashboard Analytics — Category Breakdown Chart
-The admin dashboard has a trends chart but no breakdown by complaint category. Add a pie/donut chart showing complaint distribution by category to help the DPO identify systemic issues.
-
-**Changes:** New `CategoryBreakdownChart` component using Recharts, added to the dashboard stats tab.
+It needs to compare `complaint.assignedTo` with the current user's **profile ID**.
 
 ---
 
-### 4. Bulk Actions on Complaints
-Currently complaints are managed one-by-one. Add checkboxes to complaint cards and a bulk action bar for:
-- Bulk status change (e.g., mark multiple as "resolved")
-- Bulk export selected complaints to PDF/CSV
+### Data Model Understanding
 
-**Changes:** Add selection state to `AdminDashboard.tsx`, checkbox to `ComplaintCard.tsx`, bulk action toolbar.
+- `profiles.id` = Profile UUID (used in `complaints.assigned_to`)
+- `profiles.user_id` = Auth user UUID (from `auth.users`)
+- `complaint.assignedTo` = Profile ID of the assignee
 
----
-
-### 5. Complainant Feedback on Resolution
-After a complaint is resolved, allow the complainant to rate the resolution (satisfied/unsatisfied) via the tracking page. This creates an accountability loop.
-
-**Changes:** New `resolution_feedback` table, update `TrackComplaint.tsx` to show feedback form for resolved complaints, new database migration.
+To filter "Assigned to Me", we need to:
+1. Get the current user's `user_id` from auth
+2. Look up their `profile.id` from the profiles table
+3. Compare `complaint.assignedTo === profile.id`
 
 ---
 
-### 6. Auto-Escalation for Overdue Complaints
-The portal tracks deadlines but doesn't auto-escalate. Add a scheduled edge function (or trigger) that:
-- Flags complaints approaching deadline (2 days before)
-- Sends an alert email to the DPO for overdue items
+### Implementation Approach
 
-**Changes:** New edge function `check-deadlines`, update notification templates.
+**Option A: Fetch profile ID in dashboard (Simpler, localized change)**
+- Add state for `currentUserProfileId` in AdminDashboard
+- Fetch it on mount using the auth user's ID
+- Use it in the filter logic
 
----
+**Option B: Add profile ID to auth context (Reusable across app)**
+- Extend `useAuth` to include `profileId`
+- Fetch it alongside role checking
+- Available everywhere auth context is used
 
-### 7. Accessibility Improvements
-- Add `aria-label` attributes to icon-only buttons (e.g., download, close)
-- Ensure all form fields have proper `aria-describedby` for error messages
-- Add keyboard navigation support to the complaint detail dialog
-
-**Changes:** Update `ComplaintDetail.tsx`, `Header.tsx`, form components with ARIA attributes.
+**Recommended: Option B** - More maintainable and useful for future features
 
 ---
 
-### 8. Mobile-Responsive Admin Dashboard
-The admin dashboard uses grid layouts that may not adapt well on small screens. Audit and improve:
-- Collapsible filter bar on mobile
-- Stacked stats cards
-- Swipeable tabs
+### Changes Required
 
-**Changes:** Responsive Tailwind adjustments in `AdminDashboard.tsx`.
+**1. Update `src/hooks/useAuth.tsx`**
+- Add `profileId: string | null` to AuthContextType
+- Fetch profile ID when user logs in (alongside role checking)
+- Return `profileId` in the context value
 
----
-
-### 9. Password Reset Flow
-The auth page supports login/signup but lacks a "Forgot Password" flow. Add password reset using the built-in auth capabilities.
-
-**Changes:** Update `Auth.tsx` with reset password form, call `supabase.auth.resetPasswordForEmail()`.
-
----
-
-### 10. Audit Log Export
-Activity history exists per-complaint but there's no way to export a full audit trail. Add an "Export Audit Log" button in the admin dashboard.
-
-**Changes:** New export function in `exportUtils.ts`, button in dashboard.
+**2. Update `src/pages/AdminDashboard.tsx`**
+- Get `profileId` from `useAuth()`
+- Update the assignment filter logic:
+  ```typescript
+  if (assignmentFilter === 'mine' && profileId) {
+    matchesAssignment = complaint.assignedTo === profileId;
+  }
+  ```
+- Update the dropdown label from "Assigned" to "Assigned to Me" for clarity
 
 ---
 
-Let me know which improvements you'd like to implement, or I can start with a specific subset.
+### File Changes
 
+| File | Change |
+|------|--------|
+| `src/hooks/useAuth.tsx` | Add `profileId` state and fetch logic |
+| `src/pages/AdminDashboard.tsx` | Use `profileId` in "mine" filter, update dropdown label |
+
+---
+
+### Updated Filter Logic
+
+```typescript
+// In AdminDashboard.tsx filteredComplaints filter
+let matchesAssignment = true;
+if (assignmentFilter === 'mine' && profileId) {
+  matchesAssignment = complaint.assignedTo === profileId;
+} else if (assignmentFilter === 'unassigned') {
+  matchesAssignment = !complaint.assignedTo;
+}
+```
+
+---
+
+### Updated Auth Context Interface
+
+```typescript
+interface AuthContextType {
+  // ... existing fields
+  profileId: string | null; // NEW: Current user's profile ID for assignment matching
+}
+```
+
+---
+
+### Profile Fetch Logic (in useAuth)
+
+```typescript
+const fetchProfileId = async (userId: string) => {
+  const { data } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('user_id', userId)
+    .single();
+  
+  if (data) {
+    setProfileId(data.id);
+  }
+};
+```
+
+This is called alongside `checkRoles()` when a user logs in.
+
+---
+
+### UI Improvement
+
+Update the assignment filter dropdown to be clearer:
+
+```typescript
+<SelectItem value="mine">
+  <div className="flex items-center gap-2">
+    <User className="h-3 w-3" />
+    Assigned to Me
+  </div>
+</SelectItem>
+```

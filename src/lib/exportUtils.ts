@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Complaint } from '@/types/complaint';
 import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
 
 export const exportToCSV = (complaints: Complaint[], filename: string = 'complaints') => {
   const headers = [
@@ -234,4 +235,92 @@ export const exportSingleComplaintToPDF = (complaint: Complaint) => {
   );
 
   doc.save(`complaint_${complaint.id.substring(0, 8)}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+};
+
+export const exportAuditLogToCSV = async () => {
+  const { data, error } = await supabase
+    .from('activity_log')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) {
+    throw new Error('Failed to fetch audit log');
+  }
+
+  const headers = ['Timestamp', 'Entity Type', 'Entity ID', 'Action', 'Actor Email', 'Old Value', 'New Value'];
+  const rows = data.map(entry => [
+    format(new Date(entry.created_at), 'yyyy-MM-dd HH:mm:ss'),
+    entry.entity_type,
+    entry.entity_id,
+    entry.action,
+    entry.actor_email || 'System',
+    entry.old_value || '',
+    entry.new_value || '',
+  ]);
+
+  const csvContent = [
+    headers.join(','),
+    ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')),
+  ].join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `audit_log_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+export const exportAuditLogToPDF = async () => {
+  const { data, error } = await supabase
+    .from('activity_log')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) {
+    throw new Error('Failed to fetch audit log');
+  }
+
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Nyamira National Polytechnic', 14, 15);
+  doc.setFontSize(14);
+  doc.text('Audit Trail Report', 14, 23);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Generated: ${format(new Date(), 'PPpp')}`, 14, 30);
+  doc.text(`Total Entries: ${data.length}`, 14, 36);
+
+  const tableData = data.map(entry => [
+    format(new Date(entry.created_at), 'dd/MM/yyyy HH:mm'),
+    entry.entity_type,
+    entry.entity_id.substring(0, 8) + '...',
+    entry.action.replace(/_/g, ' '),
+    entry.actor_email || 'System',
+    (entry.old_value || '-').substring(0, 30),
+    (entry.new_value || '-').substring(0, 30),
+  ]);
+
+  autoTable(doc, {
+    startY: 42,
+    head: [['Timestamp', 'Entity', 'Ref ID', 'Action', 'Actor', 'Old Value', 'New Value']],
+    body: tableData,
+    styles: { fontSize: 7, cellPadding: 2 },
+    headStyles: { fillColor: [59, 130, 246], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [245, 247, 250] },
+  });
+
+  const pageCount = doc.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.text(`Page ${i} of ${pageCount} | Audit Trail - ODPC Compliance`, 14, doc.internal.pageSize.height - 10);
+  }
+
+  doc.save(`audit_log_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 };

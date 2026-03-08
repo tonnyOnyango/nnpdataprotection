@@ -7,6 +7,7 @@ import { ComplaintDetail } from '@/components/ComplaintDetail';
 import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
+import { CategoryBreakdownChart } from '@/components/CategoryBreakdownChart';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { NewDSARNotification } from '@/components/NewDSARNotification';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
@@ -29,7 +30,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { exportToCSV, exportToPDF } from '@/lib/exportUtils';
+import { exportToCSV, exportToPDF, exportAuditLogToCSV, exportAuditLogToPDF } from '@/lib/exportUtils';
 import { toast } from 'sonner';
 import {
   FileText,
@@ -46,6 +47,7 @@ import {
   FileDown,
   ClipboardList,
   AlertTriangle,
+  Activity,
 } from 'lucide-react';
 
 interface NewComplaint {
@@ -270,15 +272,51 @@ const AdminDashboard = () => {
                 </div>
               </div>
               
-              {/* Logged in user info */}
-              {user && (
-                <div className="hidden items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 sm:flex">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
-                    {user.email}
-                  </span>
-                </div>
-              )}
+              {/* Logged in user info + Audit Export */}
+              <div className="hidden items-center gap-2 sm:flex">
+                {user && (
+                  <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      {user.email}
+                    </span>
+                  </div>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      <Activity className="h-4 w-4" />
+                      Audit Log
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        try {
+                          await exportAuditLogToCSV();
+                          toast.success('Audit log CSV downloaded');
+                        } catch { toast.error('Failed to export audit log'); }
+                      }}
+                      className="gap-2"
+                    >
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Export as CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        try {
+                          await exportAuditLogToPDF();
+                          toast.success('Audit log PDF downloaded');
+                        } catch { toast.error('Failed to export audit log'); }
+                      }}
+                      className="gap-2"
+                    >
+                      <FileDown className="h-4 w-4" />
+                      Export as PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </div>
 
@@ -354,8 +392,11 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              {/* Trends Chart */}
-              <ComplaintTrendsChart complaints={complaints} />
+              {/* Charts */}
+              <div className="grid gap-6 lg:grid-cols-2">
+                <ComplaintTrendsChart complaints={complaints} />
+                <CategoryBreakdownChart complaints={complaints} />
+              </div>
 
               {/* Filters and Export */}
               <div className="flex flex-col gap-4 sm:flex-row">

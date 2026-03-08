@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { MessageSquare, Send, User, Shield, FileText, Image, File, Download } from 'lucide-react';
 import { FileUpload } from '@/components/FileUpload';
+import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 
 interface Followup {
   id: string;
@@ -29,9 +30,11 @@ interface FollowupAttachment {
 
 interface AdminFollowupsProps {
   complaintId: string;
+  complainantEmail?: string;
+  complainantName?: string;
 }
 
-export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
+export const AdminFollowups = ({ complaintId, complainantEmail, complainantName }: AdminFollowupsProps) => {
   const [followups, setFollowups] = useState<Followup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [message, setMessage] = useState('');
@@ -139,6 +142,20 @@ export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
       }
 
       toast.success('Response sent successfully');
+
+      // Send email notification to complainant
+      if (complainantEmail && complainantName) {
+        sendNotification(
+          'status_updated',
+          complainantEmail,
+          complainantName,
+          {
+            referenceId: formatReferenceId(complaintId),
+            status: 'New follow-up response from DPO',
+          }
+        ).catch((err) => console.error('Failed to send followup notification:', err));
+      }
+
       setMessage('');
       setFiles([]);
       fetchFollowups();

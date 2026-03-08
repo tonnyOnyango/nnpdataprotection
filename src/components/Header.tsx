@@ -2,6 +2,7 @@ import { LogOut, User, ChevronDown, FileText, Search, UserCheck, AlertTriangle }
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { ThemeToggle } from './ThemeToggle';
 import logo from '@/assets/logo.jpg';
 import {
   DropdownMenu,
@@ -101,7 +102,7 @@ export const Header = () => {
                       <Link to="/admin">DPO Dashboard</Link>
                     </Button>
                   )}
-                  <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
+              <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" aria-label="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
                     <LogOut className="h-4 w-4" />
                   </Button>
                 </>
@@ -113,6 +114,7 @@ export const Header = () => {
                   </Link>
                 </Button>
               )}
+              <ThemeToggle />
             </>
           ) : (
             <>
@@ -123,10 +125,11 @@ export const Header = () => {
                 <Link to="/admin">Dashboard</Link>
               </Button>
               {user && (
-                <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
+                <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" aria-label="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
                   <LogOut className="h-4 w-4" />
                 </Button>
               )}
+              <ThemeToggle />
             </>
           )}
         </nav>
