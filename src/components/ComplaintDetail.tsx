@@ -128,8 +128,8 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
       await updateComplaintStatus(complaint.id, status, adminNotes, priority);
       
       // Handle assignment change separately
-      if (assignedTo !== (oldAssignedTo || '')) {
-        await updateComplaintAssignment(complaint.id, assignedTo || null);
+      if ((assignedTo === 'unassigned' ? '' : assignedTo) !== (oldAssignedTo || '')) {
+        await updateComplaintAssignment(complaint.id, assignedTo === 'unassigned' ? null : assignedTo);
         
         const oldAssigneeName = complaint.assignedToName || 'Unassigned';
         const newAssigneeName = teamMembers.find(m => m.id === assignedTo)?.fullName || 'Unassigned';
