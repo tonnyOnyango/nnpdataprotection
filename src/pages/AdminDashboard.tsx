@@ -299,17 +299,17 @@ const AdminDashboard = () => {
         <div className="container">
           {/* Page Header */}
           <div className="mb-8 animate-fade-in">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <LayoutDashboard className="h-5 w-5" />
                 </div>
                 <div>
-                  <h1 className="font-serif text-2xl font-bold md:text-3xl">
+                  <h1 className="font-serif text-xl font-bold sm:text-2xl md:text-3xl">
                     DPO Dashboard
                   </h1>
-                  <p className="text-muted-foreground">
-                    Manage and respond to data protection complaints
+                  <p className="text-sm text-muted-foreground">
+                    Manage data protection complaints
                   </p>
                 </div>
               </div>
