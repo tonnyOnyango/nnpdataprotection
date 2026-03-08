@@ -435,11 +435,12 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              {/* Charts */}
+              {/* Charts & Analytics */}
               <div className="grid gap-6 lg:grid-cols-2">
                 <ComplaintTrendsChart complaints={complaints} />
                 <CategoryBreakdownChart complaints={complaints} />
               </div>
+              <FeedbackAnalytics />
 
               {/* Search always visible */}
               <div className="relative">
