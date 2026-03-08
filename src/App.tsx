@@ -41,6 +41,7 @@ const App = () => (
               <Route path="/dsar" element={<DSARRequest />} />
               <Route path="/dsar/success" element={<DSARSuccess />} />
               <Route path="/dsar/track" element={<TrackDSAR />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route
                 path="/admin"
                 element={

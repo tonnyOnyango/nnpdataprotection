@@ -232,6 +232,9 @@ const TrackComplaint = () => {
                 complaintId={selectedComplaint.id} 
                 complainantEmail={email.trim().toLowerCase()} 
               />
+
+              {/* Notification Preferences */}
+              <NotificationPreferences email={email.trim().toLowerCase()} />
             </div>
           )}
 
