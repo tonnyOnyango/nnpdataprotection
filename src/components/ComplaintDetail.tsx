@@ -447,7 +447,7 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
                   <SelectValue placeholder="Select team member..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">
+                  <SelectItem value="unassigned">
                     <span className="text-muted-foreground">Unassigned</span>
                   </SelectItem>
                   {teamMembers.map((member) => (
