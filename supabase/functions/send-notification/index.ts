@@ -10,7 +10,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'new_urgent';
+  type: 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'followup_response' | 'new_urgent';
   recipientEmail: string;
   recipientName: string;
   data: {
@@ -20,6 +20,7 @@ interface NotificationRequest {
     status?: string;
     trackingUrl?: string;
     dpoEmail?: string;
+    messagePreview?: string;
   };
 }
 
