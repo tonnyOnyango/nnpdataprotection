@@ -218,6 +218,14 @@ const TrackComplaint = () => {
                 </CardContent>
               </Card>
 
+              {/* Feedback for resolved/rejected complaints */}
+              {(selectedComplaint.status === 'resolved' || selectedComplaint.status === 'rejected') && (
+                <ResolutionFeedback
+                  complaintId={selectedComplaint.id}
+                  complainantEmail={email.trim().toLowerCase()}
+                />
+              )}
+
               {/* Follow-up messages section */}
               <ComplaintFollowups 
                 complaintId={selectedComplaint.id} 
