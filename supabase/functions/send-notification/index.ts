@@ -24,8 +24,26 @@ interface NotificationRequest {
   };
 }
 
-const getEmailContent = (type: string, name: string, data: NotificationRequest['data']) => {
+// Map notification types to preference keys
+const typeToPreferenceKey: Record<string, string> = {
+  status_updated: 'status_updates',
+  followup_response: 'followup_responses',
+};
+
+const getUnsubscribeFooter = (token: string | null, baseUrl: string) => {
+  if (!token) return '';
+  return `
+    <div style="text-align: center; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee;">
+      <a href="${baseUrl}/unsubscribe?token=${token}" style="color: #999; font-size: 11px; text-decoration: underline;">
+        Manage notification preferences or unsubscribe
+      </a>
+    </div>
+  `;
+};
+
+const getEmailContent = (type: string, name: string, data: NotificationRequest['data'], unsubscribeToken: string | null) => {
   const baseUrl = Deno.env.get("SITE_URL") || "https://nnpdataprotection.lovable.app";
+  const unsubFooter = getUnsubscribeFooter(unsubscribeToken, baseUrl);
   
   switch (type) {
     case 'complaint_submitted':
@@ -53,6 +71,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               <p style="font-size: 12px; color: #666;">
                 For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
               </p>
+              ${unsubFooter}
             </div>
           </div>
         `,
@@ -83,6 +102,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               <p style="font-size: 12px; color: #666;">
                 For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
               </p>
+              ${unsubFooter}
             </div>
           </div>
         `,
@@ -111,6 +131,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               <p style="font-size: 12px; color: #666;">
                 For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
               </p>
+              ${unsubFooter}
             </div>
           </div>
         `,
@@ -142,6 +163,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               <p style="font-size: 12px; color: #666;">
                 For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
               </p>
+              ${unsubFooter}
             </div>
           </div>
         `,
@@ -150,19 +172,17 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
     default:
       return {
         subject: 'Notification from Data Protection Portal',
-        html: `<p>Dear ${name}, you have a new notification.</p>`,
+        html: `<p>Dear ${name}, you have a new notification.</p>${unsubFooter}`,
       };
   }
 };
 
 const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Authenticate the request - require DPO or admin role
     const authHeader = req.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return new Response(
@@ -173,6 +193,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } }
@@ -192,15 +213,8 @@ const handler = async (req: Request): Promise<Response> => {
     const userId = claimsData.claims.sub;
 
     // Check if user has DPO or admin role
-    const { data: hasDpoRole } = await supabase.rpc('has_role', {
-      _user_id: userId,
-      _role: 'dpo'
-    });
-
-    const { data: hasAdminRole } = await supabase.rpc('has_role', {
-      _user_id: userId,
-      _role: 'admin'
-    });
+    const { data: hasDpoRole } = await supabase.rpc('has_role', { _user_id: userId, _role: 'dpo' });
+    const { data: hasAdminRole } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
 
     if (!hasDpoRole && !hasAdminRole) {
       return new Response(
@@ -218,7 +232,43 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    const emailContent = getEmailContent(type, recipientName, data);
+    // Use service role client to check notification preferences
+    const serviceClient = createClient(supabaseUrl, serviceRoleKey);
+    const normalizedEmail = recipientEmail.trim().toLowerCase();
+
+    // Check preferences - get or create record
+    let unsubscribeToken: string | null = null;
+    const preferenceKey = typeToPreferenceKey[type];
+
+    const { data: prefData } = await serviceClient
+      .from('notification_preferences')
+      .select('*')
+      .eq('email', normalizedEmail)
+      .maybeSingle();
+
+    if (prefData) {
+      unsubscribeToken = prefData.unsubscribe_token;
+
+      // Check if this notification type is opted out
+      if (preferenceKey && prefData[preferenceKey] === false) {
+        console.log(`Notification skipped - ${type} opted out by ${normalizedEmail}`);
+        return new Response(
+          JSON.stringify({ success: true, skipped: true, reason: 'opted_out' }),
+          { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+    } else {
+      // Create a preference record for the unsubscribe link
+      const { data: newPref } = await serviceClient
+        .from('notification_preferences')
+        .insert({ email: normalizedEmail })
+        .select('unsubscribe_token')
+        .single();
+
+      unsubscribeToken = newPref?.unsubscribe_token || null;
+    }
+
+    const emailContent = getEmailContent(type, recipientName, data, unsubscribeToken);
 
     const emailResponse = await resend.emails.send({
       from: "Data Protection Portal <onboarding@resend.dev>",
@@ -231,20 +281,14 @@ const handler = async (req: Request): Promise<Response> => {
 
     return new Response(
       JSON.stringify({ success: true, id: emailResponse.data?.id }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
+      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error("Error in send-notification function:", errorMessage);
     return new Response(
       JSON.stringify({ error: 'Failed to send notification' }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
+      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   }
 };
