@@ -2,6 +2,7 @@ import { LogOut, User, ChevronDown, FileText, Search, UserCheck, AlertTriangle }
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { ThemeToggle } from './ThemeToggle';
 import logo from '@/assets/logo.jpg';
 import {
   DropdownMenu,
