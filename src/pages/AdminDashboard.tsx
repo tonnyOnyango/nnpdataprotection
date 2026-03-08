@@ -383,7 +383,7 @@ const AdminDashboard = () => {
 
             <TabsContent value="complaints" className="space-y-6">
               {/* Stats Grid */}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">
                 <StatsCard
                   title="Total Complaints"
                   value={stats.total}
