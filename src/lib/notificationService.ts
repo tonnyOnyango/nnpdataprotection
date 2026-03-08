@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 
-type NotificationType = 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'new_urgent';
+type NotificationType = 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'followup_response' | 'new_urgent';
 
 interface NotificationData {
   referenceId?: string;
@@ -9,6 +9,7 @@ interface NotificationData {
   status?: string;
   trackingUrl?: string;
   dpoEmail?: string;
+  messagePreview?: string;
 }
 
 export const sendNotification = async (

@@ -146,12 +146,12 @@ export const AdminFollowups = ({ complaintId, complainantEmail, complainantName 
       // Send email notification to complainant
       if (complainantEmail && complainantName) {
         sendNotification(
-          'status_updated',
+          'followup_response',
           complainantEmail,
           complainantName,
           {
             referenceId: formatReferenceId(complaintId),
-            status: 'New follow-up response from DPO',
+            messagePreview: message.trim().substring(0, 200),
           }
         ).catch((err) => console.error('Failed to send followup notification:', err));
       }

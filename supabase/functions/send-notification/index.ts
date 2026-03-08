@@ -10,7 +10,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'new_urgent';
+  type: 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'followup_response' | 'new_urgent';
   recipientEmail: string;
   recipientName: string;
   data: {
@@ -20,6 +20,7 @@ interface NotificationRequest {
     status?: string;
     trackingUrl?: string;
     dpoEmail?: string;
+    messagePreview?: string;
   };
 }
 
@@ -104,6 +105,37 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               <p style="text-align: center; margin-top: 30px;">
                 <a href="${data.trackingUrl || baseUrl}" style="background: #2d7a6d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
                   View Details
+                </a>
+              </p>
+              <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
+              <p style="font-size: 12px; color: #666;">
+                For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
+              </p>
+            </div>
+          </div>
+        `,
+      };
+
+    case 'followup_response':
+      return {
+        subject: `New Response on Your Complaint - Reference ${data.referenceId}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: linear-gradient(135deg, #2d7a6d 0%, #3d9a8a 100%); padding: 30px; text-align: center;">
+              <h1 style="color: white; margin: 0;">New DPO Response</h1>
+            </div>
+            <div style="padding: 30px; background: #f9f9f9;">
+              <p>Dear ${name},</p>
+              <p>The Data Protection Officer has sent a new response regarding your complaint (Reference: <strong>${data.referenceId}</strong>).</p>
+              ${data.messagePreview ? `
+              <div style="background: white; border-left: 4px solid #2d7a6d; padding: 15px; border-radius: 0 8px 8px 0; margin: 20px 0;">
+                <p style="margin: 0; color: #333; font-style: italic;">"${data.messagePreview}"</p>
+              </div>
+              ` : ''}
+              <p>You can view the full message and respond by tracking your complaint below.</p>
+              <p style="text-align: center; margin-top: 30px;">
+                <a href="${baseUrl}/track-complaint" style="background: #2d7a6d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
+                  View &amp; Respond
                 </a>
               </p>
               <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
