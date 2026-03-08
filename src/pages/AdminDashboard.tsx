@@ -11,6 +11,7 @@ import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
 import { CategoryBreakdownChart } from '@/components/CategoryBreakdownChart';
+import { FeedbackAnalytics } from '@/components/FeedbackAnalytics';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { NewDSARNotification } from '@/components/NewDSARNotification';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
@@ -434,11 +435,12 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              {/* Charts */}
+              {/* Charts & Analytics */}
               <div className="grid gap-6 lg:grid-cols-2">
                 <ComplaintTrendsChart complaints={complaints} />
                 <CategoryBreakdownChart complaints={complaints} />
               </div>
+              <FeedbackAnalytics />
 
               {/* Search always visible */}
               <div className="relative">
