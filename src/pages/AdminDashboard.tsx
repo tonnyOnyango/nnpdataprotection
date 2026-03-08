@@ -11,6 +11,7 @@ import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
 import { CategoryBreakdownChart } from '@/components/CategoryBreakdownChart';
+import { FeedbackAnalytics } from '@/components/FeedbackAnalytics';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { NewDSARNotification } from '@/components/NewDSARNotification';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
