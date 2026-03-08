@@ -84,7 +84,9 @@ const AdminDashboard = () => {
   const [newDSARNotification, setNewDSARNotification] = useState<NewDSARRequest | null>(null);
   const [dsarRefreshTrigger, setDsarRefreshTrigger] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { user, isAdmin, profileId } = useAuth();
+  const isMobile = useIsMobile();
 
   const toggleSelect = (id: string) => {
     setSelectedIds(prev => {
