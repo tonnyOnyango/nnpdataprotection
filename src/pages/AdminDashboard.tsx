@@ -4,6 +4,7 @@ import { Footer } from '@/components/Footer';
 import { StatsCard } from '@/components/StatsCard';
 import { ComplaintCard } from '@/components/ComplaintCard';
 import { ComplaintDetail } from '@/components/ComplaintDetail';
+import { BulkActionBar } from '@/components/BulkActionBar';
 import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
