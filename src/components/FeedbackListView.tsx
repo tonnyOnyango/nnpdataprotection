@@ -94,13 +94,87 @@ export const FeedbackListView = () => {
   const formatCategory = (cat?: string) =>
     cat ? cat.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—';
 
+  const exportFeedbackToCSV = () => {
+    if (filtered.length === 0) { toast.error('No feedback to export'); return; }
+    const headers = ['Date', 'Complainant', 'Category', 'Rating', 'Comment'];
+    const rows = filtered.map(e => [
+      format(new Date(e.created_at), 'yyyy-MM-dd'),
+      e.complainant_name || '—',
+      formatCategory(e.category),
+      ratingConfig[e.rating]?.label || e.rating,
+      `"${(e.comment || '').replace(/"/g, '""')}"`,
+    ]);
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `feedback_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${filtered.length} feedback entries to CSV`);
+  };
+
+  const exportFeedbackToPDF = () => {
+    if (filtered.length === 0) { toast.error('No feedback to export'); return; }
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Nyamira National Polytechnic', 14, 15);
+    doc.setFontSize(14);
+    doc.text('Resolution Feedback Report', 14, 23);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Generated: ${format(new Date(), 'PPpp')}`, 14, 30);
+    doc.text(`Total Entries: ${filtered.length}`, 14, 36);
+
+    const satisfied = filtered.filter(e => e.rating === 'satisfied').length;
+    const neutral = filtered.filter(e => e.rating === 'neutral').length;
+    const unsatisfied = filtered.filter(e => e.rating === 'unsatisfied').length;
+    doc.text(`Summary: Satisfied (${satisfied}) | Neutral (${neutral}) | Unsatisfied (${unsatisfied})`, 14, 42);
+
+    autoTable(doc, {
+      startY: 48,
+      head: [['Date', 'Complainant', 'Category', 'Rating', 'Comment']],
+      body: filtered.map(e => [
+        format(new Date(e.created_at), 'dd/MM/yyyy'),
+        e.complainant_name || '—',
+        formatCategory(e.category),
+        ratingConfig[e.rating]?.label || e.rating,
+        (e.comment || '—').substring(0, 80),
+      ]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [59, 130, 246], textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [245, 247, 250] },
+    });
+
+    const pageCount = doc.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.text(`Page ${i} of ${pageCount} | Feedback Report - ODPC Compliance`, 14, doc.internal.pageSize.height - 10);
+    }
+    doc.save(`feedback_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    toast.success(`Exported ${filtered.length} feedback entries to PDF`);
+  };
+
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2 text-base">
           <ListFilter className="h-5 w-5 text-primary" />
           Individual Feedback Entries
         </CardTitle>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={exportFeedbackToCSV} disabled={isLoading || filtered.length === 0}>
+            <Download className="h-4 w-4 mr-1" /> CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={exportFeedbackToPDF} disabled={isLoading || filtered.length === 0}>
+            <FileText className="h-4 w-4 mr-1" /> PDF
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Filters */}
