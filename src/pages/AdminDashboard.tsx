@@ -30,7 +30,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { exportToCSV, exportToPDF } from '@/lib/exportUtils';
+import { exportToCSV, exportToPDF, exportAuditLogToCSV, exportAuditLogToPDF } from '@/lib/exportUtils';
 import { toast } from 'sonner';
 import {
   FileText,
