@@ -176,10 +176,12 @@ const Auth = () => {
               <Shield className="h-8 w-8" />
             </div>
             <h1 className="font-serif text-2xl font-bold">
-              {isLogin ? 'DPO Portal Login' : 'Create Account'}
+              {isForgotPassword ? 'Reset Password' : isLogin ? 'DPO Portal Login' : 'Create Account'}
             </h1>
             <p className="mt-2 text-muted-foreground">
-              {isLogin
+              {isForgotPassword
+                ? 'Enter your email to receive a password reset link'
+                : isLogin
                 ? 'Sign in to access the Data Protection Officer dashboard'
                 : 'Register for a new account'}
             </p>
