@@ -78,7 +78,41 @@ const AdminDashboard = () => {
   const [newComplaintNotification, setNewComplaintNotification] = useState<NewComplaint | null>(null);
   const [newDSARNotification, setNewDSARNotification] = useState<NewDSARRequest | null>(null);
   const [dsarRefreshTrigger, setDsarRefreshTrigger] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const { user, isAdmin, profileId } = useAuth();
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredComplaints.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredComplaints.map(c => c.id)));
+    }
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const handleBulkStatusChange = async (status: ComplaintStatus) => {
+    const ids = Array.from(selectedIds);
+    try {
+      const count = await bulkUpdateComplaintStatus(ids, status);
+      toast.success(`Updated ${count} complaint(s) to ${status}`);
+      clearSelection();
+      loadData();
+    } catch {
+      toast.error('Failed to update complaints');
+    }
+  };
+
+  const selectedComplaints = complaints.filter(c => selectedIds.has(c.id));
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
