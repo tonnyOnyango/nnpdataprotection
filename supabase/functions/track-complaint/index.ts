@@ -174,6 +174,124 @@ Deno.serve(async (req) => {
       );
     }
 
+    if (req.method === 'POST' && action === 'get-feedback') {
+      const { complaintId, email } = await req.json() as { complaintId: string; email: string };
+
+      if (!complaintId || !email) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint ID and email are required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+
+      // Verify ownership
+      const { data: complaint } = await supabase
+        .from('complaints')
+        .select('id')
+        .eq('id', complaintId)
+        .eq('complainant_email', normalizedEmail)
+        .maybeSingle();
+
+      if (!complaint) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint not found or access denied' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const { data: feedback } = await supabase
+        .from('resolution_feedback')
+        .select('rating, comment, created_at')
+        .eq('complaint_id', complaintId)
+        .maybeSingle();
+
+      return new Response(
+        JSON.stringify({ feedback }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (req.method === 'POST' && action === 'submit-feedback') {
+      const { complaintId, email, rating, comment } = await req.json() as {
+        complaintId: string; email: string; rating: string; comment?: string;
+      };
+
+      if (!complaintId || !email || !rating) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint ID, email, and rating are required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (!['satisfied', 'neutral', 'unsatisfied'].includes(rating)) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid rating value' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+
+      // Verify ownership and resolved status
+      const { data: complaint } = await supabase
+        .from('complaints')
+        .select('id, status')
+        .eq('id', complaintId)
+        .eq('complainant_email', normalizedEmail)
+        .maybeSingle();
+
+      if (!complaint) {
+        return new Response(
+          JSON.stringify({ error: 'Complaint not found or access denied' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (complaint.status !== 'resolved' && complaint.status !== 'rejected') {
+        return new Response(
+          JSON.stringify({ error: 'Feedback can only be submitted for resolved or rejected complaints' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Check if feedback already exists
+      const { data: existing } = await supabase
+        .from('resolution_feedback')
+        .select('id')
+        .eq('complaint_id', complaintId)
+        .maybeSingle();
+
+      if (existing) {
+        return new Response(
+          JSON.stringify({ error: 'Feedback has already been submitted for this complaint' }),
+          { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const { error: insertError } = await supabase
+        .from('resolution_feedback')
+        .insert({
+          complaint_id: complaintId,
+          rating,
+          comment: comment || null,
+        });
+
+      if (insertError) {
+        console.error('Error inserting feedback:', insertError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to submit feedback' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     return new Response(
       JSON.stringify({ error: 'Invalid action' }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

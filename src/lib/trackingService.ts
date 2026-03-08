@@ -80,3 +80,47 @@ export const submitComplainantFollowup = async (
 
   return data?.followup;
 };
+
+/**
+ * Get existing resolution feedback for a complaint
+ */
+export const getResolutionFeedback = async (
+  complaintId: string,
+  email: string
+): Promise<{ rating: string; comment: string | null; created_at: string } | null> => {
+  const { data, error } = await supabase.functions.invoke('track-complaint?action=get-feedback', {
+    body: { complaintId, email },
+  });
+
+  if (error) {
+    throw new Error('Failed to fetch feedback');
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data?.feedback || null;
+};
+
+/**
+ * Submit resolution feedback for a resolved complaint
+ */
+export const submitResolutionFeedback = async (
+  complaintId: string,
+  email: string,
+  rating: string,
+  comment?: string
+): Promise<void> => {
+  const { data, error } = await supabase.functions.invoke('track-complaint?action=submit-feedback', {
+    body: { complaintId, email, rating, comment },
+  });
+
+  if (error) {
+    throw new Error('Failed to submit feedback');
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+};
