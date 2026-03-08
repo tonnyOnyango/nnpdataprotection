@@ -125,10 +125,11 @@ export const Header = () => {
                 <Link to="/admin">Dashboard</Link>
               </Button>
               {user && (
-                <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
+                <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out" aria-label="Sign Out" className="text-white/90 hover:text-white hover:bg-white/10">
                   <LogOut className="h-4 w-4" />
                 </Button>
               )}
+              <ThemeToggle />
             </>
           )}
         </nav>
