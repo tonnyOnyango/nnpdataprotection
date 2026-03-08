@@ -77,7 +77,7 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
   const [status, setStatus] = useState<ComplaintStatus>(complaint.status);
   const [priority, setPriority] = useState<ComplaintPriority>(complaint.priority);
   const [adminNotes, setAdminNotes] = useState(complaint.adminNotes || '');
-  const [assignedTo, setAssignedTo] = useState<string>(complaint.assignedTo || '');
+  const [assignedTo, setAssignedTo] = useState<string>(complaint.assignedTo || 'unassigned');
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [attachments, setAttachments] = useState<ComplaintAttachment[]>([]);
@@ -128,8 +128,8 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
       await updateComplaintStatus(complaint.id, status, adminNotes, priority);
       
       // Handle assignment change separately
-      if (assignedTo !== (oldAssignedTo || '')) {
-        await updateComplaintAssignment(complaint.id, assignedTo || null);
+      if ((assignedTo === 'unassigned' ? '' : assignedTo) !== (oldAssignedTo || '')) {
+        await updateComplaintAssignment(complaint.id, assignedTo === 'unassigned' ? null : assignedTo);
         
         const oldAssigneeName = complaint.assignedToName || 'Unassigned';
         const newAssigneeName = teamMembers.find(m => m.id === assignedTo)?.fullName || 'Unassigned';
@@ -447,7 +447,7 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
                   <SelectValue placeholder="Select team member..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">
+                  <SelectItem value="unassigned">
                     <span className="text-muted-foreground">Unassigned</span>
                   </SelectItem>
                   {teamMembers.map((member) => (
