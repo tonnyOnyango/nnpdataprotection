@@ -68,9 +68,9 @@ export const FeedbackAnalytics = () => {
     : 0;
 
   const ratings = [
-    { label: 'Satisfied', value: summary.satisfied, icon: ThumbsUp, color: 'text-green-600 dark:text-green-400', bgColor: 'bg-green-500' },
-    { label: 'Neutral', value: summary.neutral, icon: Minus, color: 'text-yellow-600 dark:text-yellow-400', bgColor: 'bg-yellow-500' },
-    { label: 'Unsatisfied', value: summary.unsatisfied, icon: ThumbsDown, color: 'text-red-600 dark:text-red-400', bgColor: 'bg-red-500' },
+    { label: 'Satisfied', value: summary.satisfied, icon: ThumbsUp, color: 'text-success', bgColor: 'bg-success' },
+    { label: 'Neutral', value: summary.neutral, icon: Minus, color: 'text-warning', bgColor: 'bg-warning' },
+    { label: 'Unsatisfied', value: summary.unsatisfied, icon: ThumbsDown, color: 'text-destructive', bgColor: 'bg-destructive' },
   ];
 
   return (
