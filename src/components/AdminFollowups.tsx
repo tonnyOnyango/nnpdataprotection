@@ -142,6 +142,20 @@ export const AdminFollowups = ({ complaintId, complainantEmail, complainantName 
       }
 
       toast.success('Response sent successfully');
+
+      // Send email notification to complainant
+      if (complainantEmail && complainantName) {
+        sendNotification(
+          'status_updated',
+          complainantEmail,
+          complainantName,
+          {
+            referenceId: formatReferenceId(complaintId),
+            status: 'New follow-up response from DPO',
+          }
+        ).catch((err) => console.error('Failed to send followup notification:', err));
+      }
+
       setMessage('');
       setFiles([]);
       fetchFollowups();
