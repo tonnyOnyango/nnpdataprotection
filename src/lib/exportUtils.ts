@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Complaint } from '@/types/complaint';
 import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
 
 export const exportToCSV = (complaints: Complaint[], filename: string = 'complaints') => {
   const headers = [
