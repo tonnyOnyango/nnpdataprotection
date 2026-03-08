@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { StatusBadge } from '@/components/StatusBadge';
 import { ComplaintFollowups } from '@/components/ComplaintFollowups';
 import { ResolutionFeedback } from '@/components/ResolutionFeedback';
+import { NotificationPreferences } from '@/components/NotificationPreferences';
 import { trackComplaintsByEmail } from '@/lib/trackingService';
 import { toast } from 'sonner';
 import { Search, FileText, Calendar, Building2, ChevronRight } from 'lucide-react';
@@ -231,6 +232,9 @@ const TrackComplaint = () => {
                 complaintId={selectedComplaint.id} 
                 complainantEmail={email.trim().toLowerCase()} 
               />
+
+              {/* Notification Preferences */}
+              <NotificationPreferences email={email.trim().toLowerCase()} />
             </div>
           )}
 

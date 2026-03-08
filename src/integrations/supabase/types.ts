@@ -289,6 +289,39 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_preferences: {
+        Row: {
+          created_at: string
+          email: string
+          followup_responses: boolean
+          id: string
+          resolution_feedback: boolean
+          status_updates: boolean
+          unsubscribe_token: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          followup_responses?: boolean
+          id?: string
+          resolution_feedback?: boolean
+          status_updates?: boolean
+          unsubscribe_token?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          followup_responses?: boolean
+          id?: string
+          resolution_feedback?: boolean
+          status_updates?: boolean
+          unsubscribe_token?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string

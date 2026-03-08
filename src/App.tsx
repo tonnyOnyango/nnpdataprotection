@@ -19,6 +19,7 @@ import DSARRequest from "./pages/DSARRequest";
 import DSARSuccess from "./pages/DSARSuccess";
 import TrackDSAR from "./pages/TrackDSAR";
 import NotFound from "./pages/NotFound";
+import Unsubscribe from "./pages/Unsubscribe";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +41,7 @@ const App = () => (
               <Route path="/dsar" element={<DSARRequest />} />
               <Route path="/dsar/success" element={<DSARSuccess />} />
               <Route path="/dsar/track" element={<TrackDSAR />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route
                 path="/admin"
                 element={
