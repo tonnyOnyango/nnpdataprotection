@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { MessageSquare, Send, User, Shield, FileText, Image, File, Download } from 'lucide-react';
 import { FileUpload } from '@/components/FileUpload';
+import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 
 interface Followup {
   id: string;
