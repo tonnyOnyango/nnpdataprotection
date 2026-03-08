@@ -373,7 +373,7 @@ export const ComplaintDetail = ({ complaint, open, onClose, onUpdate }: Complain
           </div>
 
           {/* Follow-up Messages */}
-          <AdminFollowups complaintId={complaint.id} />
+          <AdminFollowups complaintId={complaint.id} complainantEmail={complaint.complainantEmail} complainantName={complaint.complainantName} />
 
           {/* Activity Log */}
           <Collapsible open={activityOpen} onOpenChange={setActivityOpen}>
