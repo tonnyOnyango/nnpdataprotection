@@ -33,7 +33,7 @@ const getInitials = (name: string): string => {
     .slice(0, 2);
 };
 
-export const ComplaintCard = ({ complaint, onView }: ComplaintCardProps) => {
+export const ComplaintCard = ({ complaint, onView, selectable, selected, onToggleSelect }: ComplaintCardProps) => {
   const formattedDate = new Date(complaint.createdAt).toLocaleDateString('en-KE', {
     year: 'numeric',
     month: 'short',
@@ -46,9 +46,18 @@ export const ComplaintCard = ({ complaint, onView }: ComplaintCardProps) => {
   return (
     <div className={cn(
       "card-elevated p-5 transition-all duration-200 hover:scale-[1.01]",
-      overdue && "border-destructive/50 bg-destructive/5"
+      overdue && "border-destructive/50 bg-destructive/5",
+      selected && "ring-2 ring-primary/50 bg-primary/5"
     )}>
       <div className="flex items-start justify-between gap-4">
+        {selectable && (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={() => onToggleSelect?.(complaint.id)}
+            className="mt-1 shrink-0"
+            aria-label={`Select complaint from ${complaint.complainantName}`}
+          />
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-2 flex-wrap">
             <h4 className="font-serif font-semibold truncate">
