@@ -52,6 +52,8 @@ import {
   ClipboardList,
   AlertTriangle,
   Activity,
+  Filter,
+  ChevronDown,
 } from 'lucide-react';
 
 interface NewComplaint {
