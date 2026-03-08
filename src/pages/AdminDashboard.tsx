@@ -442,6 +442,7 @@ const AdminDashboard = () => {
                 <CategoryBreakdownChart complaints={complaints} />
               </div>
               <FeedbackAnalytics />
+              <FeedbackListView />
 
               {/* Search always visible */}
               <div className="relative">
