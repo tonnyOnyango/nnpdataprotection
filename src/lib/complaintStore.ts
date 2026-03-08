@@ -91,7 +91,26 @@ export const addComplaint = async (
   return mapRowToComplaint(data);
 };
 
-// Update complaint status and/or priority
+// Bulk update complaint statuses
+export const bulkUpdateComplaintStatus = async (
+  ids: string[],
+  status: ComplaintStatus
+): Promise<number> => {
+  const { data, error } = await supabase
+    .from('complaints')
+    .update({ status })
+    .in('id', ids)
+    .select('id');
+
+  if (error) {
+    console.error('Error bulk updating complaints:', error);
+    throw new Error('Failed to update complaints');
+  }
+
+  return data?.length || 0;
+};
+
+
 export const updateComplaintStatus = async (
   id: string,
   status: ComplaintStatus,

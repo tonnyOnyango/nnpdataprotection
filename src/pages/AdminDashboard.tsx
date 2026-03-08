@@ -4,6 +4,7 @@ import { Footer } from '@/components/Footer';
 import { StatsCard } from '@/components/StatsCard';
 import { ComplaintCard } from '@/components/ComplaintCard';
 import { ComplaintDetail } from '@/components/ComplaintDetail';
+import { BulkActionBar } from '@/components/BulkActionBar';
 import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
@@ -11,11 +12,12 @@ import { CategoryBreakdownChart } from '@/components/CategoryBreakdownChart';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { NewDSARNotification } from '@/components/NewDSARNotification';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
-import { getComplaints, getComplaintStats, getComplaintById } from '@/lib/complaintStore';
+import { getComplaints, getComplaintStats, getComplaintById, bulkUpdateComplaintStatus } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -77,7 +79,41 @@ const AdminDashboard = () => {
   const [newComplaintNotification, setNewComplaintNotification] = useState<NewComplaint | null>(null);
   const [newDSARNotification, setNewDSARNotification] = useState<NewDSARRequest | null>(null);
   const [dsarRefreshTrigger, setDsarRefreshTrigger] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const { user, isAdmin, profileId } = useAuth();
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredComplaints.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredComplaints.map(c => c.id)));
+    }
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const handleBulkStatusChange = async (status: ComplaintStatus) => {
+    const ids = Array.from(selectedIds);
+    try {
+      const count = await bulkUpdateComplaintStatus(ids, status);
+      toast.success(`Updated ${count} complaint(s) to ${status}`);
+      clearSelection();
+      loadData();
+    } catch {
+      toast.error('Failed to update complaints');
+    }
+  };
+
+  const selectedComplaints = complaints.filter(c => selectedIds.has(c.id));
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -496,8 +532,37 @@ const AdminDashboard = () => {
                 </DropdownMenu>
               </div>
 
-              {/* Complaints List */}
+              {/* Bulk Action Bar */}
+              {selectedIds.size > 0 && (
+                <BulkActionBar
+                  selectedCount={selectedIds.size}
+                  onClearSelection={clearSelection}
+                  onBulkStatusChange={handleBulkStatusChange}
+                  onBulkExportCSV={() => {
+                    exportToCSV(selectedComplaints, 'odpc_complaints_selected');
+                    toast.success('CSV file downloaded');
+                  }}
+                  onBulkExportPDF={() => {
+                    exportToPDF(selectedComplaints, 'odpc_complaints_selected');
+                    toast.success('PDF report downloaded');
+                  }}
+                />
+              )}
+
+              {/* Select All / Complaints List */}
               <div className="space-y-4">
+                {!isLoading && filteredComplaints.length > 0 && (
+                  <div className="flex items-center gap-2 px-1">
+                    <Checkbox
+                      checked={selectedIds.size === filteredComplaints.length && filteredComplaints.length > 0}
+                      onCheckedChange={toggleSelectAll}
+                      aria-label="Select all complaints"
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      Select all ({filteredComplaints.length})
+                    </span>
+                  </div>
+                )}
                 {isLoading ? (
                   <div className="card-elevated p-12 text-center">
                     <Loader2 className="mx-auto mb-4 h-12 w-12 text-primary animate-spin" />
@@ -522,6 +587,9 @@ const AdminDashboard = () => {
                       key={complaint.id}
                       complaint={complaint}
                       onView={handleViewComplaint}
+                      selectable
+                      selected={selectedIds.has(complaint.id)}
+                      onToggleSelect={toggleSelect}
                     />
                   ))
                 )}
