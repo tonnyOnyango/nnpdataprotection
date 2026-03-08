@@ -7,6 +7,7 @@ import { ComplaintDetail } from '@/components/ComplaintDetail';
 import { UserRoleManager } from '@/components/UserRoleManager';
 import { DSARManager } from '@/components/DSARManager';
 import { ComplaintTrendsChart } from '@/components/ComplaintTrendsChart';
+import { CategoryBreakdownChart } from '@/components/CategoryBreakdownChart';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { NewDSARNotification } from '@/components/NewDSARNotification';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
