@@ -355,8 +355,11 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              {/* Trends Chart */}
-              <ComplaintTrendsChart complaints={complaints} />
+              {/* Charts */}
+              <div className="grid gap-6 lg:grid-cols-2">
+                <ComplaintTrendsChart complaints={complaints} />
+                <CategoryBreakdownChart complaints={complaints} />
+              </div>
 
               {/* Filters and Export */}
               <div className="flex flex-col gap-4 sm:flex-row">
