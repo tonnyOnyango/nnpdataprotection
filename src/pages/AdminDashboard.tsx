@@ -369,8 +369,8 @@ const AdminDashboard = () => {
                 <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Complaints
               </TabsTrigger>
-              <TabsTrigger value="dsar" className="gap-2">
-                <ClipboardList className="h-4 w-4" />
+              <TabsTrigger value="dsar" className="gap-1.5 text-xs sm:gap-2 sm:text-sm">
+                <ClipboardList className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 DSAR Requests
               </TabsTrigger>
               {isAdmin && (
