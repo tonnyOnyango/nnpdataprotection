@@ -531,8 +531,37 @@ const AdminDashboard = () => {
                 </DropdownMenu>
               </div>
 
-              {/* Complaints List */}
+              {/* Bulk Action Bar */}
+              {selectedIds.size > 0 && (
+                <BulkActionBar
+                  selectedCount={selectedIds.size}
+                  onClearSelection={clearSelection}
+                  onBulkStatusChange={handleBulkStatusChange}
+                  onBulkExportCSV={() => {
+                    exportToCSV(selectedComplaints, 'odpc_complaints_selected');
+                    toast.success('CSV file downloaded');
+                  }}
+                  onBulkExportPDF={() => {
+                    exportToPDF(selectedComplaints, 'odpc_complaints_selected');
+                    toast.success('PDF report downloaded');
+                  }}
+                />
+              )}
+
+              {/* Select All / Complaints List */}
               <div className="space-y-4">
+                {!isLoading && filteredComplaints.length > 0 && (
+                  <div className="flex items-center gap-2 px-1">
+                    <Checkbox
+                      checked={selectedIds.size === filteredComplaints.length && filteredComplaints.length > 0}
+                      onCheckedChange={toggleSelectAll}
+                      aria-label="Select all complaints"
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      Select all ({filteredComplaints.length})
+                    </span>
+                  </div>
+                )}
                 {isLoading ? (
                   <div className="card-elevated p-12 text-center">
                     <Loader2 className="mx-auto mb-4 h-12 w-12 text-primary animate-spin" />
@@ -557,6 +586,9 @@ const AdminDashboard = () => {
                       key={complaint.id}
                       complaint={complaint}
                       onView={handleViewComplaint}
+                      selectable
+                      selected={selectedIds.has(complaint.id)}
+                      onToggleSelect={toggleSelect}
                     />
                   ))
                 )}
