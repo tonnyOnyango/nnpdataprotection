@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -125,6 +126,7 @@ export function DSARManager({ refreshTrigger }: DSARManagerProps) {
 
     setIsUpdating(true);
     try {
+      const oldStatus = selectedRequest.status;
       const updates: Partial<DSARRequest> = {
         status: newStatus,
         admin_notes: adminNotes,
@@ -140,6 +142,20 @@ export function DSARManager({ refreshTrigger }: DSARManagerProps) {
         .eq('id', selectedRequest.id);
 
       if (error) throw error;
+
+      // Send email notification if status changed
+      if (oldStatus !== newStatus) {
+        sendNotification(
+          'status_updated',
+          selectedRequest.email,
+          selectedRequest.full_name,
+          {
+            referenceId: formatReferenceId(selectedRequest.id),
+            status: statusConfig[newStatus].label,
+            trackingUrl: `${window.location.origin}/track-dsar`,
+          }
+        ).catch((err) => console.error('Failed to send DSAR status notification:', err));
+      }
 
       toast.success('DSAR request updated successfully');
       setSelectedRequest(null);
