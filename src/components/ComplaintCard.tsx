@@ -3,6 +3,7 @@ import { StatusBadge } from './StatusBadge';
 import { PriorityBadge } from './PriorityBadge';
 import { DeadlineBadge } from './DeadlineBadge';
 import { Button } from './ui/button';
+import { Checkbox } from './ui/checkbox';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { ChevronRight, Calendar, Building, GraduationCap, IdCard, UserCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -10,6 +11,9 @@ import { cn } from '@/lib/utils';
 interface ComplaintCardProps {
   complaint: Complaint;
   onView: (id: string) => void;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }
 
 // Helper to check if complaint is overdue
