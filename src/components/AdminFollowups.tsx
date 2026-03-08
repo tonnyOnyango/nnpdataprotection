@@ -34,7 +34,7 @@ interface AdminFollowupsProps {
   complainantName?: string;
 }
 
-export const AdminFollowups = ({ complaintId }: AdminFollowupsProps) => {
+export const AdminFollowups = ({ complaintId, complainantEmail, complainantName }: AdminFollowupsProps) => {
   const [followups, setFollowups] = useState<Followup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [message, setMessage] = useState('');
