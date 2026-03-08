@@ -271,15 +271,51 @@ const AdminDashboard = () => {
                 </div>
               </div>
               
-              {/* Logged in user info */}
-              {user && (
-                <div className="hidden items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 sm:flex">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
-                    {user.email}
-                  </span>
-                </div>
-              )}
+              {/* Logged in user info + Audit Export */}
+              <div className="hidden items-center gap-2 sm:flex">
+                {user && (
+                  <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      {user.email}
+                    </span>
+                  </div>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      <Activity className="h-4 w-4" />
+                      Audit Log
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        try {
+                          await exportAuditLogToCSV();
+                          toast.success('Audit log CSV downloaded');
+                        } catch { toast.error('Failed to export audit log'); }
+                      }}
+                      className="gap-2"
+                    >
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Export as CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        try {
+                          await exportAuditLogToPDF();
+                          toast.success('Audit log PDF downloaded');
+                        } catch { toast.error('Failed to export audit log'); }
+                      }}
+                      className="gap-2"
+                    >
+                      <FileDown className="h-4 w-4" />
+                      Export as PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </div>
 
