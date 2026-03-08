@@ -23,7 +23,7 @@ export const StatsCard = ({ title, value, icon: Icon, variant = 'default', onCli
   return (
     <div 
       className={cn(
-        "card-elevated p-6 transition-all duration-200 hover:scale-[1.02]",
+        "card-elevated p-3 transition-all duration-200 hover:scale-[1.02] sm:p-6",
         onClick && "cursor-pointer",
         active && "ring-2 ring-primary"
       )}
@@ -31,13 +31,13 @@ export const StatsCard = ({ title, value, icon: Icon, variant = 'default', onCli
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">{title}</p>
-          <p className="mt-1 font-serif text-3xl font-bold">{value}</p>
+      <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:justify-between sm:text-left">
+        <div className={cn('flex h-8 w-8 items-center justify-center rounded-lg sm:order-2 sm:h-12 sm:w-12', variantStyles[variant])}>
+          <Icon className="h-4 w-4 sm:h-6 sm:w-6" />
         </div>
-        <div className={cn('flex h-12 w-12 items-center justify-center rounded-lg', variantStyles[variant])}>
-          <Icon className="h-6 w-6" />
+        <div>
+          <p className="text-[10px] leading-tight text-muted-foreground sm:text-sm">{title}</p>
+          <p className="font-serif text-xl font-bold sm:mt-1 sm:text-3xl">{value}</p>
         </div>
       </div>
     </div>
