@@ -68,44 +68,17 @@ serve(async (req: Request) => {
       );
     }
 
-    // UPDATE preferences by email
+    // UPDATE preferences by email — DISABLED to prevent unauthenticated tampering.
+    // Preference changes by email must go through the unsubscribe token flow
+    // (action=update_by_token) so only the recipient — who has access to the
+    // token in their email — can modify their preferences.
     if (action === 'update' && email && preferences) {
-      const normalizedEmail = email.trim().toLowerCase();
-
-      const { data: existing } = await supabase
-        .from('notification_preferences')
-        .select('id')
-        .eq('email', normalizedEmail)
-        .maybeSingle();
-
-      if (existing) {
-        const { error } = await supabase
-          .from('notification_preferences')
-          .update({
-            status_updates: preferences.status_updates ?? true,
-            followup_responses: preferences.followup_responses ?? true,
-            resolution_feedback: preferences.resolution_feedback ?? true,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('email', normalizedEmail);
-
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('notification_preferences')
-          .insert({
-            email: normalizedEmail,
-            status_updates: preferences.status_updates ?? true,
-            followup_responses: preferences.followup_responses ?? true,
-            resolution_feedback: preferences.resolution_feedback ?? true,
-          });
-
-        if (error) throw error;
-      }
-
       return new Response(
-        JSON.stringify({ success: true }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        JSON.stringify({
+          success: false,
+          error: 'Updating preferences by email is no longer supported. Please use the unsubscribe link sent to your email.',
+        }),
+        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
 

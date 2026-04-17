@@ -95,25 +95,44 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+const draftSchema = z.object({
+  request_type: z.string().max(50).optional().default(''),
+  full_name: z.string().max(100).optional().default(''),
+  email: z.string().max(255).optional().default(''),
+  phone: z.string().max(20).optional().default(''),
+  id_number: z.string().max(50).optional().default(''),
+  relationship_to_data: z.string().max(100).optional().default(''),
+  department: z.string().max(100).optional().default(''),
+  description: z.string().max(2000).optional().default(''),
+});
+
+const defaultDraft = {
+  request_type: '',
+  full_name: '',
+  email: '',
+  phone: '',
+  id_number: '',
+  relationship_to_data: '',
+  department: '',
+  description: '',
+};
+
 const getInitialFormData = () => {
   try {
     const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
     if (saved) {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      const result = draftSchema.safeParse(parsed);
+      if (result.success) {
+        return { ...defaultDraft, ...result.data };
+      }
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
     }
   } catch (e) {
     console.error('Error loading draft:', e);
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
   }
-  return {
-    request_type: '',
-    full_name: '',
-    email: '',
-    phone: '',
-    id_number: '',
-    relationship_to_data: '',
-    department: '',
-    description: '',
-  };
+  return defaultDraft;
 };
 
 const getInitialStep = () => {

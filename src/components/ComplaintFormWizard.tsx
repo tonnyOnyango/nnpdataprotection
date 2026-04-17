@@ -35,27 +35,50 @@ const STEPS = [
   { id: 5, title: 'Submit', icon: Shield },
 ];
 
+import { z as zod } from 'zod';
+
+const draftSchema = zod.object({
+  complainantName: zod.string().max(100).optional().default(''),
+  complainantEmail: zod.string().max(255).optional().default(''),
+  complainantPhone: zod.string().max(20).optional().default(''),
+  complainantType: zod.string().max(50).optional().default(''),
+  complainantId: zod.string().max(50).optional().default(''),
+  department: zod.string().max(100).optional().default(''),
+  dataController: zod.string().max(200).optional().default(''),
+  category: zod.string().max(100).optional().default(''),
+  description: zod.string().max(5000).optional().default(''),
+  dateOfIncident: zod.string().max(20).optional().default(''),
+});
+
+const defaultDraft = {
+  complainantName: '',
+  complainantEmail: '',
+  complainantPhone: '',
+  complainantType: '',
+  complainantId: '',
+  department: '',
+  dataController: '',
+  category: '',
+  description: '',
+  dateOfIncident: '',
+};
+
 const getInitialFormData = () => {
   try {
     const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
     if (saved) {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      const result = draftSchema.safeParse(parsed);
+      if (result.success) {
+        return { ...defaultDraft, ...result.data };
+      }
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
     }
   } catch (e) {
     console.error('Error loading draft:', e);
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
   }
-  return {
-    complainantName: '',
-    complainantEmail: '',
-    complainantPhone: '',
-    complainantType: '',
-    complainantId: '',
-    department: '',
-    dataController: '',
-    category: '',
-    description: '',
-    dateOfIncident: '',
-  };
+  return defaultDraft;
 };
 
 const getInitialStep = () => {
