@@ -45,7 +45,17 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
+  Download,
+  FileSpreadsheet,
+  FileDown,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { exportDSARsToCSV, exportDSARsToPDF } from '@/lib/dsarExportUtils';
 import type { Database } from '@/integrations/supabase/types';
 
 type DSARRequest = Database['public']['Tables']['dsar_requests']['Row'];
@@ -250,6 +260,36 @@ export function DSARManager({ refreshTrigger }: DSARManagerProps) {
             <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2 sm:w-auto" disabled={filteredRequests.length === 0}>
+              <Download className="h-4 w-4" />
+              Export ({filteredRequests.length})
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => {
+                exportDSARsToCSV(filteredRequests);
+                toast.success('DSAR CSV downloaded');
+              }}
+              className="gap-2"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Export as CSV
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                exportDSARsToPDF(filteredRequests);
+                toast.success('DSAR PDF downloaded');
+              }}
+              className="gap-2"
+            >
+              <FileDown className="h-4 w-4" />
+              Export as PDF
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Requests Table */}
