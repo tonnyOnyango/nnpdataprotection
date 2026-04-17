@@ -252,6 +252,14 @@ const handler = async (req: Request): Promise<Response> => {
       // Check if this notification type is opted out
       if (preferenceKey && prefData[preferenceKey] === false) {
         console.log(`Notification skipped - ${type} opted out by ${normalizedEmail}`);
+        await serviceClient.from('activity_log').insert({
+          entity_type: 'notification',
+          entity_id: crypto.randomUUID(),
+          action: 'notification_skipped',
+          actor_email: normalizedEmail,
+          new_value: type,
+          details: { reason: 'opted_out', preference_key: preferenceKey },
+        });
         return new Response(
           JSON.stringify({ success: true, skipped: true, reason: 'opted_out' }),
           { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
@@ -278,6 +286,15 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     console.log("Email sent successfully:", emailResponse);
+
+    await serviceClient.from('activity_log').insert({
+      entity_type: 'notification',
+      entity_id: crypto.randomUUID(),
+      action: emailResponse.error ? 'notification_failed' : 'notification_sent',
+      actor_email: normalizedEmail,
+      new_value: type,
+      details: { resend_id: emailResponse.data?.id, error: emailResponse.error?.message },
+    });
 
     return new Response(
       JSON.stringify({ success: true, id: emailResponse.data?.id }),

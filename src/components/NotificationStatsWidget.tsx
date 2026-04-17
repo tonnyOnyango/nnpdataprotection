@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Mail, MailX, UserX, Loader2 } from 'lucide-react';
+
+interface Stats {
+  sent: number;
+  skipped: number;
+  optedOut: number;
+}
+
+export const NotificationStatsWidget = () => {
+  const [stats, setStats] = useState<Stats>({ sent: 0, skipped: 0, optedOut: 0 });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const since = new Date();
+        since.setDate(since.getDate() - 30);
+        const sinceIso = since.toISOString();
+
+        const [sentRes, skippedRes, prefsRes] = await Promise.all([
+          supabase
+            .from('activity_log')
+            .select('id', { count: 'exact', head: true })
+            .eq('entity_type', 'notification')
+            .eq('action', 'notification_sent')
+            .gte('created_at', sinceIso),
+          supabase
+            .from('activity_log')
+            .select('id', { count: 'exact', head: true })
+            .eq('entity_type', 'notification')
+            .eq('action', 'notification_skipped')
+            .gte('created_at', sinceIso),
+          supabase
+            .from('notification_preferences')
+            .select('status_updates,followup_responses,resolution_feedback'),
+        ]);
+
+        const optedOut = (prefsRes.data || []).filter(
+          (p) => !p.status_updates || !p.followup_responses || !p.resolution_feedback
+        ).length;
+
+        setStats({
+          sent: sentRes.count || 0,
+          skipped: skippedRes.count || 0,
+          optedOut,
+        });
+      } catch (e) {
+        console.error('Failed to load notification stats', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const items = [
+    { label: 'Emails Sent', value: stats.sent, icon: Mail, tone: 'text-success' },
+    { label: 'Skipped (Opted Out)', value: stats.skipped, icon: MailX, tone: 'text-warning' },
+    { label: 'Users Opted Out', value: stats.optedOut, icon: UserX, tone: 'text-destructive' },
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Notification Delivery (Last 30 days)</CardTitle>
+        <CardDescription>Email send activity and opt-out tracking</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center justify-center py-6">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-3">
+            {items.map(({ label, value, icon: Icon, tone }) => (
+              <div key={label} className="rounded-lg border bg-muted/30 p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <Icon className={`h-4 w-4 ${tone}`} />
+                </div>
+                <p className="mt-2 font-serif text-2xl font-bold">{value}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};

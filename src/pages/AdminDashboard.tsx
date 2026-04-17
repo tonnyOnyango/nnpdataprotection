@@ -15,6 +15,7 @@ import { FeedbackAnalytics } from '@/components/FeedbackAnalytics';
 import { FeedbackListView } from '@/components/FeedbackListView';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { NewDSARNotification } from '@/components/NewDSARNotification';
+import { NotificationStatsWidget } from '@/components/NotificationStatsWidget';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById, bulkUpdateComplaintStatus } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -442,6 +443,7 @@ const AdminDashboard = () => {
                 <CategoryBreakdownChart complaints={complaints} />
               </div>
               <FeedbackAnalytics />
+              <NotificationStatsWidget />
               <FeedbackListView />
 
               {/* Search always visible */}
