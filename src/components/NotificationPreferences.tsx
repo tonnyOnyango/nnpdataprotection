@@ -23,6 +23,7 @@ export const NotificationPreferences = ({ email }: NotificationPreferencesProps)
     followup_responses: true,
     resolution_feedback: true,
   });
+  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -45,6 +46,7 @@ export const NotificationPreferences = ({ email }: NotificationPreferencesProps)
           };
           setPrefs(fetched);
           setOriginalPrefs(fetched);
+          setToken(data.preferences.unsubscribe_token ?? null);
         }
       } catch (err) {
         console.error('Error fetching preferences:', err);
@@ -67,10 +69,17 @@ export const NotificationPreferences = ({ email }: NotificationPreferencesProps)
   };
 
   const handleSave = async () => {
+    if (!token) {
+      toast.error(
+        'No preferences record exists yet. Please use the unsubscribe link sent in your email to update preferences.'
+      );
+      return;
+    }
+
     setIsSaving(true);
     try {
       const { error } = await supabase.functions.invoke('manage-preferences', {
-        body: { action: 'update', email, preferences: prefs },
+        body: { action: 'update_by_token', token, preferences: prefs },
       });
 
       if (error) throw error;
