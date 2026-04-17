@@ -9,8 +9,23 @@ interface Stats {
   optedOut: number;
 }
 
+interface TemplateBreakdown {
+  type: string;
+  sent: number;
+  skipped: number;
+}
+
+const TEMPLATE_LABELS: Record<string, string> = {
+  complaint_submitted: 'Complaint Submitted',
+  dsar_submitted: 'DSAR Submitted',
+  status_updated: 'Status Updates',
+  followup_response: 'DPO Follow-ups',
+  new_urgent: 'Urgent Alerts',
+};
+
 export const NotificationStatsWidget = () => {
   const [stats, setStats] = useState<Stats>({ sent: 0, skipped: 0, optedOut: 0 });
+  const [breakdown, setBreakdown] = useState<TemplateBreakdown[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -20,7 +35,7 @@ export const NotificationStatsWidget = () => {
         since.setDate(since.getDate() - 30);
         const sinceIso = since.toISOString();
 
-        const [sentRes, skippedRes, prefsRes] = await Promise.all([
+        const [sentRes, skippedRes, sentRowsRes, skippedRowsRes, prefsRes] = await Promise.all([
           supabase
             .from('activity_log')
             .select('id', { count: 'exact', head: true })
@@ -34,6 +49,18 @@ export const NotificationStatsWidget = () => {
             .eq('action', 'notification_skipped')
             .gte('created_at', sinceIso),
           supabase
+            .from('activity_log')
+            .select('new_value')
+            .eq('entity_type', 'notification')
+            .eq('action', 'notification_sent')
+            .gte('created_at', sinceIso),
+          supabase
+            .from('activity_log')
+            .select('new_value')
+            .eq('entity_type', 'notification')
+            .eq('action', 'notification_skipped')
+            .gte('created_at', sinceIso),
+          supabase
             .from('notification_preferences')
             .select('status_updates,followup_responses,resolution_feedback'),
         ]);
@@ -42,6 +69,25 @@ export const NotificationStatsWidget = () => {
           (p) => !p.status_updates || !p.followup_responses || !p.resolution_feedback
         ).length;
 
+        const map = new Map<string, { sent: number; skipped: number }>();
+        (sentRowsRes.data || []).forEach((r) => {
+          const t = r.new_value || 'unknown';
+          const cur = map.get(t) || { sent: 0, skipped: 0 };
+          cur.sent += 1;
+          map.set(t, cur);
+        });
+        (skippedRowsRes.data || []).forEach((r) => {
+          const t = r.new_value || 'unknown';
+          const cur = map.get(t) || { sent: 0, skipped: 0 };
+          cur.skipped += 1;
+          map.set(t, cur);
+        });
+
+        const breakdownArr = Array.from(map.entries())
+          .map(([type, v]) => ({ type, ...v }))
+          .sort((a, b) => b.sent + b.skipped - (a.sent + a.skipped));
+
+        setBreakdown(breakdownArr);
         setStats({
           sent: sentRes.count || 0,
           skipped: skippedRes.count || 0,
