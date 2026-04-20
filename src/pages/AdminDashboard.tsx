@@ -16,6 +16,7 @@ import { FeedbackListView } from '@/components/FeedbackListView';
 import { NewComplaintNotification } from '@/components/NewComplaintNotification';
 import { NewDSARNotification } from '@/components/NewDSARNotification';
 import { NotificationStatsWidget } from '@/components/NotificationStatsWidget';
+import { ODPCReportDialog } from '@/components/ODPCReportDialog';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById, bulkUpdateComplaintStatus } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -327,6 +328,7 @@ const AdminDashboard = () => {
                     </span>
                   </div>
                 )}
+                <ODPCReportDialog />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" className="gap-2">
