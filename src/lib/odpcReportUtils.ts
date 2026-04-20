@@ -293,8 +293,8 @@ export const generateODPCQuarterlyReport = async (selection: QuarterSelection) =
     alternateRowStyles: { fillColor: COLORS.light },
     columnStyles: {
       1: { halign: 'right' },
-      2: { halign: 'right', textColor: COLORS.success as unknown as number[] },
-      3: { halign: 'right', textColor: COLORS.danger as unknown as number[] },
+      2: { halign: 'right', textColor: COLORS.success },
+      3: { halign: 'right', textColor: COLORS.danger },
       4: { halign: 'right', fontStyle: 'bold' },
     },
   });
