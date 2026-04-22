@@ -19,11 +19,13 @@ export const sendNotification = async (
   data: NotificationData
 ): Promise<{ success: boolean; error?: string }> => {
   try {
+    const language = (typeof window !== 'undefined' && localStorage.getItem('i18nextLng')) || 'en';
     const { data: response, error } = await supabase.functions.invoke('send-notification', {
       body: {
         type,
         recipientEmail,
         recipientName,
+        language: language.startsWith('sw') ? 'sw' : 'en',
         data: {
           ...data,
           dpoEmail: 'dpo@nyamirapoly.ac.ke',

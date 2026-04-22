@@ -13,6 +13,7 @@ interface NotificationRequest {
   type: 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'followup_response' | 'new_urgent';
   recipientEmail: string;
   recipientName: string;
+  language?: 'en' | 'sw';
   data: {
     referenceId?: string;
     category?: string;
@@ -23,6 +24,65 @@ interface NotificationRequest {
     messagePreview?: string;
   };
 }
+
+const i18n = {
+  en: {
+    greeting: 'Dear',
+    refLabel: 'Your reference number is:',
+    category: 'Category',
+    requestType: 'Request Type',
+    statusUpdated: 'The status of your request',
+    statusUpdatedTo: 'has been updated to:',
+    complaintSubject: 'Complaint Received - Reference',
+    dsarSubject: 'Data Subject Access Request Received - Reference',
+    statusSubject: 'Status Update - Reference',
+    followupSubject: 'New Response on Your Complaint - Reference',
+    complaintHeader: 'Data Protection Complaint',
+    dsarHeader: 'DSAR Confirmation',
+    statusHeader: 'Status Update',
+    followupHeader: 'New DPO Response',
+    complaintBody: 'We have received your data protection complaint.',
+    dsarBody: 'We have received your Data Subject Access Request.',
+    complaintSLA: 'We will review your complaint and respond within 14 working days as required by the Kenya Data Protection Act.',
+    dsarSLA: 'We will process your request within 30 days as required by the Kenya Data Protection Act.',
+    trackComplaint: 'Track Your Complaint',
+    trackRequest: 'Track Your Request',
+    viewDetails: 'View Details',
+    viewRespond: 'View & Respond',
+    followupBody: 'The Data Protection Officer has sent a new response regarding your complaint',
+    followupViewMsg: 'You can view the full message and respond by tracking your complaint below.',
+    contactDPO: 'For questions, contact the Data Protection Officer at',
+    unsubLink: 'Manage notification preferences or unsubscribe',
+  },
+  sw: {
+    greeting: 'Mpendwa',
+    refLabel: 'Nambari yako ya rejeleo ni:',
+    category: 'Kategoria',
+    requestType: 'Aina ya Ombi',
+    statusUpdated: 'Hali ya ombi lako',
+    statusUpdatedTo: 'imebadilishwa kuwa:',
+    complaintSubject: 'Lalamiko Limepokelewa - Rejeleo',
+    dsarSubject: 'Ombi la DSAR Limepokelewa - Rejeleo',
+    statusSubject: 'Sasisho la Hali - Rejeleo',
+    followupSubject: 'Jibu Jipya Kwenye Lalamiko Lako - Rejeleo',
+    complaintHeader: 'Lalamiko la Ulinzi wa Data',
+    dsarHeader: 'Uthibitisho wa DSAR',
+    statusHeader: 'Sasisho la Hali',
+    followupHeader: 'Jibu Jipya kutoka DPO',
+    complaintBody: 'Tumepokea lalamiko lako la ulinzi wa data.',
+    dsarBody: 'Tumepokea Ombi lako la Ufikiaji wa Mhusika wa Data.',
+    complaintSLA: 'Tutakagua lalamiko lako na kujibu ndani ya siku 14 za kazi kama inavyohitajika na Sheria ya Ulinzi wa Data ya Kenya.',
+    dsarSLA: 'Tutachakata ombi lako ndani ya siku 30 kama inavyohitajika na Sheria ya Ulinzi wa Data ya Kenya.',
+    trackComplaint: 'Fuatilia Lalamiko Lako',
+    trackRequest: 'Fuatilia Ombi Lako',
+    viewDetails: 'Tazama Maelezo',
+    viewRespond: 'Tazama na Jibu',
+    followupBody: 'Afisa wa Ulinzi wa Data ametuma jibu jipya kuhusu lalamiko lako',
+    followupViewMsg: 'Unaweza kuona ujumbe kamili na kujibu kwa kufuatilia lalamiko lako hapa chini.',
+    contactDPO: 'Kwa maswali, wasiliana na Afisa wa Ulinzi wa Data kupitia',
+    unsubLink: 'Simamia mapendeleo ya arifa au jiondoe',
+  },
+} as const;
 
 // Map notification types to preference keys
 const typeToPreferenceKey: Record<string, string> = {
