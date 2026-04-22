@@ -268,17 +268,21 @@ export const DSARFormWizard = () => {
     setIsSubmitting(true);
 
     try {
+      // Attach user_id if logged in (anonymous submissions still allowed)
+      const { data: { user } } = await supabase.auth.getUser();
+
       const { data: result, error } = await supabase
         .from("dsar_requests")
         .insert({
           request_type: formData.request_type as FormData['request_type'],
           full_name: formData.full_name,
-          email: formData.email,
+          email: formData.email.toLowerCase(),
           phone: formData.phone || null,
           id_number: formData.id_number || null,
           relationship_to_data: formData.relationship_to_data,
           department: formData.department || null,
           description: formData.description,
+          user_id: user?.id ?? null,
         })
         .select("id")
         .single();
