@@ -181,6 +181,7 @@ export type Database = {
           priority: string | null
           status: string
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           admin_notes?: string | null
@@ -201,6 +202,7 @@ export type Database = {
           priority?: string | null
           status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           admin_notes?: string | null
@@ -221,6 +223,7 @@ export type Database = {
           priority?: string | null
           status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -250,6 +253,7 @@ export type Database = {
           request_type: Database["public"]["Enums"]["dsar_request_type"]
           status: Database["public"]["Enums"]["dsar_status"]
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           admin_notes?: string | null
@@ -268,6 +272,7 @@ export type Database = {
           request_type: Database["public"]["Enums"]["dsar_request_type"]
           status?: Database["public"]["Enums"]["dsar_status"]
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           admin_notes?: string | null
@@ -286,6 +291,7 @@ export type Database = {
           request_type?: Database["public"]["Enums"]["dsar_request_type"]
           status?: Database["public"]["Enums"]["dsar_status"]
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }
