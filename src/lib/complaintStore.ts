@@ -65,6 +65,9 @@ export const getComplaintById = async (id: string): Promise<Complaint | undefine
 export const addComplaint = async (
   complaint: Omit<Complaint, 'id' | 'status' | 'priority' | 'createdAt' | 'updatedAt'>
 ): Promise<Complaint> => {
+  // Attach user_id if logged in (best-effort; anonymous submissions still allowed)
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { data, error } = await supabase
     .from('complaints')
     .insert({
@@ -79,6 +82,7 @@ export const addComplaint = async (
       description: complaint.description,
       date_of_incident: complaint.dateOfIncident,
       status: 'pending',
+      user_id: user?.id ?? null,
     })
     .select()
     .single();
