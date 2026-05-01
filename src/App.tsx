@@ -21,6 +21,7 @@ import TrackDSAR from "./pages/TrackDSAR";
 import NotFound from "./pages/NotFound";
 import Unsubscribe from "./pages/Unsubscribe";
 import MyRequests from "./pages/MyRequests";
+import ConsentSign from "./pages/ConsentSign";
 
 const queryClient = new QueryClient();
 
@@ -44,6 +45,7 @@ const App = () => (
               <Route path="/dsar/track" element={<TrackDSAR />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/my-requests" element={<MyRequests />} />
+              <Route path="/consent/sign" element={<ConsentSign />} />
               <Route
                 path="/admin"
                 element={
