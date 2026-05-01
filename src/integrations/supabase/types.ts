@@ -53,6 +53,139 @@ export type Database = {
         }
         Relationships: []
       }
+      breach_attachments: {
+        Row: {
+          breach_id: string
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number
+          id: string
+          mime_type: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          breach_id: string
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size: number
+          id?: string
+          mime_type: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          breach_id?: string
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number
+          id?: string
+          mime_type?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "breach_attachments_breach_id_fkey"
+            columns: ["breach_id"]
+            isOneToOne: false
+            referencedRelation: "breach_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      breach_records: {
+        Row: {
+          affected_subjects_count: number
+          assigned_to: string | null
+          breach_type: Database["public"]["Enums"]["breach_type"]
+          closed_at: string | null
+          contained_at: string | null
+          created_at: string
+          data_categories_affected: string[]
+          description: string
+          discovered_at: string
+          id: string
+          lessons_learned: string | null
+          notified_subjects_at: string | null
+          occurred_at: string | null
+          reference_number: string
+          remediation_actions: string | null
+          reportable_to_odpc: boolean
+          reportable_to_subjects: boolean
+          reported_by: string | null
+          reported_to_odpc_at: string | null
+          reporting_justification: string | null
+          root_cause: string | null
+          severity: Database["public"]["Enums"]["breach_severity"]
+          status: Database["public"]["Enums"]["breach_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          affected_subjects_count?: number
+          assigned_to?: string | null
+          breach_type: Database["public"]["Enums"]["breach_type"]
+          closed_at?: string | null
+          contained_at?: string | null
+          created_at?: string
+          data_categories_affected?: string[]
+          description: string
+          discovered_at?: string
+          id?: string
+          lessons_learned?: string | null
+          notified_subjects_at?: string | null
+          occurred_at?: string | null
+          reference_number: string
+          remediation_actions?: string | null
+          reportable_to_odpc?: boolean
+          reportable_to_subjects?: boolean
+          reported_by?: string | null
+          reported_to_odpc_at?: string | null
+          reporting_justification?: string | null
+          root_cause?: string | null
+          severity?: Database["public"]["Enums"]["breach_severity"]
+          status?: Database["public"]["Enums"]["breach_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          affected_subjects_count?: number
+          assigned_to?: string | null
+          breach_type?: Database["public"]["Enums"]["breach_type"]
+          closed_at?: string | null
+          contained_at?: string | null
+          created_at?: string
+          data_categories_affected?: string[]
+          description?: string
+          discovered_at?: string
+          id?: string
+          lessons_learned?: string | null
+          notified_subjects_at?: string | null
+          occurred_at?: string | null
+          reference_number?: string
+          remediation_actions?: string | null
+          reportable_to_odpc?: boolean
+          reportable_to_subjects?: boolean
+          reported_by?: string | null
+          reported_to_odpc_at?: string | null
+          reporting_justification?: string | null
+          root_cause?: string | null
+          severity?: Database["public"]["Enums"]["breach_severity"]
+          status?: Database["public"]["Enums"]["breach_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "breach_records_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       complaint_attachments: {
         Row: {
           complaint_id: string
@@ -235,6 +368,140 @@ export type Database = {
           },
         ]
       }
+      consent_purposes: {
+        Row: {
+          code: string
+          created_at: string
+          description_en: string | null
+          description_sw: string | null
+          display_order: number
+          id: string
+          is_active: boolean
+          label_en: string
+          label_sw: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description_en?: string | null
+          description_sw?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          label_en: string
+          label_sw: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description_en?: string | null
+          description_sw?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          label_en?: string
+          label_sw?: string
+        }
+        Relationships: []
+      }
+      consent_records: {
+        Row: {
+          capture_method: Database["public"]["Enums"]["consent_capture_method"]
+          consent_text_version: string
+          created_at: string
+          created_by: string | null
+          department: string | null
+          email: string | null
+          event_id: string | null
+          expires_at: string | null
+          full_name: string
+          granted_at: string
+          id: string
+          id_number: string | null
+          ip_address: string | null
+          language: string
+          legal_basis: Database["public"]["Enums"]["legal_basis"]
+          notes: string | null
+          phone: string | null
+          purposes: string[]
+          scanned_form_path: string | null
+          signature_path: string | null
+          status: Database["public"]["Enums"]["consent_status"]
+          subject_role: Database["public"]["Enums"]["data_subject_role"]
+          updated_at: string
+          user_agent: string | null
+          withdrawal_reason: string | null
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          capture_method?: Database["public"]["Enums"]["consent_capture_method"]
+          consent_text_version?: string
+          created_at?: string
+          created_by?: string | null
+          department?: string | null
+          email?: string | null
+          event_id?: string | null
+          expires_at?: string | null
+          full_name: string
+          granted_at?: string
+          id?: string
+          id_number?: string | null
+          ip_address?: string | null
+          language?: string
+          legal_basis?: Database["public"]["Enums"]["legal_basis"]
+          notes?: string | null
+          phone?: string | null
+          purposes?: string[]
+          scanned_form_path?: string | null
+          signature_path?: string | null
+          status?: Database["public"]["Enums"]["consent_status"]
+          subject_role?: Database["public"]["Enums"]["data_subject_role"]
+          updated_at?: string
+          user_agent?: string | null
+          withdrawal_reason?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          capture_method?: Database["public"]["Enums"]["consent_capture_method"]
+          consent_text_version?: string
+          created_at?: string
+          created_by?: string | null
+          department?: string | null
+          email?: string | null
+          event_id?: string | null
+          expires_at?: string | null
+          full_name?: string
+          granted_at?: string
+          id?: string
+          id_number?: string | null
+          ip_address?: string | null
+          language?: string
+          legal_basis?: Database["public"]["Enums"]["legal_basis"]
+          notes?: string | null
+          phone?: string | null
+          purposes?: string[]
+          scanned_form_path?: string | null
+          signature_path?: string | null
+          status?: Database["public"]["Enums"]["consent_status"]
+          subject_role?: Database["public"]["Enums"]["data_subject_role"]
+          updated_at?: string
+          user_agent?: string | null
+          withdrawal_reason?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_records_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "training_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dsar_requests: {
         Row: {
           admin_notes: string | null
@@ -384,6 +651,129 @@ export type Database = {
           },
         ]
       }
+      ropa_entries: {
+        Row: {
+          activity_name: string
+          created_at: string
+          created_by: string | null
+          cross_border_transfer: boolean
+          data_categories: string[]
+          data_subject_categories: string[]
+          department: string | null
+          description: string
+          dpia_notes: string | null
+          dpia_required: boolean
+          id: string
+          is_active: boolean
+          last_reviewed_at: string | null
+          legal_basis: Database["public"]["Enums"]["legal_basis"]
+          legal_basis_notes: string | null
+          next_review_at: string | null
+          owner: string | null
+          purpose: string
+          recipients: string[]
+          retention_period: string
+          security_measures: string
+          special_categories: string[]
+          transfer_safeguards: string | null
+          updated_at: string
+        }
+        Insert: {
+          activity_name: string
+          created_at?: string
+          created_by?: string | null
+          cross_border_transfer?: boolean
+          data_categories?: string[]
+          data_subject_categories?: string[]
+          department?: string | null
+          description: string
+          dpia_notes?: string | null
+          dpia_required?: boolean
+          id?: string
+          is_active?: boolean
+          last_reviewed_at?: string | null
+          legal_basis: Database["public"]["Enums"]["legal_basis"]
+          legal_basis_notes?: string | null
+          next_review_at?: string | null
+          owner?: string | null
+          purpose: string
+          recipients?: string[]
+          retention_period: string
+          security_measures: string
+          special_categories?: string[]
+          transfer_safeguards?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activity_name?: string
+          created_at?: string
+          created_by?: string | null
+          cross_border_transfer?: boolean
+          data_categories?: string[]
+          data_subject_categories?: string[]
+          department?: string | null
+          description?: string
+          dpia_notes?: string | null
+          dpia_required?: boolean
+          id?: string
+          is_active?: boolean
+          last_reviewed_at?: string | null
+          legal_basis?: Database["public"]["Enums"]["legal_basis"]
+          legal_basis_notes?: string | null
+          next_review_at?: string | null
+          owner?: string | null
+          purpose?: string
+          recipients?: string[]
+          retention_period?: string
+          security_measures?: string
+          special_categories?: string[]
+          transfer_safeguards?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      training_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          event_date: string
+          id: string
+          is_open: boolean
+          language: string
+          location: string | null
+          name: string
+          organizer: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_date: string
+          id?: string
+          is_open?: boolean
+          language?: string
+          location?: string | null
+          name: string
+          organizer?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_date?: string
+          id?: string
+          is_open?: boolean
+          language?: string
+          location?: string | null
+          name?: string
+          organizer?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -435,6 +825,18 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "dpo" | "user"
+      breach_severity: "low" | "medium" | "high" | "critical"
+      breach_status: "open" | "investigating" | "contained" | "closed"
+      breach_type: "confidentiality" | "integrity" | "availability"
+      consent_capture_method: "digital_signature" | "scanned_form" | "both"
+      consent_status: "active" | "withdrawn" | "expired"
+      data_subject_role:
+        | "staff"
+        | "trainer"
+        | "attendee"
+        | "student"
+        | "visitor"
+        | "other"
       dsar_request_type:
         | "access"
         | "rectification"
@@ -443,6 +845,14 @@ export type Database = {
         | "portability"
         | "objection"
       dsar_status: "pending" | "in_progress" | "completed" | "rejected"
+      legal_basis:
+        | "consent"
+        | "contract"
+        | "legal_obligation"
+        | "vital_interests"
+        | "public_task"
+        | "legitimate_interests"
+      ropa_review_status: "current" | "due_soon" | "overdue"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -571,6 +981,19 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "dpo", "user"],
+      breach_severity: ["low", "medium", "high", "critical"],
+      breach_status: ["open", "investigating", "contained", "closed"],
+      breach_type: ["confidentiality", "integrity", "availability"],
+      consent_capture_method: ["digital_signature", "scanned_form", "both"],
+      consent_status: ["active", "withdrawn", "expired"],
+      data_subject_role: [
+        "staff",
+        "trainer",
+        "attendee",
+        "student",
+        "visitor",
+        "other",
+      ],
       dsar_request_type: [
         "access",
         "rectification",
@@ -580,6 +1003,15 @@ export const Constants = {
         "objection",
       ],
       dsar_status: ["pending", "in_progress", "completed", "rejected"],
+      legal_basis: [
+        "consent",
+        "contract",
+        "legal_obligation",
+        "vital_interests",
+        "public_task",
+        "legitimate_interests",
+      ],
+      ropa_review_status: ["current", "due_soon", "overdue"],
     },
   },
 } as const

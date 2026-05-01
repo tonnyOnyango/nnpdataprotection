@@ -17,6 +17,9 @@ import { NewComplaintNotification } from '@/components/NewComplaintNotification'
 import { NewDSARNotification } from '@/components/NewDSARNotification';
 import { NotificationStatsWidget } from '@/components/NotificationStatsWidget';
 import { ODPCReportDialog } from '@/components/ODPCReportDialog';
+import ConsentManager from '@/components/ConsentManager';
+import ROPAManager from '@/components/ROPAManager';
+import BreachManager from '@/components/BreachManager';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById, bulkUpdateComplaintStatus } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -58,6 +61,9 @@ import {
   Activity,
   Filter,
   ChevronDown,
+  ShieldCheck,
+  BookOpen,
+  ShieldAlert,
 } from 'lucide-react';
 
 interface NewComplaint {
@@ -384,6 +390,18 @@ const AdminDashboard = () => {
                   User Roles
                 </TabsTrigger>
               )}
+              <TabsTrigger value="consent" className="gap-1.5 text-xs sm:gap-2 sm:text-sm">
+                <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                Consent
+              </TabsTrigger>
+              <TabsTrigger value="ropa" className="gap-1.5 text-xs sm:gap-2 sm:text-sm">
+                <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                ROPA
+              </TabsTrigger>
+              <TabsTrigger value="breaches" className="gap-1.5 text-xs sm:gap-2 sm:text-sm">
+                <ShieldAlert className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                Breaches
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="complaints" className="space-y-6">
@@ -639,6 +657,18 @@ const AdminDashboard = () => {
                 <UserRoleManager />
               </TabsContent>
             )}
+
+            <TabsContent value="consent">
+              <ConsentManager />
+            </TabsContent>
+
+            <TabsContent value="ropa">
+              <ROPAManager />
+            </TabsContent>
+
+            <TabsContent value="breaches">
+              <BreachManager />
+            </TabsContent>
           </Tabs>
 
           {/* Complaint Detail Modal */}
