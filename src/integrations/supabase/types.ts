@@ -673,6 +673,9 @@ export type Database = {
           purpose: string
           recipients: string[]
           retention_period: string
+          review_notes: string | null
+          review_year: number | null
+          reviewed_by: string | null
           security_measures: string
           special_categories: string[]
           transfer_safeguards: string | null
@@ -699,6 +702,9 @@ export type Database = {
           purpose: string
           recipients?: string[]
           retention_period: string
+          review_notes?: string | null
+          review_year?: number | null
+          reviewed_by?: string | null
           security_measures: string
           special_categories?: string[]
           transfer_safeguards?: string | null
@@ -725,6 +731,9 @@ export type Database = {
           purpose?: string
           recipients?: string[]
           retention_period?: string
+          review_notes?: string | null
+          review_year?: number | null
+          reviewed_by?: string | null
           security_measures?: string
           special_categories?: string[]
           transfer_safeguards?: string | null

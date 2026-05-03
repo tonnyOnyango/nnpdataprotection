@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { format, differenceInDays } from "date-fns";
-import { Loader2, Plus, Pencil, AlertTriangle, ClipboardCheck } from "lucide-react";
+import { Loader2, Plus, Pencil, AlertTriangle, ClipboardCheck, FileDown } from "lucide-react";
+import { exportROPASummaryToPDF } from "@/lib/exportUtils";
 
 interface ROPA {
   id: string;
@@ -44,6 +45,8 @@ interface ROPA {
   owner: string | null;
   last_reviewed_at: string | null;
   next_review_at: string | null;
+  review_notes?: string | null;
+  review_year?: number | null;
 }
 
 const empty: Partial<ROPA> = {
@@ -67,6 +70,8 @@ const ROPAManager = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Partial<ROPA> | null>(null);
   const [open, setOpen] = useState(false);
+  const [reviewing, setReviewing] = useState<ROPA | null>(null);
+  const [reviewNotes, setReviewNotes] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -125,19 +130,27 @@ const ROPAManager = () => {
     load();
   };
 
-  const markReviewed = async (id: string) => {
+  const submitReview = async () => {
+    if (!reviewing) return;
     const now = new Date().toISOString();
     const next = new Date();
     next.setFullYear(next.getFullYear() + 1);
     const { error } = await supabase
       .from("ropa_entries")
-      .update({ last_reviewed_at: now, next_review_at: next.toISOString() })
-      .eq("id", id);
+      .update({
+        last_reviewed_at: now,
+        next_review_at: next.toISOString(),
+        review_notes: reviewNotes.trim() || null,
+        review_year: new Date().getFullYear(),
+      })
+      .eq("id", reviewing.id);
     if (error) {
       toast.error("Failed to update");
       return;
     }
     toast.success("Marked as reviewed");
+    setReviewing(null);
+    setReviewNotes("");
     load();
   };
 
@@ -196,6 +209,22 @@ const ROPAManager = () => {
             <CardTitle>Records of Processing Activities</CardTitle>
             <CardDescription>Required under Section 28 of the Kenya DPA 2019</CardDescription>
           </div>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1"
+              onClick={async () => {
+                try {
+                  await exportROPASummaryToPDF();
+                  toast.success("Summary exported");
+                } catch (e: any) {
+                  toast.error(e.message);
+                }
+              }}
+            >
+              <FileDown className="h-4 w-4" /> Annual review summary
+            </Button>
           <Dialog
             open={open}
             onOpenChange={(o) => {
@@ -331,6 +360,7 @@ const ROPAManager = () => {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -400,7 +430,10 @@ const ROPAManager = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => markReviewed(e.id)}
+                          onClick={() => {
+                            setReviewing(e);
+                            setReviewNotes(e.review_notes || "");
+                          }}
                           title="Mark as reviewed"
                         >
                           <ClipboardCheck className="h-4 w-4" />
@@ -414,6 +447,41 @@ const ROPAManager = () => {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!reviewing} onOpenChange={(o) => !o && setReviewing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Annual review</DialogTitle>
+          </DialogHeader>
+          {reviewing && (
+            <div className="space-y-3">
+              <div className="text-sm">
+                <div className="font-medium">{reviewing.activity_name}</div>
+                <div className="text-xs text-muted-foreground">
+                  Last reviewed:{" "}
+                  {reviewing.last_reviewed_at
+                    ? format(new Date(reviewing.last_reviewed_at), "PP")
+                    : "Never"}
+                </div>
+              </div>
+              <div>
+                <Label>Review notes (changes, risks, follow-ups)</Label>
+                <Textarea
+                  value={reviewNotes}
+                  onChange={(e) => setReviewNotes(e.target.value)}
+                  rows={4}
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReviewing(null)}>
+              Cancel
+            </Button>
+            <Button onClick={submitReview}>Mark reviewed for {new Date().getFullYear()}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
