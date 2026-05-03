@@ -324,3 +324,139 @@ export const exportAuditLogToPDF = async () => {
 
   doc.save(`audit_log_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 };
+
+// =====================================================================
+// Consent records exports
+// =====================================================================
+
+const fetchConsents = async () => {
+  const { data, error } = await supabase
+    .from('consent_records')
+    .select('*')
+    .order('granted_at', { ascending: false });
+  if (error || !data) throw new Error('Failed to fetch consent records');
+  return data;
+};
+
+const triggerDownload = (blob: Blob, filename: string) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+export const exportConsentsToCSV = async () => {
+  const data = await fetchConsents();
+  const headers = [
+    'ID','Granted At','Full Name','ID Number','Email','Phone','Role','Department',
+    'Purposes','Legal Basis','Capture Method','Language','Status','Withdrawn At','Withdrawal Reason',
+  ];
+  const rows = data.map((r: any) => [
+    r.id,
+    format(new Date(r.granted_at), 'yyyy-MM-dd HH:mm'),
+    r.full_name, r.id_number || '', r.email || '', r.phone || '',
+    r.subject_role, r.department || '',
+    (r.purposes || []).join('; '),
+    r.legal_basis, r.capture_method, r.language, r.status,
+    r.withdrawn_at ? format(new Date(r.withdrawn_at), 'yyyy-MM-dd HH:mm') : '',
+    r.withdrawal_reason || '',
+  ]);
+  const csv = [headers, ...rows]
+    .map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+  triggerDownload(
+    new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
+    `consent_records_${format(new Date(), 'yyyy-MM-dd')}.csv`,
+  );
+};
+
+export const exportConsentsToPDF = async () => {
+  const data = await fetchConsents();
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  doc.setFontSize(18); doc.setFont('helvetica', 'bold');
+  doc.text('Nyamira National Polytechnic', 14, 15);
+  doc.setFontSize(14); doc.text('Signed Consent Register', 14, 23);
+  doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+  doc.text(`Generated: ${format(new Date(), 'PPpp')}`, 14, 30);
+  doc.text(`Total Consents: ${data.length}  |  Active: ${data.filter((d: any) => d.status === 'active').length}  |  Withdrawn: ${data.filter((d: any) => d.status === 'withdrawn').length}`, 14, 36);
+
+  autoTable(doc, {
+    startY: 42,
+    head: [['Granted', 'Name', 'Role', 'Email', 'Purposes', 'Method', 'Status', 'Withdrawn']],
+    body: data.map((r: any) => [
+      format(new Date(r.granted_at), 'dd/MM/yyyy'),
+      r.full_name.substring(0, 25),
+      r.subject_role,
+      (r.email || '—').substring(0, 25),
+      (r.purposes || []).join(', ').substring(0, 35),
+      r.capture_method.replace('_', ' '),
+      r.status,
+      r.withdrawn_at ? format(new Date(r.withdrawn_at), 'dd/MM/yyyy') : '—',
+    ]),
+    styles: { fontSize: 8, cellPadding: 2 },
+    headStyles: { fillColor: [59, 130, 246], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [245, 247, 250] },
+  });
+
+  const pageCount = doc.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.text(`Page ${i} of ${pageCount} | Consent Register - Kenya DPA 2019 Compliance`, 14, doc.internal.pageSize.height - 10);
+  }
+  doc.save(`consent_records_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+};
+
+// =====================================================================
+// ROPA annual review summary
+// =====================================================================
+
+export const exportROPASummaryToPDF = async () => {
+  const { data, error } = await supabase
+    .from('ropa_entries')
+    .select('*')
+    .eq('is_active', true)
+    .order('activity_name');
+  if (error || !data) throw new Error('Failed to fetch ROPA');
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const now = new Date();
+  doc.setFontSize(18); doc.setFont('helvetica', 'bold');
+  doc.text('Nyamira National Polytechnic', 14, 18);
+  doc.setFontSize(13); doc.text('ROPA Annual Review Summary', 14, 26);
+  doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+  doc.text(`Generated: ${format(now, 'PPpp')}`, 14, 33);
+
+  const overdue = data.filter((e: any) => e.next_review_at && new Date(e.next_review_at) < now);
+  const reviewedThisYear = data.filter((e: any) => e.review_year === now.getFullYear());
+  doc.text(`Total entries: ${data.length}  |  Reviewed in ${now.getFullYear()}: ${reviewedThisYear.length}  |  Overdue: ${overdue.length}`, 14, 40);
+
+  autoTable(doc, {
+    startY: 46,
+    head: [['Activity', 'Department', 'Legal Basis', 'Last Reviewed', 'Reviewed By', 'Next Review', 'Notes']],
+    body: data.map((e: any) => [
+      e.activity_name,
+      e.department || '—',
+      e.legal_basis,
+      e.last_reviewed_at ? format(new Date(e.last_reviewed_at), 'dd/MM/yyyy') : '—',
+      e.review_year ? String(e.review_year) : '—',
+      e.next_review_at ? format(new Date(e.next_review_at), 'dd/MM/yyyy') : '—',
+      (e.review_notes || '').substring(0, 60),
+    ]),
+    styles: { fontSize: 8, cellPadding: 2 },
+    headStyles: { fillColor: [59, 130, 246], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [245, 247, 250] },
+  });
+
+  const pageCount = doc.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.text(`Page ${i} of ${pageCount} | ROPA Annual Review - Section 28, Kenya DPA 2019`, 14, doc.internal.pageSize.height - 10);
+  }
+  doc.save(`ropa_review_summary_${format(now, 'yyyy-MM-dd')}.pdf`);
+};
