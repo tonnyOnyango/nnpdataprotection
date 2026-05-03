@@ -41,7 +41,17 @@ import {
   ExternalLink,
   Copy,
   Search,
+  Upload,
+  FileDown,
+  FileSpreadsheet,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { exportConsentsToCSV, exportConsentsToPDF } from "@/lib/exportUtils";
 
 interface ConsentRecord {
   id: string;
@@ -93,6 +103,21 @@ const ConsentManager = () => {
     organizer: "",
     language: "en",
   });
+
+  const [uploadDialog, setUploadDialog] = useState(false);
+  const [uploadForm, setUploadForm] = useState({
+    full_name: "",
+    id_number: "",
+    email: "",
+    phone: "",
+    subject_role: "attendee",
+    department: "",
+    purposes: "",
+    event_id: "",
+    notes: "",
+    file: null as File | null,
+  });
+  const [uploading, setUploading] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -178,6 +203,62 @@ const ConsentManager = () => {
       : `${window.location.origin}/consent/sign`;
     navigator.clipboard.writeText(url);
     toast.success("Link copied to clipboard");
+  };
+
+  const handleManualUpload = async () => {
+    if (!uploadForm.full_name.trim() || !uploadForm.file) {
+      toast.error("Name and scanned form are required");
+      return;
+    }
+    const purposes = uploadForm.purposes
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (purposes.length === 0) {
+      toast.error("At least one purpose is required");
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = uploadForm.file.name.split(".").pop() || "pdf";
+      const path = `scanned/${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("consent-records")
+        .upload(path, uploadForm.file, { contentType: uploadForm.file.type });
+      if (upErr) throw upErr;
+
+      const { error: insErr } = await supabase.from("consent_records").insert({
+        full_name: uploadForm.full_name.trim(),
+        id_number: uploadForm.id_number.trim() || null,
+        email: uploadForm.email.trim() || null,
+        phone: uploadForm.phone.trim() || null,
+        subject_role: uploadForm.subject_role as any,
+        department: uploadForm.department.trim() || null,
+        purposes,
+        legal_basis: "consent",
+        consent_text_version: "v1.0",
+        language: "en",
+        event_id: uploadForm.event_id || null,
+        capture_method: "scanned_form",
+        scanned_form_path: path,
+        status: "active",
+        notes: uploadForm.notes.trim() || null,
+      });
+      if (insErr) throw insErr;
+
+      toast.success("Manual consent uploaded");
+      setUploadDialog(false);
+      setUploadForm({
+        full_name: "", id_number: "", email: "", phone: "",
+        subject_role: "attendee", department: "", purposes: "",
+        event_id: "", notes: "", file: null,
+      });
+      load();
+    } catch (e: any) {
+      toast.error(e.message || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const filtered = records.filter((r) => {
@@ -363,8 +444,44 @@ const ConsentManager = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Consent Records</CardTitle>
-          <CardDescription>All signed consents from staff, trainers, and attendees</CardDescription>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>Consent Records</CardTitle>
+              <CardDescription>All signed consents from staff, trainers, and attendees</CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" className="gap-1" onClick={() => setUploadDialog(true)}>
+                <Upload className="h-4 w-4" /> Upload scanned form
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" className="gap-1">
+                    <FileDown className="h-4 w-4" /> Export
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={async () => {
+                      try { await exportConsentsToCSV(); toast.success("CSV exported"); }
+                      catch (e: any) { toast.error(e.message); }
+                    }}
+                    className="gap-2"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" /> CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={async () => {
+                      try { await exportConsentsToPDF(); toast.success("PDF exported"); }
+                      catch (e: any) { toast.error(e.message); }
+                    }}
+                    className="gap-2"
+                  >
+                    <FileDown className="h-4 w-4" /> PDF
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="mb-4 flex flex-col gap-3 sm:flex-row">
@@ -590,6 +707,123 @@ const ConsentManager = () => {
             </Button>
             <Button variant="destructive" onClick={handleWithdraw}>
               Withdraw
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual upload dialog */}
+      <Dialog open={uploadDialog} onOpenChange={setUploadDialog}>
+        <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Upload manually filled consent form</DialogTitle>
+            <DialogDescription>
+              For paper forms collected at trainings. Upload a scan/photo of the signed form.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <Label>Full name *</Label>
+                <Input
+                  value={uploadForm.full_name}
+                  onChange={(e) => setUploadForm({ ...uploadForm, full_name: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>ID / Staff number</Label>
+                <Input
+                  value={uploadForm.id_number}
+                  onChange={(e) => setUploadForm({ ...uploadForm, id_number: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Role</Label>
+                <Select
+                  value={uploadForm.subject_role}
+                  onValueChange={(v) => setUploadForm({ ...uploadForm, subject_role: v })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="staff">Staff</SelectItem>
+                    <SelectItem value="trainer">Trainer</SelectItem>
+                    <SelectItem value="attendee">Attendee</SelectItem>
+                    <SelectItem value="student">Student</SelectItem>
+                    <SelectItem value="visitor">Visitor</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={uploadForm.email}
+                  onChange={(e) => setUploadForm({ ...uploadForm, email: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Phone</Label>
+                <Input
+                  value={uploadForm.phone}
+                  onChange={(e) => setUploadForm({ ...uploadForm, phone: e.target.value })}
+                />
+              </div>
+              <div className="col-span-2">
+                <Label>Department / organisation</Label>
+                <Input
+                  value={uploadForm.department}
+                  onChange={(e) => setUploadForm({ ...uploadForm, department: e.target.value })}
+                />
+              </div>
+              <div className="col-span-2">
+                <Label>Training event (optional)</Label>
+                <Select
+                  value={uploadForm.event_id || "none"}
+                  onValueChange={(v) => setUploadForm({ ...uploadForm, event_id: v === "none" ? "" : v })}
+                >
+                  <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    {events.map((ev) => (
+                      <SelectItem key={ev.id} value={ev.id}>{ev.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="col-span-2">
+                <Label>Purposes consented to (comma-separated codes) *</Label>
+                <Input
+                  value={uploadForm.purposes}
+                  onChange={(e) => setUploadForm({ ...uploadForm, purposes: e.target.value })}
+                  placeholder="e.g. training_attendance, photography"
+                />
+              </div>
+              <div className="col-span-2">
+                <Label>Notes</Label>
+                <Textarea
+                  rows={2}
+                  value={uploadForm.notes}
+                  onChange={(e) => setUploadForm({ ...uploadForm, notes: e.target.value })}
+                />
+              </div>
+              <div className="col-span-2">
+                <Label>Scanned form (PDF or image) *</Label>
+                <Input
+                  type="file"
+                  accept="application/pdf,image/*"
+                  onChange={(e) =>
+                    setUploadForm({ ...uploadForm, file: e.target.files?.[0] || null })
+                  }
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUploadDialog(false)}>Cancel</Button>
+            <Button onClick={handleManualUpload} disabled={uploading}>
+              {uploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
             </Button>
           </DialogFooter>
         </DialogContent>
