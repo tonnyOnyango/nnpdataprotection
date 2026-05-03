@@ -52,6 +52,44 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { exportConsentsToCSV, exportConsentsToPDF } from "@/lib/exportUtils";
+import { z } from "zod";
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
+
+const uploadSchema = z
+  .object({
+    full_name: z.string().trim().min(2, "Full name is required").max(200),
+    id_number: z.string().trim().max(50).optional().or(z.literal("")),
+    email: z.union([z.literal(""), z.string().trim().email("Invalid email")]).optional(),
+    phone: z.string().trim().max(30).optional().or(z.literal("")),
+    subject_role: z.enum(["staff", "trainer", "attendee", "student", "visitor", "other"]),
+    department: z.string().trim().max(200).optional().or(z.literal("")),
+    purposes: z.array(z.string().min(1)).min(1, "At least one purpose is required").max(20),
+    event_id: z.string().uuid().optional().or(z.literal("")),
+    notes: z.string().trim().max(2000).optional().or(z.literal("")),
+    granted_at: z
+      .string()
+      .min(1, "Date consent was granted is required")
+      .refine((v) => !isNaN(new Date(v).getTime()), "Invalid date")
+      .refine((v) => new Date(v).getTime() <= Date.now() + 60_000, "Granted date cannot be in the future"),
+    signature_status: z.enum(["signed", "unsigned"], {
+      errorMap: () => ({ message: "Confirm whether the form is signed" }),
+    }),
+    initial_status: z.enum(["active", "withdrawn"]),
+    withdrawal_reason: z.string().trim().max(1000).optional().or(z.literal("")),
+  })
+  .refine((d) => d.signature_status === "signed", {
+    message: "Only signed forms may be recorded as valid consent. Capture a signature first.",
+    path: ["signature_status"],
+  })
+  .refine(
+    (d) => d.initial_status !== "withdrawn" || (d.withdrawal_reason && d.withdrawal_reason.trim().length >= 5),
+    {
+      message: "A withdrawal reason (min 5 chars) is required when status is Withdrawn",
+      path: ["withdrawal_reason"],
+    },
+  );
 
 interface ConsentRecord {
   id: string;
@@ -116,8 +154,13 @@ const ConsentManager = () => {
     event_id: "",
     notes: "",
     file: null as File | null,
+    granted_at: new Date().toISOString().slice(0, 10),
+    signature_status: "" as "" | "signed" | "unsigned",
+    initial_status: "active" as "active" | "withdrawn",
+    withdrawal_reason: "",
   });
   const [uploading, setUploading] = useState(false);
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
 
   const load = async () => {
     setLoading(true);
@@ -206,18 +249,52 @@ const ConsentManager = () => {
   };
 
   const handleManualUpload = async () => {
-    if (!uploadForm.full_name.trim() || !uploadForm.file) {
-      toast.error("Name and scanned form are required");
+    setUploadErrors({});
+    if (!uploadForm.file) {
+      setUploadErrors({ file: "Scanned form is required" });
+      toast.error("Scanned form is required");
+      return;
+    }
+    if (!ALLOWED_UPLOAD_TYPES.includes(uploadForm.file.type)) {
+      setUploadErrors({ file: "File must be a PDF or image (PNG/JPEG/WEBP)" });
+      toast.error("Invalid file type");
+      return;
+    }
+    if (uploadForm.file.size > MAX_UPLOAD_BYTES) {
+      setUploadErrors({ file: "File exceeds 10 MB limit" });
+      toast.error("File too large (max 10 MB)");
       return;
     }
     const purposes = uploadForm.purposes
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    if (purposes.length === 0) {
-      toast.error("At least one purpose is required");
+    const parsed = uploadSchema.safeParse({
+      full_name: uploadForm.full_name,
+      id_number: uploadForm.id_number,
+      email: uploadForm.email,
+      phone: uploadForm.phone,
+      subject_role: uploadForm.subject_role,
+      department: uploadForm.department,
+      purposes,
+      event_id: uploadForm.event_id,
+      notes: uploadForm.notes,
+      granted_at: uploadForm.granted_at,
+      signature_status: uploadForm.signature_status || undefined,
+      initial_status: uploadForm.initial_status,
+      withdrawal_reason: uploadForm.withdrawal_reason,
+    });
+    if (!parsed.success) {
+      const errs: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path.join(".") || "form";
+        if (!errs[key]) errs[key] = issue.message;
+      }
+      setUploadErrors(errs);
+      toast.error(parsed.error.issues[0]?.message || "Please fix the highlighted fields");
       return;
     }
+    const data = parsed.data;
     setUploading(true);
     try {
       const ext = uploadForm.file.name.split(".").pop() || "pdf";
@@ -227,22 +304,27 @@ const ConsentManager = () => {
         .upload(path, uploadForm.file, { contentType: uploadForm.file.type });
       if (upErr) throw upErr;
 
+      const grantedIso = new Date(data.granted_at).toISOString();
+      const isWithdrawn = data.initial_status === "withdrawn";
       const { error: insErr } = await supabase.from("consent_records").insert({
-        full_name: uploadForm.full_name.trim(),
-        id_number: uploadForm.id_number.trim() || null,
-        email: uploadForm.email.trim() || null,
-        phone: uploadForm.phone.trim() || null,
-        subject_role: uploadForm.subject_role as any,
-        department: uploadForm.department.trim() || null,
-        purposes,
+        full_name: data.full_name.trim(),
+        id_number: data.id_number ? data.id_number.trim() : null,
+        email: data.email ? data.email.trim() : null,
+        phone: data.phone ? data.phone.trim() : null,
+        subject_role: data.subject_role as any,
+        department: data.department ? data.department.trim() : null,
+        purposes: data.purposes,
         legal_basis: "consent",
         consent_text_version: "v1.0",
         language: "en",
-        event_id: uploadForm.event_id || null,
+        event_id: data.event_id || null,
         capture_method: "scanned_form",
         scanned_form_path: path,
-        status: "active",
-        notes: uploadForm.notes.trim() || null,
+        status: isWithdrawn ? "withdrawn" : "active",
+        granted_at: grantedIso,
+        withdrawn_at: isWithdrawn ? new Date().toISOString() : null,
+        withdrawal_reason: isWithdrawn ? (data.withdrawal_reason || "").trim() : null,
+        notes: data.notes ? data.notes.trim() : null,
       });
       if (insErr) throw insErr;
 
@@ -252,7 +334,12 @@ const ConsentManager = () => {
         full_name: "", id_number: "", email: "", phone: "",
         subject_role: "attendee", department: "", purposes: "",
         event_id: "", notes: "", file: null,
+        granted_at: new Date().toISOString().slice(0, 10),
+        signature_status: "",
+        initial_status: "active",
+        withdrawal_reason: "",
       });
+      setUploadErrors({});
       load();
     } catch (e: any) {
       toast.error(e.message || "Upload failed");
