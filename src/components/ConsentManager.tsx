@@ -908,7 +908,76 @@ const ConsentManager = () => {
                     setUploadForm({ ...uploadForm, file: e.target.files?.[0] || null })
                   }
                 />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Max 10 MB. PDF, PNG, JPEG or WEBP.
+                </p>
+                {uploadErrors.file && (
+                  <p className="mt-1 text-xs text-destructive">{uploadErrors.file}</p>
+                )}
               </div>
+              <div>
+                <Label>Date consent granted *</Label>
+                <Input
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={uploadForm.granted_at}
+                  onChange={(e) => setUploadForm({ ...uploadForm, granted_at: e.target.value })}
+                />
+                {uploadErrors.granted_at && (
+                  <p className="mt-1 text-xs text-destructive">{uploadErrors.granted_at}</p>
+                )}
+              </div>
+              <div>
+                <Label>Signature status *</Label>
+                <Select
+                  value={uploadForm.signature_status || undefined}
+                  onValueChange={(v) =>
+                    setUploadForm({ ...uploadForm, signature_status: v as "signed" | "unsigned" })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Confirm signature" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="signed">Signed by data subject</SelectItem>
+                    <SelectItem value="unsigned">Unsigned / incomplete</SelectItem>
+                  </SelectContent>
+                </Select>
+                {uploadErrors.signature_status && (
+                  <p className="mt-1 text-xs text-destructive">{uploadErrors.signature_status}</p>
+                )}
+              </div>
+              <div className="col-span-2">
+                <Label>Initial status *</Label>
+                <Select
+                  value={uploadForm.initial_status}
+                  onValueChange={(v) =>
+                    setUploadForm({ ...uploadForm, initial_status: v as "active" | "withdrawn" })
+                  }
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="withdrawn">Already withdrawn</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {uploadForm.initial_status === "withdrawn" && (
+                <div className="col-span-2">
+                  <Label>Withdrawal reason *</Label>
+                  <Textarea
+                    rows={2}
+                    value={uploadForm.withdrawal_reason}
+                    onChange={(e) =>
+                      setUploadForm({ ...uploadForm, withdrawal_reason: e.target.value })
+                    }
+                    placeholder="Explain when and why the data subject withdrew consent"
+                  />
+                  {uploadErrors.withdrawal_reason && (
+                    <p className="mt-1 text-xs text-destructive">{uploadErrors.withdrawal_reason}</p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>
