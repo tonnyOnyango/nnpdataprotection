@@ -588,6 +588,11 @@ const ConsentManager = () => {
                         </TableCell>
                         <TableCell className="text-xs">
                           {format(new Date(r.granted_at), "PP")}
+                          {r.withdrawn_at && (
+                            <div className="text-[11px] text-destructive">
+                              Withdrawn {format(new Date(r.withdrawn_at), "PP")}
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Button variant="ghost" size="sm" onClick={() => openDetail(r)}>
