@@ -35,6 +35,39 @@ export const generateODPCQuarterlyReport = async (selection: QuarterSelection) =
   const startISO = start.toISOString();
   const endISO = end.toISOString();
 
+  const logCtx = {
+    report: 'ODPC_Quarterly',
+    year: selection.year,
+    quarter: selection.quarter,
+    range: { start: startISO, end: endISO },
+    startedAt: new Date().toISOString(),
+  };
+  console.info('[ODPC] Generating report', logCtx);
+
+  // Server-side diagnostics: ask the edge function to verify RLS access using the caller's JWT.
+  // This surfaces the exact failing query/policy in Edge Function logs when the report can't load.
+  try {
+    const { data: diag, error: diagErr } = await supabase.functions.invoke('odpc-report-diagnostics', {
+      body: { startISO, endISO },
+    });
+    if (diagErr) {
+      console.warn('[ODPC] Diagnostics call failed', diagErr);
+    } else {
+      console.info('[ODPC] Diagnostics result', diag);
+      if (diag && diag.ok === false) {
+        const failing = (diag.checks || []).filter((c: { ok: boolean }) => !c.ok);
+        const detail = failing.map((c: { name: string; error?: { message?: string; code?: string } }) =>
+          `${c.name}: ${c.error?.code ?? '?'} ${c.error?.message ?? ''}`
+        ).join(' | ');
+        throw new Error(`RLS / permission failure detected: ${detail || 'see Edge Function logs'}`);
+      }
+    }
+  } catch (e) {
+    console.error('[ODPC] Pre-flight diagnostics threw', e);
+    // Re-throw only if it's our explicit RLS failure; otherwise continue and let the queries below report.
+    if (e instanceof Error && e.message.startsWith('RLS / permission failure')) throw e;
+  }
+
   // Fetch complaints + DSARs in range
   const [complaintsRes, dsarRes] = await Promise.all([
     supabase
@@ -49,8 +82,19 @@ export const generateODPCQuarterlyReport = async (selection: QuarterSelection) =
       .lte('created_at', endISO),
   ]);
 
-  if (complaintsRes.error) throw complaintsRes.error;
-  if (dsarRes.error) throw dsarRes.error;
+  if (complaintsRes.error) {
+    console.error('[ODPC] complaints query failed', { ...logCtx, error: complaintsRes.error });
+    throw complaintsRes.error;
+  }
+  if (dsarRes.error) {
+    console.error('[ODPC] dsar query failed', { ...logCtx, error: dsarRes.error });
+    throw dsarRes.error;
+  }
+  console.info('[ODPC] Data fetched', {
+    ...logCtx,
+    complaints: complaintsRes.data?.length ?? 0,
+    dsars: dsarRes.data?.length ?? 0,
+  });
 
   const complaints = complaintsRes.data || [];
   const dsars = dsarRes.data || [];
