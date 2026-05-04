@@ -809,6 +809,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_user_email: { Args: never; Returns: string }
       email_owns_complaint: {
         Args: { check_email: string; complaint_id: string }
         Returns: boolean
