@@ -67,6 +67,20 @@ Deno.serve(async (req) => {
     const roles = (roleRows ?? []).map((r) => r.role);
     const isAdminOrDpo = roles.includes("admin") || roles.includes("dpo");
 
+    if (!isAdminOrDpo) {
+      console.error("[odpc-diag] authorization failure", { userId, email, roles });
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: "Forbidden: admin or DPO role required",
+        }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
+
     let body: { startISO?: string; endISO?: string } = {};
     try {
       body = await req.json();
@@ -110,13 +124,13 @@ Deno.serve(async (req) => {
     await probe("dsar_requests", "dsar_requests");
     await probe("complaint_followups", "complaint_followups");
 
-    const ok = isAdminOrDpo && checks.every((c) => c.ok);
+    const ok = checks.every((c) => c.ok);
 
     const result = {
       ok,
       startedAt,
       finishedAt: new Date().toISOString(),
-      user: { id: userId, email, roles, isAdminOrDpo },
+      user: { id: userId, email, roles, isAdminOrDpo: true },
       range: { startISO, endISO },
       checks,
     };
