@@ -42,7 +42,15 @@ Deno.serve(async (req) => {
     });
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: claims, error: claimsErr } = await userClient.auth.getClaims(token);
+    let claims: { claims?: Record<string, unknown> } | null = null;
+    let claimsErr: unknown = null;
+    try {
+      const res = await userClient.auth.getClaims(token);
+      claims = res.data;
+      claimsErr = res.error;
+    } catch (e) {
+      claimsErr = e;
+    }
     if (claimsErr || !claims?.claims) {
       console.warn("[odpc-diag] invalid jwt", claimsErr);
       return new Response(
