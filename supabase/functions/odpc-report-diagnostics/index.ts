@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
     });
 
     const token = authHeader.replace("Bearer ", "");
-    let claims: { claims?: Record<string, unknown> } | null = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let claims: any = null;
     let claimsErr: unknown = null;
     try {
       const res = await userClient.auth.getClaims(token);
