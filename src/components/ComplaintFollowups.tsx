@@ -127,9 +127,11 @@ export const ComplaintFollowups = ({ complaintId, complainantEmail }: ComplaintF
               id="followup-message"
               placeholder="Provide additional information or ask questions about your complaint..."
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => setMessage(e.target.value.slice(0, 5000))}
+              maxLength={5000}
               rows={3}
             />
+            <p className="text-xs text-muted-foreground text-right">{message.length}/5000</p>
           </div>
 
           <Button type="submit" disabled={isSubmitting || !message.trim()}>

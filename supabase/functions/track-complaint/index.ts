@@ -134,6 +134,13 @@ Deno.serve(async (req) => {
         );
       }
 
+      if (trimmedMessage.length > 5000) {
+        return new Response(
+          JSON.stringify({ error: 'Message too long (max 5000 characters)' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
       // Verify ownership
       const { data: complaint, error: complaintError } = await supabase
         .from('complaints')
