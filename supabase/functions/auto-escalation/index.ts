@@ -10,6 +10,13 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const esc = (s: unknown): string =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
 interface EscalationItem {
   id: string;
   type: "complaint" | "dsar";
@@ -59,12 +66,12 @@ const buildAlertEmail = (
     .map(
       (item) => `
       <tr style="border-bottom: 1px solid #eee;">
-        <td style="padding: 10px; font-weight: bold; color: #dc2626;">${item.reference}</td>
+        <td style="padding: 10px; font-weight: bold; color: #dc2626;">${esc(item.reference)}</td>
         <td style="padding: 10px;">${item.type === "complaint" ? "Complaint" : "DSAR"}</td>
-        <td style="padding: 10px;">${item.category}</td>
-        <td style="padding: 10px;">${item.complainantName}</td>
+        <td style="padding: 10px;">${esc(item.category)}</td>
+        <td style="padding: 10px;">${esc(item.complainantName)}</td>
         <td style="padding: 10px; color: #dc2626; font-weight: bold;">${Math.abs(item.daysRemaining)} day${Math.abs(item.daysRemaining) !== 1 ? "s" : ""} overdue</td>
-        <td style="padding: 10px; text-transform: capitalize;">${item.priority}</td>
+        <td style="padding: 10px; text-transform: capitalize;">${esc(item.priority)}</td>
       </tr>`
     )
     .join("");
@@ -73,12 +80,12 @@ const buildAlertEmail = (
     .map(
       (item) => `
       <tr style="border-bottom: 1px solid #eee;">
-        <td style="padding: 10px; font-weight: bold; color: #f59e0b;">${item.reference}</td>
+        <td style="padding: 10px; font-weight: bold; color: #f59e0b;">${esc(item.reference)}</td>
         <td style="padding: 10px;">${item.type === "complaint" ? "Complaint" : "DSAR"}</td>
-        <td style="padding: 10px;">${item.category}</td>
-        <td style="padding: 10px;">${item.complainantName}</td>
+        <td style="padding: 10px;">${esc(item.category)}</td>
+        <td style="padding: 10px;">${esc(item.complainantName)}</td>
         <td style="padding: 10px; color: #f59e0b; font-weight: bold;">${item.daysRemaining} day${item.daysRemaining !== 1 ? "s" : ""} remaining</td>
-        <td style="padding: 10px; text-transform: capitalize;">${item.priority}</td>
+        <td style="padding: 10px; text-transform: capitalize;">${esc(item.priority)}</td>
       </tr>`
     )
     .join("");
@@ -155,6 +162,38 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const cronSecret = Deno.env.get("CRON_SECRET");
+
+    // Authorization: accept either a matching cron secret header (for scheduled runs)
+    // or a JWT belonging to an admin/DPO user.
+    const providedCronSecret = req.headers.get("x-cron-secret");
+    const authHeader = req.headers.get("Authorization");
+    let authorized = false;
+
+    if (cronSecret && providedCronSecret && providedCronSecret === cronSecret) {
+      authorized = true;
+    } else if (authHeader?.startsWith("Bearer ")) {
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const token = authHeader.replace("Bearer ", "");
+      const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
+      if (!claimsError && claimsData?.claims?.sub) {
+        const uid = claimsData.claims.sub as string;
+        const { data: isAdmin } = await userClient.rpc("has_role", { _user_id: uid, _role: "admin" });
+        const { data: isDpo } = await userClient.rpc("has_role", { _user_id: uid, _role: "dpo" });
+        if (isAdmin || isDpo) authorized = true;
+      }
+    }
+
+    if (!authorized) {
+      console.error("[auto-escalation] unauthorized invocation");
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
