@@ -1,3 +1,1 @@
 project_id = "fljcxdunckeualccwrwj"
-[functions.wipe-storage]
-verify_jwt = false
