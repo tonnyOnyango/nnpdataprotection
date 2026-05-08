@@ -24,7 +24,7 @@ serve(async (req: Request) => {
 
       const { data, error } = await supabase
         .from('notification_preferences')
-        .select('*')
+        .select('email, status_updates, followup_responses, resolution_feedback')
         .eq('email', normalizedEmail)
         .maybeSingle();
 
@@ -36,7 +36,6 @@ serve(async (req: Request) => {
         status_updates: true,
         followup_responses: true,
         resolution_feedback: true,
-        unsubscribe_token: null,
       };
 
       return new Response(
@@ -49,7 +48,7 @@ serve(async (req: Request) => {
     if (action === 'get_by_token' && token) {
       const { data, error } = await supabase
         .from('notification_preferences')
-        .select('*')
+        .select('email, status_updates, followup_responses, resolution_feedback, unsubscribe_token')
         .eq('unsubscribe_token', token)
         .maybeSingle();
 
