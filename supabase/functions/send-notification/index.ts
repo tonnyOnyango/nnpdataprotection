@@ -9,6 +9,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const esc = (s: unknown): string =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
 interface NotificationRequest {
   type: 'complaint_submitted' | 'dsar_submitted' | 'status_updated' | 'followup_response' | 'new_urgent';
   recipientEmail: string;
@@ -104,23 +111,30 @@ const getUnsubscribeFooter = (token: string | null, baseUrl: string) => {
 const getEmailContent = (type: string, name: string, data: NotificationRequest['data'], unsubscribeToken: string | null) => {
   const baseUrl = Deno.env.get("SITE_URL") || "https://nnpdataprotection.lovable.app";
   const unsubFooter = getUnsubscribeFooter(unsubscribeToken, baseUrl);
-  
+  const safeName = esc(name);
+  const safeRef = esc(data.referenceId);
+  const safeCategory = esc(data.category);
+  const safeRequestType = esc(data.requestType);
+  const safeStatus = esc(data.status);
+  const safeDpoEmail = esc(data.dpoEmail || 'dpo@nyamirapoly.ac.ke');
+  const safeMessagePreview = data.messagePreview ? esc(data.messagePreview) : '';
+
   switch (type) {
     case 'complaint_submitted':
       return {
-        subject: `Complaint Received - Reference ${data.referenceId}`,
+        subject: `Complaint Received - Reference ${data.referenceId ?? ''}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: linear-gradient(135deg, #2d7a6d 0%, #3d9a8a 100%); padding: 30px; text-align: center;">
               <h1 style="color: white; margin: 0;">Data Protection Complaint</h1>
             </div>
             <div style="padding: 30px; background: #f9f9f9;">
-              <p>Dear ${name},</p>
+              <p>Dear ${safeName},</p>
               <p>We have received your data protection complaint. Your reference number is:</p>
               <p style="font-size: 24px; font-weight: bold; color: #2d7a6d; text-align: center; padding: 20px; background: white; border-radius: 8px;">
-                ${data.referenceId}
+                ${safeRef}
               </p>
-              <p><strong>Category:</strong> ${data.category}</p>
+              <p><strong>Category:</strong> ${safeCategory}</p>
               <p>We will review your complaint and respond within 14 working days as required by the Kenya Data Protection Act.</p>
               <p style="text-align: center; margin-top: 30px;">
                 <a href="${baseUrl}/track-complaint" style="background: #2d7a6d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
@@ -129,7 +143,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               </p>
               <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
               <p style="font-size: 12px; color: #666;">
-                For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
+                For questions, contact the Data Protection Officer at ${safeDpoEmail}
               </p>
               ${unsubFooter}
             </div>
@@ -139,19 +153,19 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
 
     case 'dsar_submitted':
       return {
-        subject: `Data Subject Access Request Received - Reference ${data.referenceId}`,
+        subject: `Data Subject Access Request Received - Reference ${data.referenceId ?? ''}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: linear-gradient(135deg, #2d7a6d 0%, #3d9a8a 100%); padding: 30px; text-align: center;">
               <h1 style="color: white; margin: 0;">DSAR Confirmation</h1>
             </div>
             <div style="padding: 30px; background: #f9f9f9;">
-              <p>Dear ${name},</p>
+              <p>Dear ${safeName},</p>
               <p>We have received your Data Subject Access Request. Your reference number is:</p>
               <p style="font-size: 24px; font-weight: bold; color: #2d7a6d; text-align: center; padding: 20px; background: white; border-radius: 8px;">
-                ${data.referenceId}
+                ${safeRef}
               </p>
-              <p><strong>Request Type:</strong> ${data.requestType}</p>
+              <p><strong>Request Type:</strong> ${safeRequestType}</p>
               <p>We will process your request within 30 days as required by the Kenya Data Protection Act.</p>
               <p style="text-align: center; margin-top: 30px;">
                 <a href="${baseUrl}/track-dsar" style="background: #2d7a6d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
@@ -160,7 +174,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               </p>
               <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
               <p style="font-size: 12px; color: #666;">
-                For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
+                For questions, contact the Data Protection Officer at ${safeDpoEmail}
               </p>
               ${unsubFooter}
             </div>
@@ -170,17 +184,17 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
 
     case 'status_updated':
       return {
-        subject: `Status Update - Reference ${data.referenceId}`,
+        subject: `Status Update - Reference ${data.referenceId ?? ''}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: linear-gradient(135deg, #2d7a6d 0%, #3d9a8a 100%); padding: 30px; text-align: center;">
               <h1 style="color: white; margin: 0;">Status Update</h1>
             </div>
             <div style="padding: 30px; background: #f9f9f9;">
-              <p>Dear ${name},</p>
-              <p>The status of your request (Reference: <strong>${data.referenceId}</strong>) has been updated to:</p>
+              <p>Dear ${safeName},</p>
+              <p>The status of your request (Reference: <strong>${safeRef}</strong>) has been updated to:</p>
               <p style="font-size: 20px; font-weight: bold; color: #2d7a6d; text-align: center; padding: 15px; background: white; border-radius: 8px; text-transform: capitalize;">
-                ${data.status}
+                ${safeStatus}
               </p>
               <p style="text-align: center; margin-top: 30px;">
                 <a href="${data.trackingUrl || baseUrl}" style="background: #2d7a6d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
@@ -189,7 +203,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               </p>
               <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
               <p style="font-size: 12px; color: #666;">
-                For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
+                For questions, contact the Data Protection Officer at ${safeDpoEmail}
               </p>
               ${unsubFooter}
             </div>
@@ -199,18 +213,18 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
 
     case 'followup_response':
       return {
-        subject: `New Response on Your Complaint - Reference ${data.referenceId}`,
+        subject: `New Response on Your Complaint - Reference ${data.referenceId ?? ''}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: linear-gradient(135deg, #2d7a6d 0%, #3d9a8a 100%); padding: 30px; text-align: center;">
               <h1 style="color: white; margin: 0;">New DPO Response</h1>
             </div>
             <div style="padding: 30px; background: #f9f9f9;">
-              <p>Dear ${name},</p>
-              <p>The Data Protection Officer has sent a new response regarding your complaint (Reference: <strong>${data.referenceId}</strong>).</p>
-              ${data.messagePreview ? `
+              <p>Dear ${safeName},</p>
+              <p>The Data Protection Officer has sent a new response regarding your complaint (Reference: <strong>${safeRef}</strong>).</p>
+              ${safeMessagePreview ? `
               <div style="background: white; border-left: 4px solid #2d7a6d; padding: 15px; border-radius: 0 8px 8px 0; margin: 20px 0;">
-                <p style="margin: 0; color: #333; font-style: italic;">"${data.messagePreview}"</p>
+                <p style="margin: 0; color: #333; font-style: italic;">"${safeMessagePreview}"</p>
               </div>
               ` : ''}
               <p>You can view the full message and respond by tracking your complaint below.</p>
@@ -221,7 +235,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
               </p>
               <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
               <p style="font-size: 12px; color: #666;">
-                For questions, contact the Data Protection Officer at ${data.dpoEmail || 'dpo@nyamirapoly.ac.ke'}
+                For questions, contact the Data Protection Officer at ${safeDpoEmail}
               </p>
               ${unsubFooter}
             </div>
@@ -232,7 +246,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
     default:
       return {
         subject: 'Notification from Data Protection Portal',
-        html: `<p>Dear ${name}, you have a new notification.</p>${unsubFooter}`,
+        html: `<p>Dear ${safeName}, you have a new notification.</p>${unsubFooter}`,
       };
   }
 };
