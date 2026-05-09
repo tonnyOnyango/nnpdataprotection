@@ -119,6 +119,8 @@ const defaultDraft = {
 
 const getInitialFormData = () => {
   try {
+    // Clean up any legacy localStorage drafts that may contain PII (national ID, etc.)
+    try { localStorage.removeItem(DRAFT_STORAGE_KEY); localStorage.removeItem(DRAFT_STEP_KEY); } catch {}
     const saved = sessionStorage.getItem(DRAFT_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
