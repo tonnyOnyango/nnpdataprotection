@@ -239,6 +239,14 @@ Deno.serve(async (req) => {
         );
       }
 
+      const trimmedComment = typeof comment === 'string' ? comment.trim() : '';
+      if (trimmedComment.length > 2000) {
+        return new Response(
+          JSON.stringify({ error: 'Comment exceeds 2000 character limit' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
       const normalizedEmail = email.trim().toLowerCase();
 
       // Verify ownership and resolved status
@@ -282,7 +290,7 @@ Deno.serve(async (req) => {
         .insert({
           complaint_id: complaintId,
           rating,
-          comment: comment || null,
+          comment: trimmedComment ? trimmedComment : null,
         });
 
       if (insertError) {
