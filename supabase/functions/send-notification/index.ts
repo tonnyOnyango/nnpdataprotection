@@ -119,6 +119,22 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
   const safeDpoEmail = esc(data.dpoEmail || 'dpo@nyamirapoly.ac.ke');
   const safeMessagePreview = data.messagePreview ? esc(data.messagePreview) : '';
 
+  // Only allow trackingUrl that points to our own SITE_URL; otherwise fall back.
+  const safeTrackingUrl = (() => {
+    const candidate = (data.trackingUrl || '').trim();
+    if (!candidate) return baseUrl;
+    try {
+      const u = new URL(candidate);
+      const b = new URL(baseUrl);
+      if (u.origin === b.origin && (u.protocol === 'https:' || u.protocol === 'http:')) {
+        return esc(u.toString());
+      }
+    } catch (_) {
+      // fall through
+    }
+    return baseUrl;
+  })();
+
   switch (type) {
     case 'complaint_submitted':
       return {
@@ -197,7 +213,7 @@ const getEmailContent = (type: string, name: string, data: NotificationRequest['
                 ${safeStatus}
               </p>
               <p style="text-align: center; margin-top: 30px;">
-                <a href="${data.trackingUrl || baseUrl}" style="background: #2d7a6d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
+                <a href="${safeTrackingUrl}" style="background: #2d7a6d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
                   View Details
                 </a>
               </p>

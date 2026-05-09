@@ -119,25 +119,27 @@ const defaultDraft = {
 
 const getInitialFormData = () => {
   try {
-    const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
+    // Clean up any legacy localStorage drafts that may contain PII (national ID, etc.)
+    try { localStorage.removeItem(DRAFT_STORAGE_KEY); localStorage.removeItem(DRAFT_STEP_KEY); } catch {}
+    const saved = sessionStorage.getItem(DRAFT_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
       const result = draftSchema.safeParse(parsed);
       if (result.success) {
         return { ...defaultDraft, ...result.data };
       }
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
     }
   } catch (e) {
     console.error('Error loading draft:', e);
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    sessionStorage.removeItem(DRAFT_STORAGE_KEY);
   }
   return defaultDraft;
 };
 
 const getInitialStep = () => {
   try {
-    const saved = localStorage.getItem(DRAFT_STEP_KEY);
+    const saved = sessionStorage.getItem(DRAFT_STEP_KEY);
     if (saved) {
       const step = parseInt(saved, 10);
       if (step >= 1 && step <= STEPS.length) return step;
@@ -155,14 +157,14 @@ export const DSARFormWizard = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [formData, setFormData] = useState(getInitialFormData);
-  const [hasDraft, setHasDraft] = useState(() => !!localStorage.getItem(DRAFT_STORAGE_KEY));
+  const [hasDraft, setHasDraft] = useState(() => !!sessionStorage.getItem(DRAFT_STORAGE_KEY));
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
-  // Auto-save to localStorage when formData or step changes
+  // Auto-save to sessionStorage when formData or step changes
   useEffect(() => {
     try {
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(formData));
-      localStorage.setItem(DRAFT_STEP_KEY, currentStep.toString());
+      sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(formData));
+      sessionStorage.setItem(DRAFT_STEP_KEY, currentStep.toString());
       setLastSaved(new Date());
       setHasDraft(true);
     } catch (e) {
@@ -171,8 +173,8 @@ export const DSARFormWizard = () => {
   }, [formData, currentStep]);
 
   const clearDraft = useCallback(() => {
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
-    localStorage.removeItem(DRAFT_STEP_KEY);
+    sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    sessionStorage.removeItem(DRAFT_STEP_KEY);
     setHasDraft(false);
     setFormData({
       request_type: '',
@@ -302,8 +304,8 @@ export const DSARFormWizard = () => {
       ).catch((err) => console.error('Failed to send notification:', err));
 
       // Clear draft after successful submission
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
-      localStorage.removeItem(DRAFT_STEP_KEY);
+      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(DRAFT_STEP_KEY);
       setHasDraft(false);
 
       // Navigate to success page with request details
