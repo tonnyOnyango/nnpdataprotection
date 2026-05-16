@@ -421,6 +421,15 @@ const ConsentManager = () => {
               <Copy className="h-4 w-4" />
               General link
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              onClick={() => openPrintDialog(null, "trainee")}
+            >
+              <Printer className="h-4 w-4" />
+              Generate form (PDF)
+            </Button>
             <Dialog open={eventDialog} onOpenChange={setEventDialog}>
               <DialogTrigger asChild>
                 <Button size="sm" className="gap-1">
@@ -534,6 +543,14 @@ const ConsentManager = () => {
                       >
                         <ExternalLink className="h-3 w-3" /> Open
                       </a>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1"
+                      onClick={() => openPrintDialog(ev.id, "training")}
+                    >
+                      <Printer className="h-3 w-3" /> Print
                     </Button>
                   </div>
                 </div>
