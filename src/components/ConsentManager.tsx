@@ -44,6 +44,7 @@ import {
   Upload,
   FileDown,
   FileSpreadsheet,
+  Printer,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -53,6 +54,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { exportConsentsToCSV, exportConsentsToPDF } from "@/lib/exportUtils";
 import { z } from "zod";
+import { PrintableConsentDialog } from "@/components/PrintableConsentDialog";
+import type { ConsentTemplate } from "@/lib/consentFormPdf";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
@@ -161,6 +164,17 @@ const ConsentManager = () => {
   });
   const [uploading, setUploading] = useState(false);
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
+
+  const [printDialog, setPrintDialog] = useState(false);
+  const [printDefaults, setPrintDefaults] = useState<{
+    eventId?: string | null;
+    template?: ConsentTemplate;
+  }>({});
+
+  const openPrintDialog = (eventId?: string | null, template?: ConsentTemplate) => {
+    setPrintDefaults({ eventId, template });
+    setPrintDialog(true);
+  };
 
   const load = async () => {
     setLoading(true);
@@ -407,6 +421,15 @@ const ConsentManager = () => {
               <Copy className="h-4 w-4" />
               General link
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              onClick={() => openPrintDialog(null, "trainee")}
+            >
+              <Printer className="h-4 w-4" />
+              Generate form (PDF)
+            </Button>
             <Dialog open={eventDialog} onOpenChange={setEventDialog}>
               <DialogTrigger asChild>
                 <Button size="sm" className="gap-1">
@@ -520,6 +543,14 @@ const ConsentManager = () => {
                       >
                         <ExternalLink className="h-3 w-3" /> Open
                       </a>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1"
+                      onClick={() => openPrintDialog(ev.id, "training")}
+                    >
+                      <Printer className="h-3 w-3" /> Print
                     </Button>
                   </div>
                 </div>
@@ -989,6 +1020,13 @@ const ConsentManager = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PrintableConsentDialog
+        open={printDialog}
+        onOpenChange={setPrintDialog}
+        events={events}
+        defaultEventId={printDefaults.eventId}
+        defaultTemplate={printDefaults.template}
+      />
     </div>
   );
 };
