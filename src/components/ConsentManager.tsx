@@ -44,6 +44,7 @@ import {
   Upload,
   FileDown,
   FileSpreadsheet,
+  Printer,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -53,6 +54,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { exportConsentsToCSV, exportConsentsToPDF } from "@/lib/exportUtils";
 import { z } from "zod";
+import { PrintableConsentDialog } from "@/components/PrintableConsentDialog";
+import type { ConsentTemplate } from "@/lib/consentFormPdf";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
@@ -161,6 +164,17 @@ const ConsentManager = () => {
   });
   const [uploading, setUploading] = useState(false);
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
+
+  const [printDialog, setPrintDialog] = useState(false);
+  const [printDefaults, setPrintDefaults] = useState<{
+    eventId?: string | null;
+    template?: ConsentTemplate;
+  }>({});
+
+  const openPrintDialog = (eventId?: string | null, template?: ConsentTemplate) => {
+    setPrintDefaults({ eventId, template });
+    setPrintDialog(true);
+  };
 
   const load = async () => {
     setLoading(true);
