@@ -1020,6 +1020,13 @@ const ConsentManager = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PrintableConsentDialog
+        open={printDialog}
+        onOpenChange={setPrintDialog}
+        events={events}
+        defaultEventId={printDefaults.eventId}
+        defaultTemplate={printDefaults.template}
+      />
     </div>
   );
 };
