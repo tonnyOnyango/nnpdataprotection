@@ -20,6 +20,7 @@ import { ODPCReportDialog } from '@/components/ODPCReportDialog';
 import ConsentManager from '@/components/ConsentManager';
 import ROPAManager from '@/components/ROPAManager';
 import BreachManager from '@/components/BreachManager';
+import RetentionManager from '@/components/RetentionManager';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById, bulkUpdateComplaintStatus } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -64,6 +65,7 @@ import {
   ShieldCheck,
   BookOpen,
   ShieldAlert,
+  Archive,
 } from 'lucide-react';
 
 interface NewComplaint {
@@ -402,6 +404,12 @@ const AdminDashboard = () => {
                 <ShieldAlert className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Breaches
               </TabsTrigger>
+              {isAdmin && (
+                <TabsTrigger value="retention" className="gap-1.5 text-xs sm:gap-2 sm:text-sm">
+                  <Archive className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  Retention
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="complaints" className="space-y-6">
@@ -669,6 +677,12 @@ const AdminDashboard = () => {
             <TabsContent value="breaches">
               <BreachManager />
             </TabsContent>
+
+            {isAdmin && (
+              <TabsContent value="retention">
+                <RetentionManager />
+              </TabsContent>
+            )}
           </Tabs>
 
           {/* Complaint Detail Modal */}
