@@ -619,6 +619,48 @@ export type Database = {
         }
         Relationships: []
       }
+      purge_audit: {
+        Row: {
+          archive_path: string | null
+          archive_sha256: string | null
+          entity_id: string
+          entity_type: string
+          id: string
+          purged_at: string
+          purged_by: string | null
+          purged_by_email: string | null
+          reason: string | null
+          reference: string | null
+          trigger: string
+        }
+        Insert: {
+          archive_path?: string | null
+          archive_sha256?: string | null
+          entity_id: string
+          entity_type: string
+          id?: string
+          purged_at?: string
+          purged_by?: string | null
+          purged_by_email?: string | null
+          reason?: string | null
+          reference?: string | null
+          trigger?: string
+        }
+        Update: {
+          archive_path?: string | null
+          archive_sha256?: string | null
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          purged_at?: string
+          purged_by?: string | null
+          purged_by_email?: string | null
+          reason?: string | null
+          reference?: string | null
+          trigger?: string
+        }
+        Relationships: []
+      }
       resolution_feedback: {
         Row: {
           comment: string | null
@@ -650,6 +692,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      retention_policies: {
+        Row: {
+          action: string
+          after_close_days: number
+          entity_type: string
+          id: string
+          live_retention_days: number
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          action?: string
+          after_close_days: number
+          entity_type: string
+          id?: string
+          live_retention_days: number
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          after_close_days?: number
+          entity_type?: string
+          id?: string
+          live_retention_days?: number
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       ropa_entries: {
         Row: {

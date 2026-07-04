@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { ComplaintFollowups } from '@/components/ComplaintFollowups';
 import { ResolutionFeedback } from '@/components/ResolutionFeedback';
 import { NotificationPreferences } from '@/components/NotificationPreferences';
+import RightToErasureButton from '@/components/RightToErasureButton';
 import { trackComplaintsByEmail } from '@/lib/trackingService';
 import { toast } from 'sonner';
 import { Search, FileText, Calendar, Building2, ChevronRight } from 'lucide-react';
@@ -215,6 +216,21 @@ const TrackComplaint = () => {
                       <span>Submitted: {format(new Date(selectedComplaint.created_at), 'PPP')}</span>
                       <span>Last Updated: {format(new Date(selectedComplaint.updated_at), 'PPP')}</span>
                     </div>
+                  </div>
+
+                  <div className="flex flex-col items-start gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs text-muted-foreground">
+                      Want us to forget this complaint? You can trigger immediate erasure at any time.
+                    </p>
+                    <RightToErasureButton
+                      entity="complaint"
+                      reference={selectedComplaint.id}
+                      email={email.trim().toLowerCase()}
+                      onErased={() => {
+                        setSelectedComplaint(null);
+                        setComplaints((prev) => prev.filter((c) => c.id !== selectedComplaint.id));
+                      }}
+                    />
                   </div>
                 </CardContent>
               </Card>
