@@ -164,8 +164,21 @@ const PrivacyPolicy = () => {
             <section className="card-elevated p-6 animate-slide-up" style={{ animationDelay: '0.5s' }}>
               <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">Data Retention</h2>
               <p className="text-muted-foreground leading-relaxed">
-                We retain personal data only for as long as necessary to fulfill the purposes for which it was collected 
-                or as required by law or institutional policy. When data is no longer needed, it is securely deleted or anonymized.
+                We operate this portal on a strict <strong className="text-foreground">data-minimization</strong> basis:
+                it is a workflow queue for the Data Protection Officer, not a long-term store of citizens' personal data.
+                Once a case is closed we export it to an offline archive and delete the live record.
+              </p>
+              <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+                <li>• <strong className="text-foreground">Complaints:</strong> deleted 30 days after resolution or rejection.</li>
+                <li>• <strong className="text-foreground">DSAR requests:</strong> deleted 30 days after fulfilment.</li>
+                <li>• <strong className="text-foreground">Consent records:</strong> retained for the duration of the consent, then deleted 12 months after withdrawal.</li>
+                <li>• <strong className="text-foreground">Breach records:</strong> retained for 5 years to meet ODPC statutory reporting obligations; reporter PII is redacted after 1 year.</li>
+                <li>• <strong className="text-foreground">Activity log:</strong> rolling 2-year window.</li>
+              </ul>
+              <p className="mt-4 text-muted-foreground leading-relaxed">
+                You may request <strong className="text-foreground">immediate erasure</strong> at any time from our public tracking pages
+                (<a className="text-primary underline" href="/track-complaint">Track a complaint</a> or
+                <a className="text-primary underline ml-1" href="/track-dsar">Track a DSAR</a>) without waiting for the retention window to expire.
               </p>
             </section>
 
@@ -227,11 +240,26 @@ const PrivacyPolicy = () => {
 
             {/* International Transfers */}
             <section className="card-elevated p-6 animate-slide-up" style={{ animationDelay: '0.9s' }}>
-              <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">International Data Transfers</h2>
+              <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">Where Your Data Is Processed</h2>
               <p className="text-muted-foreground leading-relaxed">
-                In some cases, personal data may be transferred outside Kenya. Where this occurs, we ensure that the 
-                recipient country or organization provides adequate data protection safeguards as required under the 
-                Data Protection Act.
+                This portal is hosted on <strong className="text-foreground">Lovable Cloud</strong> (built on Supabase and Amazon Web Services)
+                in a data centre located outside Kenya. Cross-border transfer is lawful under <strong className="text-foreground">sections 48–50 of the
+                Data Protection Act 2019</strong> and Regulations 39–43 of the Data Protection (General) Regulations 2021 because:
+              </p>
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li>• You give <strong className="text-foreground">explicit informed consent</strong> when you submit a form on this portal.</li>
+                <li>• The processing is <strong className="text-foreground">necessary for the performance of the Polytechnic's institutional duties</strong>.</li>
+                <li>• The processor is bound by <strong className="text-foreground">appropriate safeguards</strong> (standard contractual terms with the cloud provider, encryption in transit and at rest, access controls, audit logging).</li>
+              </ul>
+              <p className="mt-3 text-muted-foreground leading-relaxed">
+                To further reduce cross-border exposure we <strong className="text-foreground">minimize what is collected</strong>, <strong className="text-foreground">purge closed cases quickly</strong>
+                (see Data Retention above), and export the DPO's authoritative archive to storage under the direct control of the
+                Polytechnic. No data on this portal falls into the "strategic interests of the state" categories that require a mandatory
+                local copy under s.51 of the Act.
+              </p>
+              <p className="mt-3 text-muted-foreground leading-relaxed">
+                If you do not consent to cross-border processing, please contact the Data Protection Officer to submit your
+                complaint or DSAR through an alternative channel (email, phone or in person).
               </p>
             </section>
 

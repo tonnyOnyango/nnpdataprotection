@@ -38,6 +38,7 @@ import {
   Mail,
 } from "lucide-react";
 import { format } from "date-fns";
+import RightToErasureButton from "@/components/RightToErasureButton";
 
 const formSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -276,6 +277,18 @@ export default function TrackDSAR() {
                     <strong>Note:</strong> Under the Kenya Data Protection Act 2019, we are required to respond to your request within 30 days. 
                     If you have any questions, please contact the Data Protection Officer.
                   </p>
+                </div>
+
+                <div className="flex flex-col items-start gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    Want us to forget this request? You can trigger immediate erasure at any time.
+                  </p>
+                  <RightToErasureButton
+                    entity="dsar"
+                    reference={request.id}
+                    email={searchEmail}
+                    onErased={() => setRequest(null)}
+                  />
                 </div>
               </CardContent>
             </Card>
