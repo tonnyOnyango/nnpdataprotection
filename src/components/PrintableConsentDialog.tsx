@@ -84,8 +84,12 @@ export const PrintableConsentDialog = ({
   );
 
   const qrUrl = useMemo(() => {
-    const base = `${window.location.origin}/consent/sign`;
-    return eventId ? `${base}?event=${eventId}` : base;
+    // Always point QR codes at the public portal so citizens don't need accounts
+    // and to keep the printed material stable across preview / custom-domain builds.
+    const PUBLIC_PORTAL = "https://nnpdataprotection.lovable.app";
+    return eventId
+      ? `${PUBLIC_PORTAL}/consent/sign?event=${eventId}`
+      : `${PUBLIC_PORTAL}/consent/sign`;
   }, [eventId]);
 
   const handleGenerate = async () => {
