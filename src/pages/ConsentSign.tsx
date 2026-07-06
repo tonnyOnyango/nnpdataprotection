@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
   SelectContent,
@@ -17,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { CheckCircle2, Eraser, Loader2 } from "lucide-react";
+import { CheckCircle2, Eraser, Loader2, Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface Purpose {
@@ -35,6 +36,24 @@ interface TrainingEvent {
   event_date: string;
   location: string | null;
 }
+
+// Fallback purposes shown if consent_purposes table is empty (guards against
+// admins wiping the list — form must never render without options).
+const FALLBACK_PURPOSES: Purpose[] = [
+  { id: "f-photos", code: "photos_videos", label_en: "Photos & videos", label_sw: "Picha na video", description_en: "Use of your photos/videos in institutional activities.", description_sw: "Matumizi ya picha/video zako katika shughuli za taasisi." },
+  { id: "f-marketing", code: "marketing", label_en: "Marketing & publications", label_sw: "Masoko na machapisho", description_en: "Publication on Polytechnic website, socials, brochures and newsletters.", description_sw: "Kuchapisha kwenye tovuti, mitandao ya kijamii, vipeperushi na majarida." },
+  { id: "f-academic", code: "academic_records", label_en: "Academic records", label_sw: "Kumbukumbu za kitaaluma", description_en: "Enrolment, assessment and certification.", description_sw: "Uandikishaji, tathmini na uthibitishaji." },
+  { id: "f-gov", code: "government_reporting", label_en: "Government reporting", label_sw: "Ripoti za serikali", description_en: "Submission to MoE, HELB, KUCCPS, KNEC, CDACC, TVET MIS as required by law.", description_sw: "Kuwasilisha kwa MoE, HELB, KUCCPS, KNEC, CDACC, TVET MIS kama sheria inavyoelekeza." },
+  { id: "f-event", code: "event_communication", label_en: "Event communication", label_sw: "Mawasiliano ya hafla", description_en: "Follow-ups, certificates and updates about the event you attended.", description_sw: "Ufuatiliaji, vyeti na taarifa kuhusu hafla uliyohudhuria." },
+];
+
+const yearsBetween = (dobIso: string): number => {
+  if (!dobIso) return NaN;
+  const d = new Date(dobIso);
+  if (isNaN(d.getTime())) return NaN;
+  const diff = Date.now() - d.getTime();
+  return diff / (365.25 * 24 * 60 * 60 * 1000);
+};
 
 const ConsentSign = () => {
   const [searchParams] = useSearchParams();
@@ -56,9 +75,16 @@ const ConsentSign = () => {
     phone: "",
     subject_role: "attendee" as const,
     department: "",
+    date_of_birth: "",
+  });
+  const [guardian, setGuardian] = useState({
+    full_name: "",
+    id_number: "",
+    relationship: "",
   });
   const [selectedPurposes, setSelectedPurposes] = useState<string[]>([]);
   const sigRef = useRef<SignatureCanvas | null>(null);
+  const guardianSigRef = useRef<SignatureCanvas | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -67,7 +93,8 @@ const ConsentSign = () => {
         .select("*")
         .eq("is_active", true)
         .order("display_order");
-      setPurposes(purps || []);
+      const list = (purps || []) as Purpose[];
+      setPurposes(list.length > 0 ? list : FALLBACK_PURPOSES);
 
       if (eventId) {
         const { data: ev } = await supabase
@@ -83,16 +110,22 @@ const ConsentSign = () => {
     load();
   }, [eventId]);
 
+  const age = yearsBetween(form.date_of_birth);
+  const isMinor = !isNaN(age) && age < 18;
+
   const togglePurpose = (code: string) => {
     setSelectedPurposes((prev) =>
       prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
     );
   };
 
-  const consentText =
-    lang === "sw"
+  const consentText = isMinor
+    ? (lang === "sw"
+      ? "Mimi mzazi/mlezi wa mwanafunzi aliyetajwa hapo juu ninathibitisha kuwa amesoma na kuelewa madhumuni ya usindikaji wa data yaliyochaguliwa, na ninatoa idhini kwa niaba yao kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya 2019 (s.33) na Sheria ya Watoto 2022."
+      : "I, the parent or legal guardian of the person named above (who is under 18), confirm we have read and understood the processing purposes selected and I give consent on their behalf in line with the Kenya Data Protection Act 2019 (s.33) and the Children Act 2022.")
+    : (lang === "sw"
       ? "Ninathibitisha kuwa nimesoma na kuelewa madhumuni ya usindikaji wa data niliyoyachagua hapo juu, na ninatoa idhini yangu kwa hiari kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019. Ninajua haki yangu ya kuondoa idhini hii wakati wowote."
-      : "I confirm I have read and understood the processing purposes I have selected above, and I freely give my consent in line with the Kenya Data Protection Act, 2019. I am aware of my right to withdraw this consent at any time.";
+      : "I confirm I have read and understood the processing purposes I have selected above, and I freely give my consent in line with the Kenya Data Protection Act, 2019. I am aware of my right to withdraw this consent at any time.");
 
   const handleSubmit = async () => {
     if (!form.full_name.trim()) {
@@ -107,8 +140,22 @@ const ConsentSign = () => {
       toast.error(lang === "sw" ? "Saini inahitajika" : "Signature is required");
       return;
     }
+    if (isMinor) {
+      if (!guardian.full_name.trim() || !guardian.relationship.trim()) {
+        toast.error(lang === "sw" ? "Taarifa za mzazi/mlezi zinahitajika" : "Guardian name and relationship are required");
+        return;
+      }
+      if (!guardianSigRef.current || guardianSigRef.current.isEmpty()) {
+        toast.error(lang === "sw" ? "Saini ya mzazi/mlezi inahitajika" : "Guardian signature is required");
+        return;
+      }
+    }
 
     const dataUrl = sigRef.current.getCanvas().toDataURL("image/png");
+    const guardianDataUrl = isMinor && guardianSigRef.current
+      ? guardianSigRef.current.getCanvas().toDataURL("image/png")
+      : null;
+
     setSubmitting(true);
     try {
       const { data, error } = await supabase.functions.invoke("submit-consent", {
@@ -121,9 +168,15 @@ const ConsentSign = () => {
           department: form.department.trim() || null,
           purposes: selectedPurposes,
           language: lang,
-          consent_text_version: "v1.0",
+          consent_text_version: "v1.1",
           event_id: eventId || null,
           signature_data_url: dataUrl,
+          is_minor: isMinor,
+          date_of_birth: form.date_of_birth || null,
+          guardian_full_name: isMinor ? guardian.full_name.trim() : null,
+          guardian_id_number: isMinor ? (guardian.id_number.trim() || null) : null,
+          guardian_relationship: isMinor ? guardian.relationship.trim() : null,
+          guardian_signature_data_url: guardianDataUrl,
         },
       });
       if (error || (data as any)?.error) {
@@ -207,6 +260,19 @@ const ConsentSign = () => {
                 />
               </div>
               <div>
+                <Label>{lang === "sw" ? "Tarehe ya kuzaliwa" : "Date of birth"}</Label>
+                <Input
+                  type="date"
+                  value={form.date_of_birth}
+                  onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {lang === "sw"
+                    ? "Ikiwa una chini ya miaka 18, mzazi au mlezi lazima asaini."
+                    : "If you are under 18, a parent/guardian must sign."}
+                </p>
+              </div>
+              <div>
                 <Label>{lang === "sw" ? "Nambari ya kitambulisho/staff" : "ID / Staff number"}</Label>
                 <Input
                   value={form.id_number}
@@ -234,7 +300,9 @@ const ConsentSign = () => {
                 </Select>
               </div>
               <div>
-                <Label>{lang === "sw" ? "Barua pepe" : "Email"}</Label>
+                <Label>
+                  {lang === "sw" ? "Barua pepe (hiari)" : "Email (optional)"}
+                </Label>
                 <Input
                   type="email"
                   value={form.email}
@@ -243,7 +311,7 @@ const ConsentSign = () => {
                 />
               </div>
               <div>
-                <Label>{lang === "sw" ? "Simu" : "Phone"}</Label>
+                <Label>{lang === "sw" ? "Simu (hiari)" : "Phone (optional)"}</Label>
                 <Input
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -293,13 +361,55 @@ const ConsentSign = () => {
               </div>
             </div>
 
+            {/* Minors block */}
+            {isMinor && (
+              <div className="space-y-4 rounded-md border-2 border-primary/40 bg-primary/5 p-4">
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    {lang === "sw"
+                      ? "Mwanafunzi ni chini ya miaka 18. Mzazi au mlezi lazima ajaze na kusaini sehemu hii (Sheria ya Ulinzi wa Data 2019, kifungu 33; Sheria ya Watoto 2022)."
+                      : "This signer is under 18. A parent or legal guardian must complete and sign this section (Kenya DPA 2019 s.33; Children Act 2022)."}
+                  </AlertDescription>
+                </Alert>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <Label>{lang === "sw" ? "Jina la mzazi/mlezi *" : "Parent / Guardian full name *"}</Label>
+                    <Input value={guardian.full_name} onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })} maxLength={200} />
+                  </div>
+                  <div>
+                    <Label>{lang === "sw" ? "Kitambulisho cha mzazi/mlezi" : "Guardian ID / Passport"}</Label>
+                    <Input value={guardian.id_number} onChange={(e) => setGuardian({ ...guardian, id_number: e.target.value })} maxLength={50} />
+                  </div>
+                  <div>
+                    <Label>{lang === "sw" ? "Uhusiano *" : "Relationship *"}</Label>
+                    <Input placeholder={lang === "sw" ? "Mzazi / Mlezi" : "Parent / Legal guardian"} value={guardian.relationship} onChange={(e) => setGuardian({ ...guardian, relationship: e.target.value })} maxLength={100} />
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <Label>{lang === "sw" ? "Saini ya mzazi/mlezi *" : "Guardian signature *"}</Label>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => guardianSigRef.current?.clear()} className="gap-1">
+                      <Eraser className="h-4 w-4" />
+                      {lang === "sw" ? "Futa" : "Clear"}
+                    </Button>
+                  </div>
+                  <div className="rounded-md border bg-background">
+                    <SignatureCanvas ref={guardianSigRef} penColor="black" canvasProps={{ className: "w-full h-40 rounded-md" }} />
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Consent text */}
             <div className="rounded-md bg-muted p-4 text-sm">{consentText}</div>
 
             {/* Signature */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <Label>{lang === "sw" ? "Saini hapa *" : "Sign here *"}</Label>
+                <Label>{isMinor
+                  ? (lang === "sw" ? "Saini ya mwanafunzi (chini ya 18) *" : "Signer's signature (under 18) *")
+                  : (lang === "sw" ? "Saini hapa *" : "Sign here *")}</Label>
                 <Button
                   type="button"
                   variant="ghost"

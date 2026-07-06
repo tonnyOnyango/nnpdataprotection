@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import coatOfArms from "@/assets/kenya-coat-of-arms.jpg";
 import polyLogo from "@/assets/nyamira-poly-logo.jpg";
 
-export type ConsentTemplate = "trainee" | "staff" | "training";
+export type ConsentTemplate = "trainee" | "trainer" | "training";
 export type ConsentLang = "en" | "sw";
 
 export interface ConsentFormOptions {
@@ -11,11 +11,19 @@ export interface ConsentFormOptions {
   language: ConsentLang;
   qrUrl: string;
   copies?: number;
+  forMinors?: boolean;
+  customPurposes?: string[]; // Used for training template; if set, replaces default trainee purposes
+  customIntro?: string; // Used for training template; overrides default intro
+  customDurationNote?: string; // Used for training template
   prefill?: {
     full_name?: string;
     id_number?: string;
     course_or_designation?: string;
     date?: string;
+    department?: string;
+    year_of_study?: string;
+    organisation?: string;
+    role_at_event?: string;
   };
   event?: {
     name: string;
@@ -41,10 +49,10 @@ const loadAsDataUrl = async (src: string): Promise<string> => {
 const t = (lang: ConsentLang, en: string, sw: string) => (lang === "sw" ? sw : en);
 
 const sectionTitle = (template: ConsentTemplate, lang: ConsentLang) => {
-  if (template === "staff") {
+  if (template === "trainer") {
     return t(lang,
-      "CONSENT FORM FOR STAFF FOR USE OF PERSONAL INFORMATION, PHOTOS & VIDEOS",
-      "FOMU YA IDHINI YA WAFANYAKAZI KWA MATUMIZI YA TAARIFA BINAFSI, PICHA NA VIDEO");
+      "CONSENT FORM FOR TRAINERS / STAFF FOR USE OF PERSONAL INFORMATION, PHOTOS & VIDEOS",
+      "FOMU YA IDHINI YA WAKUFUNZI / WAFANYAKAZI KWA MATUMIZI YA TAARIFA BINAFSI, PICHA NA VIDEO");
   }
   if (template === "training") {
     return t(lang,
@@ -80,24 +88,24 @@ const buildBody = (opts: ConsentFormOptions): Body => {
     "For questions, concerns, or to withdraw consent, please contact: Principal / Data Protection Officer, The Nyamira National Polytechnic. Email: info@nyamirapoly.ac.ke",
     "Kwa maswali, wasiwasi au kuondoa idhini, tafadhali wasiliana na: Mkuu / Afisa wa Ulinzi wa Data, The Nyamira National Polytechnic. Barua pepe: info@nyamirapoly.ac.ke");
 
-  if (template === "staff") {
+  if (template === "trainer") {
     return {
       intro: t(lang,
-        "The Nyamira National Polytechnic seeks your consent to collect, use, and store your personal data, including photographs and videos taken during official duties, meetings, and training sessions. This information will be used for institutional reporting, marketing, and compliance with government regulations, in line with the Kenya Data Protection Act, 2019.",
-        "The Nyamira National Polytechnic inaomba idhini yako kukusanya, kutumia na kuhifadhi data yako binafsi, ikiwa ni pamoja na picha na video zilizopigwa wakati wa majukumu rasmi, mikutano na vikao vya mafunzo. Taarifa hii itatumika kwa ripoti za kitaasisi, masoko na kuzingatia kanuni za serikali, kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019."),
+        "The Nyamira National Polytechnic seeks your consent as a trainer/member of staff to collect, use, and store your personal data, including photographs and videos taken during official duties, lectures, meetings, and training sessions. This information will be used for institutional reporting, marketing, and compliance with government regulations, in line with the Kenya Data Protection Act, 2019.",
+        "The Nyamira National Polytechnic inaomba idhini yako ukiwa mkufunzi/mfanyakazi kukusanya, kutumia na kuhifadhi data yako binafsi, ikiwa ni pamoja na picha na video zilizopigwa wakati wa majukumu rasmi, mafunzo, mikutano na vikao vya mafunzo. Taarifa hii itatumika kwa ripoti za kitaasisi, masoko na kuzingatia kanuni za serikali, kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019."),
       purposeHeading: t(lang, "1. Purpose of Consent", "1. Madhumuni ya Idhini"),
       purposeLead: t(lang, "By signing this consent form, you authorize Nyamira National Polytechnic to:", "Kwa kusaini fomu hii, unaidhinisha Nyamira National Polytechnic kufanya yafuatayo:"),
       purposes: [
-        t(lang, "Capture and use photographs and videos of you in official institutional activities, including training, meetings, events, and promotional materials.", "Kupiga na kutumia picha na video zako katika shughuli rasmi za taasisi, ikiwa ni pamoja na mafunzo, mikutano, hafla na vifaa vya matangazo."),
+        t(lang, "Capture and use photographs and videos of you delivering training and in official institutional activities, meetings, events, and promotional materials.", "Kupiga na kutumia picha na video zako ukitoa mafunzo na katika shughuli rasmi za taasisi, mikutano, hafla na vifaa vya matangazo."),
         t(lang, "Publish these materials on institutional marketing platforms — the Polytechnic's website, official social media, reports, brochures, newsletters, event highlights, promotional videos and press releases.", "Kuchapisha vifaa hivi kwenye majukwaa ya masoko ya taasisi — tovuti ya Polytechnic, mitandao rasmi ya kijamii, ripoti, vipeperushi, majarida, mambo muhimu ya hafla, video za matangazo na taarifa za vyombo vya habari."),
-        t(lang, "Collect and process your employment data for reporting to Public Service Commission, Salaries and Remuneration Commission, HELB and the Ministry of Education.", "Kukusanya na kuchakata data yako ya ajira kwa ajili ya kuripoti kwa Public Service Commission, Salaries and Remuneration Commission, HELB na Wizara ya Elimu."),
+        t(lang, "Collect and process your employment and teaching-load data for reporting to Public Service Commission, Salaries and Remuneration Commission, TVETA, CDACC, KNEC and the Ministry of Education.", "Kukusanya na kuchakata data yako ya ajira na mzigo wa ufundishaji kwa ajili ya kuripoti kwa Public Service Commission, Salaries and Remuneration Commission, TVETA, CDACC, KNEC na Wizara ya Elimu."),
         t(lang, "Payroll administration, pensions and benefits processing.", "Usimamizi wa mishahara, pensheni na uchakataji wa marupurupu."),
         t(lang, "Institutional planning, budget allocation and workforce audits.", "Mipango ya kitaasisi, mgawanyo wa bajeti na ukaguzi wa nguvu kazi."),
       ],
       durationHeading: t(lang, "2. Duration of Consent", "2. Muda wa Idhini"),
       duration: [
-        t(lang, "For permanent and pensionable staff – until retirement or resignation.", "Kwa wafanyakazi wa kudumu na wenye pensheni – hadi kustaafu au kujiuzulu."),
-        t(lang, "For contract and casual staff – for the duration of employment and five (5) years post-employment, unless withdrawn in writing.", "Kwa wafanyakazi wa mkataba na wa muda – kwa muda wa ajira na miaka mitano (5) baada ya kumaliza ajira, isipokuwa imeondolewa kwa maandishi."),
+        t(lang, "Permanent and pensionable trainers / staff — held for the duration of employment and five (5) years post-employment (aligned with Public Service records-retention practice and Kenya DPA 2019 s.39 storage-limitation principle).", "Wakufunzi / wafanyakazi wa kudumu na wenye pensheni — inashikiliwa kwa muda wa ajira na miaka mitano (5) baada ya kumaliza ajira (kulingana na kanuni ya kutunza kumbukumbu ya Utumishi wa Umma na kifungu cha 39 cha Sheria ya Ulinzi wa Data ya Kenya, 2019)."),
+        t(lang, "Contract, part-time and visiting trainers — held for the duration of the contract and five (5) years post-contract, unless withdrawn earlier in writing.", "Wakufunzi wa mkataba, wa muda na wa kutembelea — inashikiliwa kwa muda wa mkataba na miaka mitano (5) baada ya mkataba, isipokuwa imeondolewa mapema kwa maandishi."),
       ],
       withdrawHeading: t(lang, "3. Right to Withdraw Consent", "3. Haki ya Kuondoa Idhini"),
       withdraw: [
@@ -117,6 +125,7 @@ const buildBody = (opts: ConsentFormOptions): Body => {
         { label: t(lang, "Full Name", "Jina kamili"), key: "full_name" },
         { label: t(lang, "PF Number", "Nambari ya PF"), key: "id_number" },
         { label: t(lang, "Designation", "Cheo"), key: "course_or_designation" },
+        { label: t(lang, "Department", "Idara"), key: "department" },
         { label: t(lang, "Signature", "Saini"), key: "signature" },
         { label: t(lang, "Date", "Tarehe"), key: "date" },
       ],
@@ -125,25 +134,72 @@ const buildBody = (opts: ConsentFormOptions): Body => {
     };
   }
 
-  // trainee + training
+  // ---------- Training-specific template ----------
   const isTraining = template === "training";
-  const intro = isTraining && event
-    ? t(lang,
-        `This form seeks your consent to use your personal information, photos and videos in connection with the training event: "${event.name}" on ${new Date(event.event_date).toLocaleDateString()}${event.location ? ` at ${event.location}` : ""}${event.organizer ? `, organized by ${event.organizer}` : ""}. Processing is carried out in line with the Kenya Data Protection Act, 2019.`,
-        `Fomu hii inaomba idhini yako ya kutumia taarifa zako binafsi, picha na video kuhusiana na mafunzo: "${event.name}" tarehe ${new Date(event.event_date).toLocaleDateString()}${event.location ? ` katika ${event.location}` : ""}${event.organizer ? `, yaliyoandaliwa na ${event.organizer}` : ""}. Uchakataji unafanyika kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019.`)
-    : t(lang,
+  if (isTraining) {
+    const eventLine = event
+      ? `"${event.name}" — ${new Date(event.event_date).toLocaleDateString()}${event.location ? ` • ${event.location}` : ""}${event.organizer ? ` • ${event.organizer}` : ""}`
+      : "";
+    const defaultIntro = t(lang,
+        `This form seeks your consent to use your personal information, photos and videos in connection with the training/event ${eventLine}. This is a one-off event and processing is carried out solely for the purposes listed below, in line with the Kenya Data Protection Act, 2019.`,
+        `Fomu hii inaomba idhini yako ya kutumia taarifa zako binafsi, picha na video kuhusiana na mafunzo/hafla ${eventLine}. Hii ni hafla ya mara moja na uchakataji unafanyika kwa madhumuni yaliyoorodheshwa hapa chini pekee, kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019.`);
+    const trainingPurposesList = (opts.customPurposes && opts.customPurposes.length)
+      ? opts.customPurposes
+      : (event?.purposes && event.purposes.length)
+        ? event.purposes
+        : [
+            t(lang, "Capture photographs and videos during this training/event for the event report and social-media coverage.", "Kupiga picha na video wakati wa mafunzo/hafla hii kwa ripoti ya hafla na chapisho la mitandao ya kijamii."),
+            t(lang, "Contact you for related follow-ups, certificates and post-event evaluation.", "Kuwasiliana nawe kwa ufuatiliaji husika, vyeti na tathmini baada ya hafla."),
+          ];
+    const defaultDuration = t(lang,
+      "This consent applies only to the named event and remains valid for five (5) years from the event date (aligned with DPA 2019 s.39 storage-limitation principle), unless withdrawn earlier in writing.",
+      "Idhini hii inahusika na hafla iliyotajwa tu na inabaki halali kwa miaka mitano (5) kuanzia tarehe ya hafla (kulingana na kifungu cha 39 cha Sheria ya Ulinzi wa Data ya Kenya, 2019), isipokuwa imeondolewa mapema kwa maandishi.");
+    return {
+      intro: opts.customIntro || defaultIntro,
+      purposeHeading: t(lang, "1. Purpose of Consent", "1. Madhumuni ya Idhini"),
+      purposeLead: t(lang,
+        "By signing this form, you authorize The Nyamira National Polytechnic to process your personal data for the following event-specific purposes only:",
+        "Kwa kusaini fomu hii, unaidhinisha The Nyamira National Polytechnic kuchakata data yako binafsi kwa madhumuni maalum ya hafla yafuatayo tu:"),
+      purposes: trainingPurposesList,
+      durationHeading: t(lang, "2. Duration of Consent", "2. Muda wa Idhini"),
+      duration: [opts.customDurationNote || defaultDuration],
+      withdrawHeading: t(lang, "3. Right to Withdraw Consent", "3. Haki ya Kuondoa Idhini"),
+      withdraw: [
+        t(lang, "You may withdraw your consent for the use of your images and information by writing to the Polytechnic's Administration Office, or digitally via the Data Guardian portal.", "Unaweza kuondoa idhini kwa matumizi ya picha na taarifa zako kwa kuandika kwa Ofisi ya Utawala ya Polytechnic, au kidijitali kupitia tovuti ya Data Guardian."),
+        t(lang, "Upon withdrawal, the Polytechnic will stop using your images in any new material within 120 days.", "Baada ya kuondolewa, Polytechnic itasimamisha matumizi ya picha zako katika vifaa vipya ndani ya siku 120."),
+        t(lang, "This consent does not authorize any processing beyond the event scope described above.", "Idhini hii haitoi ruhusa ya uchakataji wowote nje ya wigo wa hafla ulioelezwa hapo juu."),
+      ],
+      securityHeading: t(lang, "4. Data Protection and Security", "4. Ulinzi na Usalama wa Data"),
+      security: t(lang,
+        "The Nyamira National Polytechnic will not share your personal information with third parties without your explicit consent, except as required by law. Data may be processed by a cloud service provider on our behalf under appropriate contractual safeguards.",
+        "The Nyamira National Polytechnic haitashirikisha taarifa zako binafsi na wahusika wa tatu bila idhini yako wazi, isipokuwa inavyohitajika na sheria. Data inaweza kuchakatwa na mtoa huduma wa wingu kwa niaba yetu chini ya hatua sahihi za mkataba."),
+      ackHeading: t(lang, "5. Acknowledgment and Signature", "5. Kukiri na Saini"),
+      ack: t(lang,
+        "By signing below, you acknowledge that you have read, understood, and agree to the terms outlined in this event-specific consent form.",
+        "Kwa kusaini hapa chini, unakiri kuwa umesoma, umeelewa na unakubali masharti yaliyoainishwa katika fomu hii ya idhini ya hafla."),
+      signFields: [
+        { label: t(lang, "Full Name", "Jina kamili"), key: "full_name" },
+        { label: t(lang, "Organisation", "Shirika"), key: "organisation" },
+        { label: t(lang, "Role at event", "Nafasi katika hafla"), key: "role_at_event" },
+        { label: t(lang, "National ID (optional)", "Kitambulisho cha Kitaifa (hiari)"), key: "id_number" },
+        { label: t(lang, "Signature", "Saini"), key: "signature" },
+        { label: t(lang, "Date", "Tarehe"), key: "date" },
+      ],
+      contactHeading: t(lang, "Contact Information", "Mawasiliano"),
+      contact: dpoLine,
+    };
+  }
+
+  // ---------- Trainee template ----------
+  const intro = t(lang,
         "The Nyamira National Polytechnic collects and processes trainees' personal data to facilitate academic administration, government funding, and institutional marketing. This form seeks your consent to use your information, photographs, and videos for official purposes, in line with the Kenya Data Protection Act, 2019.",
         "The Nyamira National Polytechnic inakusanya na kuchakata data binafsi za wanafunzi kwa ajili ya usimamizi wa kitaaluma, ufadhili wa serikali, na masoko ya taasisi. Fomu hii inaomba idhini yako ya kutumia taarifa zako, picha na video kwa madhumuni rasmi, kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019.");
 
   const basePurposes = [
-    t(lang, "Capture and use photographs and videos of you during training sessions, meetings, and institutional events.", "Kupiga na kutumia picha na video zako wakati wa vikao vya mafunzo, mikutano na hafla za taasisi."),
+    t(lang, "Capture and use photographs and videos of you during classes, training sessions, meetings, and institutional events.", "Kupiga na kutumia picha na video zako wakati wa masomo, vikao vya mafunzo, mikutano na hafla za taasisi."),
     t(lang, "Publish these materials on institutional marketing platforms — the Polytechnic's website, official social media, brochures, newsletters, academic reports, press releases and promotional campaigns.", "Kuchapisha vifaa hivi kwenye majukwaa ya masoko ya taasisi — tovuti ya Polytechnic, mitandao rasmi ya kijamii, vipeperushi, majarida, ripoti za kitaaluma, taarifa za vyombo vya habari na kampeni za matangazo."),
     t(lang, "Collect and process your personal and academic data for submission to Ministry of Education, HELB, KUCCPS, KNEC, CDACC and TVET MIS for student records, accreditation, loans, placement, certification and budgetary allocation.", "Kukusanya na kuchakata data yako binafsi na ya kitaaluma kwa ajili ya kuwasilisha kwa Wizara ya Elimu, HELB, KUCCPS, KNEC, CDACC na TVET MIS kwa kumbukumbu za wanafunzi, ithibati, mikopo, uwekaji, vyeti na mgawanyo wa bajeti."),
   ];
-
-  const trainingPurposes = isTraining && event?.purposes?.length
-    ? event.purposes.map((p) => `• ${p}`)
-    : [];
 
   return {
     intro,
@@ -151,16 +207,12 @@ const buildBody = (opts: ConsentFormOptions): Body => {
     purposeLead: t(lang,
       "By signing this form, you authorize The Nyamira National Polytechnic to:",
       "Kwa kusaini fomu hii, unaidhinisha The Nyamira National Polytechnic kufanya yafuatayo:"),
-    purposes: [...basePurposes, ...trainingPurposes],
+    purposes: basePurposes,
     durationHeading: t(lang, "2. Duration of Consent", "2. Muda wa Idhini"),
-    duration: isTraining
-      ? [t(lang,
-          "This consent applies to the named training event and remains valid for five (5) years from the event date, unless withdrawn earlier in writing.",
-          "Idhini hii inahusika na mafunzo yaliyotajwa na inabaki halali kwa miaka mitano (5) kuanzia tarehe ya mafunzo, isipokuwa imeondolewa mapema kwa maandishi.")]
-      : [
-          t(lang, "For the entire period of your enrolment at The Nyamira National Polytechnic.", "Kwa muda wote wa uandikishaji wako katika The Nyamira National Polytechnic."),
-          t(lang, "For five (5) years post-completion of studies, unless withdrawn in writing.", "Kwa miaka mitano (5) baada ya kumaliza masomo, isipokuwa imeondolewa kwa maandishi."),
-        ],
+    duration: [
+      t(lang, "For the entire period of your enrolment at The Nyamira National Polytechnic.", "Kwa muda wote wa uandikishaji wako katika The Nyamira National Polytechnic."),
+      t(lang, "For five (5) years post-completion of studies (aligned with TVETA guideline on trainee record retention and DPA 2019 s.39 storage-limitation), unless withdrawn in writing.", "Kwa miaka mitano (5) baada ya kumaliza masomo (kulingana na mwongozo wa TVETA wa kutunza kumbukumbu za wanafunzi na kifungu cha 39 cha Sheria ya Ulinzi wa Data ya Kenya, 2019), isipokuwa imeondolewa kwa maandishi."),
+    ],
     withdrawHeading: t(lang, "3. Right to Withdraw Consent", "3. Haki ya Kuondoa Idhini"),
     withdraw: [
       t(lang, "You may withdraw your consent for the use of your images and videos by submitting a written request to the Polytechnic's Administration Office, or digitally via the Data Guardian portal.", "Unaweza kuondoa idhini kwa matumizi ya picha na video zako kwa kuwasilisha ombi la maandishi kwa Ofisi ya Utawala ya Polytechnic, au kidijitali kupitia tovuti ya Data Guardian."),
@@ -180,6 +232,7 @@ const buildBody = (opts: ConsentFormOptions): Body => {
       { label: t(lang, "Full Name", "Jina kamili"), key: "full_name" },
       { label: t(lang, "Admission Number", "Nambari ya Uandikishaji"), key: "id_number" },
       { label: t(lang, "Course", "Kozi"), key: "course_or_designation" },
+      { label: t(lang, "Year of Study", "Mwaka wa Masomo"), key: "year_of_study" },
       { label: t(lang, "Signature", "Saini"), key: "signature" },
       { label: t(lang, "Date", "Tarehe"), key: "date" },
     ],
@@ -313,6 +366,37 @@ const renderOne = async (
       y += 8;
     }
   });
+
+  // Guardian block for minors
+  if (opts.forMinors) {
+    if (y > pageHeight - 70) { doc.addPage(); drawHeader(doc, coatUrl, logoUrl); y = 42; }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.text(t(opts.language, "6. Parent / Guardian Consent (for signers under 18)", "6. Idhini ya Mzazi / Mlezi (kwa wasainaji chini ya miaka 18)"), left, y);
+    y += 4;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    const gLines = doc.splitTextToSize(
+      t(opts.language,
+        "As the parent or legal guardian of the trainee/attendee named above, I confirm the trainee is under 18 years and I give consent on their behalf in line with the Kenya Data Protection Act, 2019 (s.33) and the Children Act, 2022.",
+        "Ukiwa mzazi au mlezi halali wa mwanafunzi/mhudhuriaji aliyetajwa hapo juu, ninathibitisha kuwa mwanafunzi ana chini ya miaka 18 na ninatoa idhini kwa niaba yao kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019 (kifungu 33) na Sheria ya Watoto, 2022."),
+      usableWidth);
+    doc.text(gLines, left, y); y += gLines.length * 4 + 2;
+    const gFields = [
+      t(opts.language, "Parent / Guardian Full Name", "Jina kamili la Mzazi / Mlezi"),
+      t(opts.language, "Guardian ID / Passport No.", "Nambari ya Kitambulisho ya Mlezi"),
+      t(opts.language, "Relationship to signer", "Uhusiano na mwanafunzi"),
+      t(opts.language, "Guardian Signature", "Saini ya Mlezi"),
+      t(opts.language, "Date", "Tarehe"),
+    ];
+    for (const label of gFields) {
+      if (y > pageHeight - 35) { doc.addPage(); drawHeader(doc, coatUrl, logoUrl); y = 42; }
+      doc.text(`${label}:`, left, y);
+      doc.setDrawColor(120);
+      doc.line(left + 55, y + 0.5, right - 50, y + 0.5);
+      y += 8;
+    }
+  }
 
   // QR code bottom-right
   const qrSize = 28;

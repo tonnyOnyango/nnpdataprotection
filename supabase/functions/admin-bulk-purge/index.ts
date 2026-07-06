@@ -52,33 +52,42 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthenticated" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const url = Deno.env.get("SUPABASE_URL")!;
     const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const cronSecret = Deno.env.get("CRON_SECRET");
+    const suppliedCron = req.headers.get("x-cron-secret");
+    const isCron = Boolean(cronSecret && suppliedCron && suppliedCron === cronSecret);
 
-    const authed = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
-    const { data: userRes, error: userErr } = await authed.auth.getUser();
-    if (userErr || !userRes.user) {
-      return new Response(JSON.stringify({ error: "Unauthenticated" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    let uid: string | null = null;
+    let actorEmail: string | null = null;
     const admin = createClient(url, service);
-    const uid = userRes.user.id;
 
-    const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", uid);
-    const isAdmin = (roles || []).some((r: any) => r.role === "admin" || r.role === "dpo");
-    if (!isAdmin) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (isCron) {
+      actorEmail = "cron@system";
+    } else {
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader) {
+        return new Response(JSON.stringify({ error: "Unauthenticated" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const authed = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
+      const { data: userRes, error: userErr } = await authed.auth.getUser();
+      if (userErr || !userRes.user) {
+        return new Response(JSON.stringify({ error: "Unauthenticated" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      uid = userRes.user.id;
+      actorEmail = userRes.user.email ?? null;
+      const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", uid);
+      const isAdmin = (roles || []).some((r: any) => r.role === "admin" || r.role === "dpo");
+      if (!isAdmin) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     const parsed = Body.safeParse(await req.json());
@@ -118,7 +127,7 @@ Deno.serve(async (req) => {
       `Entity: ${entity}\n` +
       `Records: ${records.length}\n` +
       `Exported: ${new Date().toISOString()}\n` +
-      `Exported by: ${userRes.user.email}\n` +
+      `Exported by: ${actorEmail}\n` +
       `\nThis archive is the authoritative record after the corresponding\n` +
       `database rows are purged. Store it in the DPO's local records system\n` +
       `(NNP file server, secure laptop, or KE-hosted bucket) in line with\n` +
@@ -154,8 +163,8 @@ Deno.serve(async (req) => {
       archive_path: archivePath,
       archive_sha256: sha,
       purged_by: uid,
-      purged_by_email: userRes.user.email,
-      trigger: ids ? "admin_manual" : "admin_bulk_closed",
+      purged_by_email: actorEmail,
+      trigger: isCron ? "cron_sweeper" : (ids ? "admin_manual" : "admin_bulk_closed"),
       reason: ids ? "Manual selection" : `closed_before ${closed_before}`,
     }));
     await admin.from("purge_audit").insert(auditRows);

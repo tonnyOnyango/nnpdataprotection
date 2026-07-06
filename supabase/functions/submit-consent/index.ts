@@ -16,9 +16,15 @@ const ConsentSchema = z.object({
   department: z.string().trim().max(200).optional().nullable(),
   purposes: z.array(z.string().min(1).max(100)).min(1).max(20),
   language: z.enum(["en", "sw"]).default("en"),
-  consent_text_version: z.string().max(20).default("v1.0"),
+  consent_text_version: z.string().max(20).default("v1.1"),
   event_id: z.string().uuid().optional().nullable(),
   signature_data_url: z.string().regex(/^data:image\/(png|jpeg);base64,/).max(2_000_000),
+  is_minor: z.boolean().optional().default(false),
+  date_of_birth: z.string().trim().max(20).optional().nullable(),
+  guardian_full_name: z.string().trim().max(200).optional().nullable(),
+  guardian_id_number: z.string().trim().max(50).optional().nullable(),
+  guardian_relationship: z.string().trim().max(100).optional().nullable(),
+  guardian_signature_data_url: z.string().regex(/^data:image\/(png|jpeg);base64,/).max(2_000_000).optional().nullable(),
 });
 
 Deno.serve(async (req) => {
@@ -81,6 +87,27 @@ Deno.serve(async (req) => {
       );
     }
 
+    // If minor, validate guardian block and store guardian signature
+    let guardianPath: string | null = null;
+    if (data.is_minor) {
+      if (!data.guardian_full_name || !data.guardian_relationship || !data.guardian_signature_data_url) {
+        return new Response(
+          JSON.stringify({ error: "Guardian details and signature are required for minors" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      const gMatch = data.guardian_signature_data_url.match(/^data:image\/(png|jpeg);base64,(.+)$/);
+      if (gMatch) {
+        const gExt = gMatch[1];
+        const gBytes = Uint8Array.from(atob(gMatch[2]), (c) => c.charCodeAt(0));
+        const gPath = `signatures/${new Date().getFullYear()}/guardian-${crypto.randomUUID()}.${gExt}`;
+        const { error: gErr } = await supabase.storage
+          .from("consent-records")
+          .upload(gPath, gBytes, { contentType: `image/${gExt}`, upsert: false });
+        if (!gErr) guardianPath = gPath;
+      }
+    }
+
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("cf-connecting-ip") ||
@@ -106,6 +133,12 @@ Deno.serve(async (req) => {
         status: "active",
         ip_address: ip,
         user_agent: ua,
+        is_minor: data.is_minor || false,
+        date_of_birth: data.date_of_birth || null,
+        guardian_full_name: data.guardian_full_name || null,
+        guardian_id_number: data.guardian_id_number || null,
+        guardian_relationship: data.guardian_relationship || null,
+        guardian_signature_path: guardianPath,
       })
       .select("id")
       .single();
