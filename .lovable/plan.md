@@ -1,123 +1,124 @@
+## Scope
 
-## Context and honest framing
+Six changes bundled into one plan:
 
-You're right that the cleanest way to sidestep the cross-border processing debate is to **hold as little personal data as possible, for as short a time as possible**, and to make sure whatever we do hold is either (a) not identifiable, or (b) exportable and purgeable on demand. This plan does that without breaking the portal's core job (letting citizens/trainees report complaints, DSARs, breaches, and give consent, and letting the DPO track SLAs).
-
-I'm also answering your QR question and the wider "are we compliant with Kenyan law" question at the end.
-
----
-
-## Part 1 — Redesign principles (what changes conceptually)
-
-1. **Portal, not processor.** We stop treating the DB as a long-term record of citizens' personal data. It becomes a short-lived **workflow queue** for the DPO. Once a case is closed, personal data is exported to a signed PDF and purged from the DB.
-2. **Data minimization by default.** Collect only what's needed to action the request. Make ID number, phone, and email optional wherever the DPA allows (complaints and DSARs can be pseudonymous with just a reference number + one contact channel).
-3. **Short retention with automatic purge.** Every table gets an explicit retention clock. A scheduled function moves closed records to PDF, uploads the PDF to the DPO's own storage (or emails it to the DPO), and deletes the DB row.
-4. **QR → public portal, no accounts.** All QR codes point to `https://nnpdataprotection.lovable.app/` (or the deep-link for a specific event). Citizens never create accounts. Only DPO/admin staff authenticate.
-5. **Legal cover for what remains.** Cross-border processing gets explicit consent + a disclosed processor list; strategic-interest data (if any) gets mirrored or kept out.
+1. Nightly `pg_cron` retention sweeper (replaces on-demand only).
+2. Data-minimization pass on complaint / DSAR / consent forms.
+3. Minors gate on the consent form.
+4. Split consent templates into **Trainer / Trainee / Specific-training** (no field overlap) + optional AI-assisted draft for training-specific forms.
+5. Fix the digital consent form: "Processing purposes" section not listing options.
+6. KE-hosted local mirror — architecture only; needs credentials before build.
 
 ---
 
-## Part 2 — Concrete changes to build
+## 1. Nightly `pg_cron` retention sweeper
 
-### 2a. Retention + auto-purge engine
+- Enable `pg_cron` + `pg_net` extensions.
+- Schedule the existing `admin-bulk-purge` edge function to run daily at **02:00 EAT** (23:00 UTC) via `cron.schedule`, called through `net.http_post` with the anon key + a service header the function checks (already restricted to admin/DPO — we add a `X-Cron-Secret` fallback so the scheduler can invoke it without an admin JWT).
+- Sweep uses per-entity retention windows already in `retention_policies` (complaints closed 30d, DSAR fulfilled 30d, consent withdrawn 12m, activity log 2y, feedback anonymize 90d).
+- Each run writes a `purge_audit` row and, if any records purged, uploads the ZIP to `case-archives` and emails the DPO a 7-day signed URL via Resend.
+- New Retention Manager UI additions: last-run timestamp, next-run countdown, "Pause schedule" toggle, cron secret rotation button.
+- Schedule SQL is inserted via `supabase--insert` (not migration) because it contains the project-specific function URL + anon key.
 
-Add a new admin tab **"Retention & Purge"** and a scheduled edge function `retention-sweeper` that runs nightly.
+## 2. Data-minimization on the three forms
 
-Default retention windows (all configurable in a new `retention_policies` table, seeded with these values so the DPO can adjust without code changes):
+**Complaint form (`ComplaintFormWizard.tsx`)**
+- Add "Submit anonymously" toggle at step 1. When on: ID, name, email, phone all hidden; only category, narrative, optional attachment stored. Tracking pin still generated for follow-ups.
+- When off: require *one* of email OR phone (not both). ID number always optional.
+- Copy update: "You'll only be contacted through the channel you provide."
 
-| Record type | Live retention | After close | Action |
+**DSAR form (`DSARFormWizard.tsx`)**
+- Split into two stages:
+  - Stage 1 (submit): email + reference + request type + brief description. No ID upload.
+  - Stage 2 (fulfilment): DPO emails a secure verification link → citizen uploads ID at that step → DPO releases the data → 30-day purge clock starts.
+- Remove ID field from initial submission; add a "Verification pending" status to `dsar_requests`.
+
+**Digital consent form (`ConsentSign.tsx`)**
+- Email + phone become optional (already are in schema; UI copy update + validation drop).
+- **Bug fix**: "Processing purposes" section shows no options because `consent_purposes` may be empty on this project. Add:
+  - Seed migration that inserts default purposes if `consent_purposes` is empty (photos_videos, marketing, government_reporting, payroll, academic_records, event_communication) with EN/SW labels.
+  - Fallback UI: if purposes list is empty at load, show a hardcoded default set + a warning banner for admins.
+
+## 3. Minors gate on consent form
+
+- Add DOB field (or "Are you under 18?" toggle) before purposes.
+- If under 18:
+  - Block direct signature.
+  - Show guardian block: guardian full name, guardian ID number, guardian relationship, guardian signature canvas.
+  - Store `is_minor=true`, `guardian_*` fields on `consent_records` (schema addition via migration).
+  - Consent text swaps to guardian-consent wording (EN/SW).
+- Same gate mirrored on the printable PDF: "Guardian signature" block appears when template = trainee AND admin ticks a "For minors" checkbox in `PrintableConsentDialog`.
+
+## 4. Three separate consent templates + AI-assisted training form
+
+Rework `consentFormPdf.ts` templates so **no field overlaps between roles**:
+
+| Template | Signer identifier | Duration (DPA-aligned) | Notes |
 |---|---|---|---|
-| Complaints | Until closed + 30 days | Export to PDF, delete row + attachments |
-| DSAR requests | Until fulfilled + 30 days | Export to PDF, delete row |
-| Breach records | 5 years (ODPC statutory minimum) | Keep; redact reporter PII after 1 year |
-| Consent records (digital) | Duration of consent + 12 months after withdrawal | Export to PDF, delete signature image |
-| Consent records (paper scan) | Same as above |
-| Training events | 3 years then archive |
-| Activity log | 2 years then rolling delete |
-| Notification prefs | Delete on unsubscribe |
-| Resolution feedback | Anonymize (drop email/ref link) after 90 days, keep rating for analytics |
+| **Trainer** (staff/lecturer) | PF number, Designation, Department | Permanent staff: until retirement/resignation. Contract: duration of contract + 5y | Staff-specific purposes only |
+| **Trainee** (student) | Admission number, Course, Year of study | Duration of enrolment + 5y post-completion (aligns with TVETA record retention) | Trainee-specific purposes only |
+| **Specific training** (capacity building, ministry visits, external workshops) | Organisation, Role at event, National ID (optional) | 5 years from event date, or shorter if declared in the event brief | Purposes come from the event, not from trainee/staff defaults |
 
-The sweeper for each closed record:
-1. Renders a **case-file PDF** (all fields, attachments listed with hashes, activity log, signatures).
-2. Uploads it to a **`case-archives` private bucket** with a signed URL expiry the DPO chooses (default 7 days).
-3. Emails the DPO the signed URL via Resend so they can download to **local storage** (their laptop, NNP file server, or a KE-hosted bucket if they procure one).
-4. Deletes the DB row + attachment blobs.
-5. Writes a tamper-evident audit line: `purged:<entity>:<id>:<sha256_of_pdf>:<timestamp>` — so we can prove we complied with the retention rule and the DPO holds the only remaining copy.
+**Duration guidance (surfaced in-app as tooltips, based on Kenya DPA 2019 s.39 storage limitation + sector norms):**
+- Employment records: 5y post-employment.
+- Student academic records: 5y post-completion (TVETA guideline).
+- One-off training/event records: 5y from event date.
+- Photos/videos for marketing: withdrawable at any time; 120-day take-down window for new material.
+- All above are stored in `retention_policies` and editable in Retention Manager, so the DPO can override.
 
-Admin also gets a **"Export & Purge now"** button per record for on-demand cleanup, and a **"Bulk export closed cases (ZIP)"** action that produces a single ZIP of PDFs for a date range — this is your "download to zip" ask.
+**Split UI in `PrintableConsentDialog.tsx`**: three tabs (Trainer / Trainee / Specific training) with only the fields relevant to that role. Selecting an event auto-switches to the Specific-training tab.
 
-### 2b. Data-minimization pass on existing forms
+**AI-assisted draft (Specific-training tab only)**
+- New "Draft with AI" button. Uses Lovable AI Gateway (`google/gemini-3-flash-preview`) via a new edge function `draft-consent-purposes`.
+- Input: event name, date, organiser, description, expected attendee type.
+- Output: structured JSON — `{ intro, purposes[], duration_note, withdrawal_note }` in EN + SW.
+- Result shown in an editable textarea block. Admin edits → clicks "Approve & use" → PDF is generated with that content. Nothing is saved to `consent_purposes` unless admin also ticks "Save as reusable template".
 
-- **Complaint form**: make ID number and phone optional; require only *one* contact channel (email OR phone). Add a "Submit anonymously (I don't want updates)" option that stores only the narrative + category — no PII at all.
-- **DSAR form**: DPA requires identity verification, so ID is needed *at the moment of fulfilment*, not at submission. Change flow to: submit with email + reference → DPO responds with a secure verification link → citizen uploads ID proof only then → DPO fulfils → everything purges 30 days later.
-- **Consent form**: drop email/phone from mandatory fields (name + signature + purposes are enough for DPA s.32 consent). Keep them optional for withdrawal contact.
-- **Feedback**: already anonymous; add explicit "no PII will be stored" copy.
+## 5. KE-hosted local mirror (architecture only)
 
-### 2c. QR code → public portal (no account)
-
-Confirmed. Update `PrintableConsentDialog.tsx` and any QR generator so:
-- Default QR target = `https://nnpdataprotection.lovable.app/` (portal home).
-- Per-event QR = `https://nnpdataprotection.lovable.app/consent/sign?event=<id>`.
-- The `/consent/sign` route already works without authentication for citizens — verified in code. Same for `/submit-complaint`, `/dsar/new`, `/track-complaint`, `/track-dsar`.
-
-Add a small **landing page tweak** on `/`: a prominent "I have a QR code" section that funnels scanners straight to the right action (Sign consent / File complaint / Make DSAR / Track my case) without any signup prompt.
-
-### 2d. Cross-border transfer disclosures
-
-Content-only edits (no schema change):
-- `PrivacyPolicy.tsx`: add a "Where your data is processed" section naming the processor (Lovable Cloud), the region, the legal bases (consent + legitimate institutional interest), the retention windows above, and the citizen's right to request immediate purge.
-- Consent form body text: append a one-line cross-border disclosure in EN/SW so consent is genuinely informed.
-- Add a **"Right to erasure"** button on `/track-complaint` and `/track-dsar` that lets a citizen trigger export+purge of their own record without waiting for retention to expire.
-
-### 2e. Optional local mirror (only if you want it)
-
-If the DPO wants a defensive local copy, we add a second scheduled function `mirror-to-local` that pushes the nightly PDFs to any S3-compatible KE bucket (Safaricom Cloud, iColo, or an NNP on-prem MinIO). Needs KE storage credentials as secrets. Out of scope for the first pass — flag it and we do it in a follow-up.
+Building requires a KE S3-compatible bucket. Plan produces the design; build is deferred:
+- New edge function `mirror-to-local` triggered at end of each nightly sweep.
+- Uses env vars (to be added later): `KE_MIRROR_ENDPOINT`, `KE_MIRROR_BUCKET`, `KE_MIRROR_ACCESS_KEY`, `KE_MIRROR_SECRET_KEY`, `KE_MIRROR_REGION`.
+- Uploads the same ZIP produced by `admin-bulk-purge` to the KE bucket with a date-partitioned key (`archives/YYYY/MM/DD/<sha256>.zip`).
+- Records mirror status on `purge_audit` (`mirror_status`, `mirror_url_or_key`).
+- **Recommendation to user**: Safaricom Cloud (M-PESA-linked KE region) or iColo Nairobi with MinIO. Cheapest path: procure ~5 GB/month, S3-compatible, RSA-encrypted at rest.
+- **Question for you**: do you have a bucket now, or should we leave the function stubbed and disabled until you procure one?
 
 ---
 
-## Part 3 — Compliance answer (Kenya legal frame)
+## Compliance notes (Kenya DPA 2019)
 
-### What we're covering with the redesign
-- **DPA 2019 s.25 (principles)** — lawfulness, purpose limitation, data minimization, storage limitation: covered by 2b + 2a.
-- **s.26 (rights of data subject)** — access, rectification, erasure, portability: DSAR flow + self-serve erasure button (2b, 2d).
-- **s.28 (ROPA)** — already in the ROPA tab; add cross-border transfer flag per activity.
-- **s.30 (lawful processing)** — consent + institutional legitimate interest for TVET operations, both disclosed.
-- **s.32 (consent conditions)** — free, specific, informed, unambiguous: the consent form already meets this; disclosure text update in 2d closes the "informed" gap.
-- **s.43 (breach notification, 72 h)** — already implemented in Breach module.
-- **s.48–50 + Reg. 39–43 (cross-border transfer)** — lawful with consent + safeguards; disclosed in Privacy Policy and consent text. Local mirror optional (2e).
-- **s.51 ("strategic interests" local copy)** — TVET trainees are post-secondary, so most records are outside the education-of-basic-learners carve-out. If NNP ever handles basic-learner data, that specific dataset should not enter this portal, or should use 2e.
-- **ODPC registration** — confirm NNP is registered as a Data Controller and the filing lists "cloud processor, cross-border transfer" as the processing model. This is an admin task, not code.
-
-### Other Kenyan laws worth naming
-- **Computer Misuse and Cybercrimes Act 2018**: covered by RLS, role separation, audit log, breach register, and the retention/purge cycle (limits blast radius of any incident).
-- **Access to Information Act 2016**: the DPO portal is an *access channel*, so the public routes and tracking pages already discharge this duty.
-- **Consumer Protection Act 2012** and **Children Act 2022**: only relevant if minors interact — add an "Are you under 18? Get a guardian to co-sign" gate on the consent form (small UI addition).
-- **Kenya Information and Communications Act (Consumer Protection Regs 2010)**: covered by the unsubscribe flow already built.
-
-### What still needs a human decision (I won't code these blind)
-1. **Retention values** in the table above — you approve or override before we run the sweeper.
-2. **Do you want an on-prem/KE bucket** for 2e now or later?
-3. **Anonymous complaints**: OK to enable? Some institutions want at least an email.
-4. **Minors gate** on consent form: enable or skip?
+- s.25 (data minimization) — item 2 directly implements.
+- s.30 + s.32 (consent) — items 3 + 4 make consent granular per role and add guardian consent for minors (also aligns with Children Act 2022).
+- s.39 (storage limitation) — items 1 + 5 enforce the retention windows automatically.
+- s.48–50 (cross-border) — item 5 provides the local-copy safeguard when strategic-interest data is involved.
 
 ---
 
-## Files this plan will touch (when built)
+## Files this plan will touch
 
-- **New**: `supabase/functions/retention-sweeper/index.ts`, `supabase/functions/export-case-pdf/index.ts`, `src/components/RetentionManager.tsx`, `src/lib/caseFilePdf.ts`, `src/pages/RightToErasure.tsx`.
-- **New migrations**: `retention_policies` table + `case-archives` private bucket + `purge_audit` table.
-- **Edited**: `PrintableConsentDialog.tsx` (QR default), `PrivacyPolicy.tsx` (disclosures), `ComplaintFormWizard.tsx` / `DSARFormWizard.tsx` (minimization), `Index.tsx` (QR-scanner landing block), `ConsentManager.tsx` (per-record export+purge), `ROPAManager.tsx` (cross-border flag surfacing).
+**New**
+- `supabase/functions/draft-consent-purposes/index.ts` (AI draft, Lovable AI Gateway)
+- `supabase/functions/mirror-to-local/index.ts` (stubbed, disabled until creds)
+- Migration: seed `consent_purposes` if empty; add `is_minor`, `guardian_full_name`, `guardian_id_number`, `guardian_relationship`, `guardian_signature_path` to `consent_records`; add `verification_status` to `dsar_requests`; add `is_anonymous` to `complaints`; add `mirror_status`, `mirror_key` to `purge_audit`.
+- `supabase--insert` call: `cron.schedule` for nightly sweeper + `X-Cron-Secret` support.
 
-## Out of scope for this plan
-- Migrating hosting to a KE region (not offered by Lovable Cloud).
+**Edited**
+- `src/pages/ConsentSign.tsx` — minors gate, purpose fallback list, optional email/phone, role-specific fields.
+- `src/lib/consentFormPdf.ts` — three separated templates, no shared fields, guardian block.
+- `src/components/PrintableConsentDialog.tsx` — Trainer/Trainee/Specific-training tabs, "For minors" toggle, "Draft with AI" flow for Specific-training.
+- `src/components/ComplaintFormWizard.tsx` — anonymous mode + one-channel rule.
+- `src/components/DSARFormWizard.tsx` — two-stage identity verification.
+- `src/components/RetentionManager.tsx` — schedule status, pause toggle, cron secret rotation.
+- `supabase/functions/admin-bulk-purge/index.ts` — accept `X-Cron-Secret` alongside admin JWT.
+
+## Out of scope
 - Building `mirror-to-local` until KE bucket credentials exist.
-- E-signing exported PDFs on the DPO side.
+- Migrating primary hosting to a KE region (not offered by Lovable Cloud).
+- DPO-side e-signing of exported PDFs.
 
-## Acceptance
-- Every closed complaint/DSAR/consent record auto-exports to a signed PDF and is purged after its retention window.
-- DPO can download a ZIP of case PDFs for any date range from the Retention tab.
-- Every QR generated by the system points at `https://nnpdataprotection.lovable.app/…` and requires no signup.
-- Privacy Policy + consent text disclose cross-border processing and retention windows.
-- Citizens can trigger their own erasure from the tracking pages.
-
-**Confirm the retention values (or edit them), answer the four decisions above, and I'll implement.**
+## Decisions needed before build
+1. **KE bucket**: procure now, or ship `mirror-to-local` stubbed?
+2. **Cron time**: 02:00 EAT OK, or different?
+3. **AI draft persistence**: should approved AI-generated purposes save as a reusable template by default, or only when admin ticks the box?
+4. **Anonymous complaints**: enable, or keep at least one contact channel mandatory?
