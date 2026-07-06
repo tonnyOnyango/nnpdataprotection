@@ -367,6 +367,37 @@ const renderOne = async (
     }
   });
 
+  // Guardian block for minors
+  if (opts.forMinors) {
+    if (y > pageHeight - 70) { doc.addPage(); drawHeader(doc, coatUrl, logoUrl); y = 42; }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.text(t(opts.language, "6. Parent / Guardian Consent (for signers under 18)", "6. Idhini ya Mzazi / Mlezi (kwa wasainaji chini ya miaka 18)"), left, y);
+    y += 4;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    const gLines = doc.splitTextToSize(
+      t(opts.language,
+        "As the parent or legal guardian of the trainee/attendee named above, I confirm the trainee is under 18 years and I give consent on their behalf in line with the Kenya Data Protection Act, 2019 (s.33) and the Children Act, 2022.",
+        "Ukiwa mzazi au mlezi halali wa mwanafunzi/mhudhuriaji aliyetajwa hapo juu, ninathibitisha kuwa mwanafunzi ana chini ya miaka 18 na ninatoa idhini kwa niaba yao kwa mujibu wa Sheria ya Ulinzi wa Data ya Kenya, 2019 (kifungu 33) na Sheria ya Watoto, 2022."),
+      usableWidth);
+    doc.text(gLines, left, y); y += gLines.length * 4 + 2;
+    const gFields = [
+      t(opts.language, "Parent / Guardian Full Name", "Jina kamili la Mzazi / Mlezi"),
+      t(opts.language, "Guardian ID / Passport No.", "Nambari ya Kitambulisho ya Mlezi"),
+      t(opts.language, "Relationship to signer", "Uhusiano na mwanafunzi"),
+      t(opts.language, "Guardian Signature", "Saini ya Mlezi"),
+      t(opts.language, "Date", "Tarehe"),
+    ];
+    for (const label of gFields) {
+      if (y > pageHeight - 35) { doc.addPage(); drawHeader(doc, coatUrl, logoUrl); y = 42; }
+      doc.text(`${label}:`, left, y);
+      doc.setDrawColor(120);
+      doc.line(left + 55, y + 0.5, right - 50, y + 0.5);
+      y += 8;
+    }
+  }
+
   // QR code bottom-right
   const qrSize = 28;
   const qrX = right - qrSize;
