@@ -311,6 +311,7 @@ export type Database = {
           department: string | null
           description: string
           id: string
+          is_anonymous: boolean
           priority: string | null
           status: string
           updated_at: string
@@ -332,6 +333,7 @@ export type Database = {
           department?: string | null
           description: string
           id?: string
+          is_anonymous?: boolean
           priority?: string | null
           status?: string
           updated_at?: string
@@ -353,6 +355,7 @@ export type Database = {
           department?: string | null
           description?: string
           id?: string
+          is_anonymous?: boolean
           priority?: string | null
           status?: string
           updated_at?: string
@@ -410,15 +413,21 @@ export type Database = {
           consent_text_version: string
           created_at: string
           created_by: string | null
+          date_of_birth: string | null
           department: string | null
           email: string | null
           event_id: string | null
           expires_at: string | null
           full_name: string
           granted_at: string
+          guardian_full_name: string | null
+          guardian_id_number: string | null
+          guardian_relationship: string | null
+          guardian_signature_path: string | null
           id: string
           id_number: string | null
           ip_address: string | null
+          is_minor: boolean
           language: string
           legal_basis: Database["public"]["Enums"]["legal_basis"]
           notes: string | null
@@ -439,15 +448,21 @@ export type Database = {
           consent_text_version?: string
           created_at?: string
           created_by?: string | null
+          date_of_birth?: string | null
           department?: string | null
           email?: string | null
           event_id?: string | null
           expires_at?: string | null
           full_name: string
           granted_at?: string
+          guardian_full_name?: string | null
+          guardian_id_number?: string | null
+          guardian_relationship?: string | null
+          guardian_signature_path?: string | null
           id?: string
           id_number?: string | null
           ip_address?: string | null
+          is_minor?: boolean
           language?: string
           legal_basis?: Database["public"]["Enums"]["legal_basis"]
           notes?: string | null
@@ -468,15 +483,21 @@ export type Database = {
           consent_text_version?: string
           created_at?: string
           created_by?: string | null
+          date_of_birth?: string | null
           department?: string | null
           email?: string | null
           event_id?: string | null
           expires_at?: string | null
           full_name?: string
           granted_at?: string
+          guardian_full_name?: string | null
+          guardian_id_number?: string | null
+          guardian_relationship?: string | null
+          guardian_signature_path?: string | null
           id?: string
           id_number?: string | null
           ip_address?: string | null
+          is_minor?: boolean
           language?: string
           legal_basis?: Database["public"]["Enums"]["legal_basis"]
           notes?: string | null
@@ -521,6 +542,7 @@ export type Database = {
           status: Database["public"]["Enums"]["dsar_status"]
           updated_at: string
           user_id: string | null
+          verification_status: string
         }
         Insert: {
           admin_notes?: string | null
@@ -540,6 +562,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["dsar_status"]
           updated_at?: string
           user_id?: string | null
+          verification_status?: string
         }
         Update: {
           admin_notes?: string | null
@@ -559,6 +582,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["dsar_status"]
           updated_at?: string
           user_id?: string | null
+          verification_status?: string
         }
         Relationships: []
       }
@@ -626,6 +650,9 @@ export type Database = {
           entity_id: string
           entity_type: string
           id: string
+          mirror_error: string | null
+          mirror_key: string | null
+          mirror_status: string
           purged_at: string
           purged_by: string | null
           purged_by_email: string | null
@@ -639,6 +666,9 @@ export type Database = {
           entity_id: string
           entity_type: string
           id?: string
+          mirror_error?: string | null
+          mirror_key?: string | null
+          mirror_status?: string
           purged_at?: string
           purged_by?: string | null
           purged_by_email?: string | null
@@ -652,6 +682,9 @@ export type Database = {
           entity_id?: string
           entity_type?: string
           id?: string
+          mirror_error?: string | null
+          mirror_key?: string | null
+          mirror_status?: string
           purged_at?: string
           purged_by?: string | null
           purged_by_email?: string | null
