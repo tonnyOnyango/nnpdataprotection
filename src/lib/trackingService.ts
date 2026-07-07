@@ -38,6 +38,25 @@ export const trackComplaintsByEmail = async (email: string): Promise<ComplaintRe
 };
 
 /**
+ * Track a single complaint by its reference number (UUID). Used by anonymous
+ * submitters who did not provide an email at intake.
+ */
+export const trackComplaintByReference = async (
+  reference: string,
+): Promise<ComplaintResult | null> => {
+  const { data, error } = await supabase.functions.invoke(
+    'track-complaint?action=track-by-reference',
+    { body: { reference } },
+  );
+  if (error) {
+    console.error('Error tracking by reference:', error);
+    throw new Error('Failed to look up complaint');
+  }
+  if (data?.error) throw new Error(data.error);
+  return data?.complaint || null;
+};
+
+/**
  * Get followups for a complaint by verifying email ownership
  */
 export const getComplaintFollowups = async (complaintId: string, email: string): Promise<Followup[]> => {
