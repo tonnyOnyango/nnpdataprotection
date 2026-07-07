@@ -10,10 +10,11 @@ import { ComplaintFollowups } from '@/components/ComplaintFollowups';
 import { ResolutionFeedback } from '@/components/ResolutionFeedback';
 import { NotificationPreferences } from '@/components/NotificationPreferences';
 import RightToErasureButton from '@/components/RightToErasureButton';
-import { trackComplaintsByEmail } from '@/lib/trackingService';
+import { trackComplaintsByEmail, trackComplaintByReference } from '@/lib/trackingService';
 import { toast } from 'sonner';
 import { Search, FileText, Calendar, Building2, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 interface ComplaintResult {
   id: string;
@@ -27,10 +28,13 @@ interface ComplaintResult {
 
 const TrackComplaint = () => {
   const [email, setEmail] = useState('');
+  const [reference, setReference] = useState('');
+  const [mode, setMode] = useState<'email' | 'reference'>('email');
   const [isLoading, setIsLoading] = useState(false);
   const [complaints, setComplaints] = useState<ComplaintResult[]>([]);
   const [selectedComplaint, setSelectedComplaint] = useState<ComplaintResult | null>(null);
   const [searched, setSearched] = useState(false);
+  const [anonymousLookup, setAnonymousLookup] = useState(false);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,6 +47,7 @@ const TrackComplaint = () => {
     setIsLoading(true);
     setSearched(true);
     setSelectedComplaint(null);
+    setAnonymousLookup(false);
 
     try {
       const data = await trackComplaintsByEmail(email.trim());
@@ -60,6 +65,36 @@ const TrackComplaint = () => {
     } catch (error) {
       console.error('Error searching complaints:', error);
       toast.error('An error occurred while searching');
+      setComplaints([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleReferenceSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ref = reference.trim();
+    if (!ref) {
+      toast.error('Please enter your reference number');
+      return;
+    }
+    setIsLoading(true);
+    setSearched(true);
+    setSelectedComplaint(null);
+    setAnonymousLookup(true);
+    try {
+      const c = await trackComplaintByReference(ref);
+      if (c) {
+        setComplaints([c as ComplaintResult]);
+        setSelectedComplaint(c as ComplaintResult);
+        toast.success('Complaint found');
+      } else {
+        setComplaints([]);
+        toast.error('No complaint matches that reference number');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Lookup failed');
       setComplaints([]);
     } finally {
       setIsLoading(false);
@@ -102,26 +137,53 @@ const TrackComplaint = () => {
             <CardHeader>
               <CardTitle>Search Your Complaints</CardTitle>
               <CardDescription>
-                Enter the email address associated with your complaint submission.
+                Use your email if you provided one, or the reference number for anonymous submissions.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSearch} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="Enter the email you used to submit"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Searching...' : 'Track Complaints'}
-                </Button>
-              </form>
+              <Tabs value={mode} onValueChange={(v) => setMode(v as 'email' | 'reference')}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="email">By email</TabsTrigger>
+                  <TabsTrigger value="reference">By reference number</TabsTrigger>
+                </TabsList>
+                <TabsContent value="email" className="mt-4">
+                  <form onSubmit={handleSearch} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="email">Email Address</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="Enter the email you used to submit"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                      {isLoading ? 'Searching...' : 'Track Complaints'}
+                    </Button>
+                  </form>
+                </TabsContent>
+                <TabsContent value="reference" className="mt-4">
+                  <form onSubmit={handleReferenceSearch} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="reference">Complaint reference number</Label>
+                      <Input
+                        id="reference"
+                        placeholder="e.g. 8f6c3b1e-4a2d-4c9b-9e8f-1a2b3c4d5e6f"
+                        value={reference}
+                        onChange={(e) => setReference(e.target.value)}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Anonymous submissions can only be tracked using the reference number shown on the
+                        confirmation page.
+                      </p>
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                      {isLoading ? 'Searching...' : 'Look up complaint'}
+                    </Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
             </CardContent>
           </Card>
 
@@ -222,35 +284,48 @@ const TrackComplaint = () => {
                     <p className="text-xs text-muted-foreground">
                       Want us to forget this complaint? You can trigger immediate erasure at any time.
                     </p>
-                    <RightToErasureButton
-                      entity="complaint"
-                      reference={selectedComplaint.id}
-                      email={email.trim().toLowerCase()}
-                      onErased={() => {
-                        setSelectedComplaint(null);
-                        setComplaints((prev) => prev.filter((c) => c.id !== selectedComplaint.id));
-                      }}
-                    />
+                    {!anonymousLookup && (
+                      <RightToErasureButton
+                        entity="complaint"
+                        reference={selectedComplaint.id}
+                        email={email.trim().toLowerCase()}
+                        onErased={() => {
+                          setSelectedComplaint(null);
+                          setComplaints((prev) => prev.filter((c) => c.id !== selectedComplaint.id));
+                        }}
+                      />
+                    )}
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Feedback for resolved/rejected complaints */}
-              {(selectedComplaint.status === 'resolved' || selectedComplaint.status === 'rejected') && (
+              {/* Feedback for resolved/rejected complaints — requires the submitter's email */}
+              {!anonymousLookup && (selectedComplaint.status === 'resolved' || selectedComplaint.status === 'rejected') && (
                 <ResolutionFeedback
                   complaintId={selectedComplaint.id}
                   complainantEmail={email.trim().toLowerCase()}
                 />
               )}
 
-              {/* Follow-up messages section */}
-              <ComplaintFollowups 
-                complaintId={selectedComplaint.id} 
-                complainantEmail={email.trim().toLowerCase()} 
-              />
+              {/* Follow-ups and preferences are only available when tracking by verified email. */}
+              {!anonymousLookup && (
+                <>
+                  <ComplaintFollowups
+                    complaintId={selectedComplaint.id}
+                    complainantEmail={email.trim().toLowerCase()}
+                  />
+                  <NotificationPreferences email={email.trim().toLowerCase()} />
+                </>
+              )}
 
-              {/* Notification Preferences */}
-              <NotificationPreferences email={email.trim().toLowerCase()} />
+              {anonymousLookup && (
+                <Card className="border-primary/20 bg-primary/5">
+                  <CardContent className="p-4 text-sm text-muted-foreground">
+                    This complaint was submitted anonymously. Follow-up messaging, feedback and email
+                    notifications are unavailable because no contact channel was collected at intake.
+                  </CardContent>
+                </Card>
+              )}
             </div>
           )}
 
