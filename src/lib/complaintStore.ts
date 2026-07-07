@@ -63,26 +63,29 @@ export const getComplaintById = async (id: string): Promise<Complaint | undefine
 
 // Add a new complaint to the database
 export const addComplaint = async (
-  complaint: Omit<Complaint, 'id' | 'status' | 'priority' | 'createdAt' | 'updatedAt'>
+  complaint: Omit<Complaint, 'id' | 'status' | 'priority' | 'createdAt' | 'updatedAt'> & { isAnonymous?: boolean }
 ): Promise<Complaint> => {
   // Attach user_id if logged in (best-effort; anonymous submissions still allowed)
   const { data: { user } } = await supabase.auth.getUser();
 
+  const anonymous = complaint.isAnonymous === true;
+
   const { data, error } = await supabase
     .from('complaints')
     .insert({
-      complainant_name: complaint.complainantName,
-      complainant_email: complaint.complainantEmail.toLowerCase(),
-      complainant_phone: complaint.complainantPhone,
-      complainant_type: complaint.complainantType,
-      complainant_id: complaint.complainantId || null,
-      department: complaint.department || null,
+      complainant_name: anonymous ? 'Anonymous' : complaint.complainantName,
+      complainant_email: anonymous ? '' : complaint.complainantEmail.toLowerCase(),
+      complainant_phone: anonymous ? '' : complaint.complainantPhone,
+      complainant_type: anonymous ? 'other' : complaint.complainantType,
+      complainant_id: anonymous ? null : (complaint.complainantId || null),
+      department: anonymous ? null : (complaint.department || null),
       data_controller: complaint.dataController,
       category: complaint.category,
       description: complaint.description,
       date_of_incident: complaint.dateOfIncident,
       status: 'pending',
-      user_id: user?.id ?? null,
+      user_id: anonymous ? null : (user?.id ?? null),
+      is_anonymous: anonymous,
     })
     .select()
     .single();

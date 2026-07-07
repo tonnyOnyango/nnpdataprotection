@@ -106,6 +106,7 @@ export const ComplaintFormWizard = () => {
   const [formData, setFormData] = useState(getInitialFormData);
   const [hasDraft, setHasDraft] = useState(() => !!sessionStorage.getItem(DRAFT_STORAGE_KEY));
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [isAnonymous, setIsAnonymous] = useState(false);
 
   // Auto-save to sessionStorage when formData or step changes
   useEffect(() => {
@@ -151,6 +152,10 @@ export const ComplaintFormWizard = () => {
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
+        if (isAnonymous) {
+          // Anonymous mode: no identifiers collected. Nothing to validate on step 1.
+          return true;
+        }
         if (!formData.complainantName || !formData.complainantEmail || !formData.complainantPhone || !formData.complainantType) {
           toast({
             title: 'Missing Information',
@@ -223,10 +228,25 @@ export const ComplaintFormWizard = () => {
     setIsSubmitting(true);
 
     try {
-      const complaintData = {
-        ...formData,
-        complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
-      };
+      const complaintData = isAnonymous
+        ? {
+            complainantName: '',
+            complainantEmail: '',
+            complainantPhone: '',
+            complainantType: 'other' as const,
+            complainantId: '',
+            department: '',
+            dataController: formData.dataController,
+            category: formData.category,
+            description: formData.description,
+            dateOfIncident: formData.dateOfIncident,
+            isAnonymous: true,
+          }
+        : {
+            ...formData,
+            complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
+            isAnonymous: false,
+          };
       const newComplaint = await addComplaint(complaintData);
       
       if (files.length > 0) {
@@ -239,16 +259,18 @@ export const ComplaintFormWizard = () => {
         }
       }
       
-      // Send email notification (non-blocking)
-      sendNotification(
-        'complaint_submitted',
-        formData.complainantEmail,
-        formData.complainantName,
-        {
-          referenceId: formatReferenceId(newComplaint.id),
-          category: formData.category,
-        }
-      ).catch((err) => console.error('Failed to send notification:', err));
+      // Send email notification only when we have an identifiable submitter.
+      if (!isAnonymous && formData.complainantEmail) {
+        sendNotification(
+          'complaint_submitted',
+          formData.complainantEmail,
+          formData.complainantName,
+          {
+            referenceId: formatReferenceId(newComplaint.id),
+            category: formData.category,
+          }
+        ).catch((err) => console.error('Failed to send notification:', err));
+      }
       
       // Clear draft after successful submission
       sessionStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -261,8 +283,9 @@ export const ComplaintFormWizard = () => {
           complaintId: newComplaint.id,
           category: formData.category,
           dataController: formData.dataController,
-          complainantName: formData.complainantName,
-          complainantEmail: formData.complainantEmail,
+          complainantName: isAnonymous ? '' : formData.complainantName,
+          complainantEmail: isAnonymous ? '' : formData.complainantEmail,
+          isAnonymous,
         }
       });
     } catch (error) {
@@ -289,6 +312,37 @@ export const ComplaintFormWizard = () => {
               </p>
             </div>
 
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="anonymous"
+                  checked={isAnonymous}
+                  onCheckedChange={(v) => setIsAnonymous(v === true)}
+                  className="mt-0.5"
+                />
+                <div className="flex-1">
+                  <Label htmlFor="anonymous" className="cursor-pointer font-medium">
+                    Submit this complaint anonymously
+                  </Label>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    We will not collect your name, email, phone or ID. You will only be able to track this
+                    complaint using the <strong>reference number</strong> shown on the confirmation page —
+                    save it, we cannot recover it for you.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {isAnonymous ? (
+              <Alert>
+                <Info className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  Anonymous mode is on. Skip ahead — no identifiers will be stored with this complaint.
+                  Under the Kenya Data Protection Act, 2019 we may not be able to follow up with you
+                  directly, but the complaint will still be reviewed by the DPO.
+                </AlertDescription>
+              </Alert>
+            ) : (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name *</Label>
@@ -376,6 +430,7 @@ export const ComplaintFormWizard = () => {
                 </div>
               )}
             </div>
+            )}
           </div>
         );
 

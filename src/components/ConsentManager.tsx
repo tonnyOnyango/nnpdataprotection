@@ -663,6 +663,7 @@ const ConsentManager = () => {
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Role</TableHead>
+                    <TableHead>Training / Event</TableHead>
                     <TableHead>Purposes</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Granted</TableHead>
@@ -672,12 +673,14 @@ const ConsentManager = () => {
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">
+                      <TableCell colSpan={7} className="text-center text-muted-foreground">
                         No consent records found.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filtered.map((r) => (
+                    filtered.map((r) => {
+                      const ev = r.event_id ? events.find((e) => e.id === r.event_id) : null;
+                      return (
                       <TableRow key={r.id}>
                         <TableCell>
                           <div className="font-medium">{r.full_name}</div>
@@ -687,6 +690,20 @@ const ConsentManager = () => {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">{r.subject_role}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {ev ? (
+                            <div className="space-y-0.5">
+                              <div className="text-xs font-medium">{ev.name}</div>
+                              <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                                <Calendar className="h-3 w-3" />
+                                {format(new Date(ev.event_date), "PP")}
+                                {ev.location && <span>• {ev.location}</span>}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">General consent</span>
+                          )}
                         </TableCell>
                         <TableCell>
                           <div className="text-xs">{r.purposes.length} purpose(s)</div>
@@ -718,7 +735,8 @@ const ConsentManager = () => {
                           </Button>
                         </TableCell>
                       </TableRow>
-                    ))
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>
@@ -736,6 +754,23 @@ const ConsentManager = () => {
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
+              {(() => {
+                const ev = selected.event_id ? events.find((e) => e.id === selected.event_id) : null;
+                if (!ev) return null;
+                return (
+                  <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
+                    <div className="text-[11px] uppercase tracking-wide text-primary">Training / Event</div>
+                    <div className="mt-1 text-sm font-semibold">{ev.name}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        {format(new Date(ev.event_date), "PPP")}
+                      </span>
+                      {ev.location && <span>{ev.location}</span>}
+                    </div>
+                  </div>
+                );
+              })()}
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <div className="text-xs text-muted-foreground">Role</div>
