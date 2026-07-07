@@ -30,6 +30,43 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const action = url.searchParams.get('action');
 
+    if (req.method === 'POST' && action === 'track-by-reference') {
+      // Anonymous-safe lookup: only takes the complaint UUID and returns a
+      // minimal, non-PII status view. Used for anonymously-submitted complaints.
+      const { reference } = await req.json() as { reference: string };
+      const ref = (reference || '').trim();
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRe.test(ref)) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid reference number' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      const { data: c, error } = await supabase
+        .from('complaints')
+        .select('id, status, category, data_controller, date_of_incident, created_at, updated_at, is_anonymous')
+        .eq('id', ref)
+        .maybeSingle();
+      if (error) {
+        console.error('Error fetching complaint by ref:', error);
+        return new Response(
+          JSON.stringify({ error: 'Lookup failed' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      // Uniform response — never disclose which check failed.
+      if (!c) {
+        return new Response(
+          JSON.stringify({ complaint: null }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ complaint: c }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (req.method === 'POST' && action === 'track') {
       // Track complaints by email
       const { email } = await req.json() as TrackRequest;
