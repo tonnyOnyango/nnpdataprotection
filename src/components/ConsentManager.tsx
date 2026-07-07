@@ -754,6 +754,23 @@ const ConsentManager = () => {
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
+              {(() => {
+                const ev = selected.event_id ? events.find((e) => e.id === selected.event_id) : null;
+                if (!ev) return null;
+                return (
+                  <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
+                    <div className="text-[11px] uppercase tracking-wide text-primary">Training / Event</div>
+                    <div className="mt-1 text-sm font-semibold">{ev.name}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        {format(new Date(ev.event_date), "PPP")}
+                      </span>
+                      {ev.location && <span>{ev.location}</span>}
+                    </div>
+                  </div>
+                );
+              })()}
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <div className="text-xs text-muted-foreground">Role</div>
