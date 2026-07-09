@@ -111,6 +111,8 @@ interface ConsentRecord {
   event_id: string | null;
   capture_method: string;
   withdrawal_reason: string | null;
+  withdrawn_purposes?: string[] | null;
+  active_purposes?: string[] | null;
 }
 
 interface TrainingEvent {
@@ -134,6 +136,7 @@ const ConsentManager = () => {
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
   const [withdrawDialog, setWithdrawDialog] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState("");
+  const [withdrawPurposes, setWithdrawPurposes] = useState<string[]>([]);
 
   const [eventDialog, setEventDialog] = useState(false);
   const [newEvent, setNewEvent] = useState({
@@ -205,21 +208,38 @@ const ConsentManager = () => {
 
   const handleWithdraw = async () => {
     if (!selected) return;
+    const already = new Set(selected.withdrawn_purposes || []);
+    const toWithdraw = withdrawPurposes.filter((p) => !already.has(p));
+    if (toWithdraw.length === 0) {
+      toast.error("Select at least one purpose to withdraw");
+      return;
+    }
+    const merged = Array.from(new Set([...(selected.withdrawn_purposes || []), ...toWithdraw]));
+    const remaining = (selected.purposes || []).filter((p) => !merged.includes(p));
+    const fullyWithdrawn = remaining.length === 0;
+    const reason = withdrawReason.trim() || "Withdrawn by admin";
     const { error } = await supabase
       .from("consent_records")
       .update({
-        status: "withdrawn",
-        withdrawn_at: new Date().toISOString(),
-        withdrawal_reason: withdrawReason.trim() || "Withdrawn by admin",
+        withdrawn_purposes: merged,
+        withdrawal_reason: reason,
+        ...(fullyWithdrawn
+          ? { status: "withdrawn", withdrawn_at: new Date().toISOString() }
+          : {}),
       })
       .eq("id", selected.id);
     if (error) {
-      toast.error("Failed to withdraw consent");
+      toast.error("Failed to record withdrawal");
       return;
     }
-    toast.success("Consent withdrawn");
+    toast.success(
+      fullyWithdrawn
+        ? "All purposes withdrawn — consent marked withdrawn"
+        : `Withdrew ${toWithdraw.length} purpose(s); ${remaining.length} remain active`,
+    );
     setWithdrawDialog(false);
     setWithdrawReason("");
+    setWithdrawPurposes([]);
     setSelected(null);
     load();
   };
@@ -800,12 +820,26 @@ const ConsentManager = () => {
               <div>
                 <div className="text-xs text-muted-foreground">Purposes</div>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {selected.purposes.map((p) => (
-                    <Badge key={p} variant="outline" className="text-xs">
-                      {p}
-                    </Badge>
-                  ))}
+                  {selected.purposes.map((p) => {
+                    const withdrawn = (selected.withdrawn_purposes || []).includes(p);
+                    return (
+                      <Badge
+                        key={p}
+                        variant={withdrawn ? "outline" : "secondary"}
+                        className={`text-xs ${withdrawn ? "line-through opacity-60" : ""}`}
+                        title={withdrawn ? "Withdrawn" : "Active"}
+                      >
+                        {p}{withdrawn ? " (withdrawn)" : ""}
+                      </Badge>
+                    );
+                  })}
                 </div>
+                {(selected.withdrawn_purposes || []).length > 0 && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {(selected.active_purposes || selected.purposes.filter((p) => !(selected.withdrawn_purposes || []).includes(p))).length} still active,
+                    {" "}{(selected.withdrawn_purposes || []).length} withdrawn.
+                  </p>
+                )}
               </div>
               {selected.withdrawn_at && (
                 <div className="rounded-md bg-destructive/10 p-3 text-sm">
@@ -830,11 +864,15 @@ const ConsentManager = () => {
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={() => setWithdrawDialog(true)}
+                  onClick={() => {
+                    setWithdrawPurposes([]);
+                    setWithdrawReason("");
+                    setWithdrawDialog(true);
+                  }}
                   className="gap-1"
                 >
                   <XCircle className="h-4 w-4" />
-                  Withdraw consent
+                  Withdraw purposes…
                 </Button>
               )}
             </div>
@@ -846,25 +884,62 @@ const ConsentManager = () => {
       <Dialog open={withdrawDialog} onOpenChange={setWithdrawDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Withdraw consent</DialogTitle>
+            <DialogTitle>Withdraw consent purposes</DialogTitle>
             <DialogDescription>
-              This marks the consent as withdrawn and is recorded in the audit log.
+              Tick each purpose the citizen has withdrawn. Remaining purposes stay in force and
+              appear on future receipts. If every purpose is withdrawn, the whole consent record is
+              marked as withdrawn.
             </DialogDescription>
           </DialogHeader>
-          <div>
-            <Label>Reason</Label>
-            <Textarea
-              value={withdrawReason}
-              onChange={(e) => setWithdrawReason(e.target.value)}
-              placeholder="e.g. Subject requested withdrawal via email on..."
-            />
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs text-muted-foreground">Purposes to withdraw</Label>
+              <div className="mt-2 space-y-2 rounded-md border p-3">
+                {(selected?.purposes || []).map((p) => {
+                  const already = (selected?.withdrawn_purposes || []).includes(p);
+                  const checked = already || withdrawPurposes.includes(p);
+                  return (
+                    <label key={p} className="flex items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        disabled={already}
+                        checked={checked}
+                        onChange={(e) => {
+                          setWithdrawPurposes((prev) =>
+                            e.target.checked ? [...prev, p] : prev.filter((x) => x !== p),
+                          );
+                        }}
+                      />
+                      <span className={already ? "text-muted-foreground line-through" : ""}>
+                        {p}
+                        {already && " (already withdrawn)"}
+                      </span>
+                    </label>
+                  );
+                })}
+                {(!selected?.purposes || selected.purposes.length === 0) && (
+                  <p className="text-xs text-muted-foreground">
+                    No specific purposes recorded — withdrawal will apply to the whole consent.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div>
+              <Label>Reason / evidence</Label>
+              <Textarea
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                placeholder="e.g. Subject requested withdrawal via email on..."
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setWithdrawDialog(false)}>
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleWithdraw}>
-              Withdraw
+              Record withdrawal
             </Button>
           </DialogFooter>
         </DialogContent>

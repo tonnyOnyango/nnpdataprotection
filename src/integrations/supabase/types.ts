@@ -409,6 +409,7 @@ export type Database = {
       }
       consent_records: {
         Row: {
+          active_purposes: string[] | null
           capture_method: Database["public"]["Enums"]["consent_capture_method"]
           consent_text_version: string
           created_at: string
@@ -442,8 +443,10 @@ export type Database = {
           withdrawal_reason: string | null
           withdrawn_at: string | null
           withdrawn_by: string | null
+          withdrawn_purposes: string[]
         }
         Insert: {
+          active_purposes?: string[] | null
           capture_method?: Database["public"]["Enums"]["consent_capture_method"]
           consent_text_version?: string
           created_at?: string
@@ -477,8 +480,10 @@ export type Database = {
           withdrawal_reason?: string | null
           withdrawn_at?: string | null
           withdrawn_by?: string | null
+          withdrawn_purposes?: string[]
         }
         Update: {
+          active_purposes?: string[] | null
           capture_method?: Database["public"]["Enums"]["consent_capture_method"]
           consent_text_version?: string
           created_at?: string
@@ -512,6 +517,7 @@ export type Database = {
           withdrawal_reason?: string | null
           withdrawn_at?: string | null
           withdrawn_by?: string | null
+          withdrawn_purposes?: string[]
         }
         Relationships: [
           {
