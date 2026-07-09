@@ -174,8 +174,8 @@ export const RetentionManager = () => {
           `Filters: ${JSON.stringify(exportFilters)}\n`);
         zip.file("purge_audit.csv", rowsToCsv(rows));
         zip.file("purge_audit.json", JSON.stringify(rows, null, 2));
-        const bytes = await zip.generateAsync({ type: "uint8array" });
-        downloadBlob(new Blob([bytes], { type: "application/zip" }), `purge-audit-${stamp}.zip`);
+        const blob = await zip.generateAsync({ type: "blob" });
+        downloadBlob(blob, `purge-audit-${stamp}.zip`);
       }
       toast.success(`Exported ${rows.length} audit row(s)`);
     } catch (e: any) {
