@@ -111,6 +111,8 @@ interface ConsentRecord {
   event_id: string | null;
   capture_method: string;
   withdrawal_reason: string | null;
+  withdrawn_purposes?: string[] | null;
+  active_purposes?: string[] | null;
 }
 
 interface TrainingEvent {
@@ -134,6 +136,7 @@ const ConsentManager = () => {
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
   const [withdrawDialog, setWithdrawDialog] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState("");
+  const [withdrawPurposes, setWithdrawPurposes] = useState<string[]>([]);
 
   const [eventDialog, setEventDialog] = useState(false);
   const [newEvent, setNewEvent] = useState({
@@ -205,21 +208,38 @@ const ConsentManager = () => {
 
   const handleWithdraw = async () => {
     if (!selected) return;
+    const already = new Set(selected.withdrawn_purposes || []);
+    const toWithdraw = withdrawPurposes.filter((p) => !already.has(p));
+    if (toWithdraw.length === 0) {
+      toast.error("Select at least one purpose to withdraw");
+      return;
+    }
+    const merged = Array.from(new Set([...(selected.withdrawn_purposes || []), ...toWithdraw]));
+    const remaining = (selected.purposes || []).filter((p) => !merged.includes(p));
+    const fullyWithdrawn = remaining.length === 0;
+    const reason = withdrawReason.trim() || "Withdrawn by admin";
     const { error } = await supabase
       .from("consent_records")
       .update({
-        status: "withdrawn",
-        withdrawn_at: new Date().toISOString(),
-        withdrawal_reason: withdrawReason.trim() || "Withdrawn by admin",
+        withdrawn_purposes: merged,
+        withdrawal_reason: reason,
+        ...(fullyWithdrawn
+          ? { status: "withdrawn", withdrawn_at: new Date().toISOString() }
+          : {}),
       })
       .eq("id", selected.id);
     if (error) {
-      toast.error("Failed to withdraw consent");
+      toast.error("Failed to record withdrawal");
       return;
     }
-    toast.success("Consent withdrawn");
+    toast.success(
+      fullyWithdrawn
+        ? "All purposes withdrawn — consent marked withdrawn"
+        : `Withdrew ${toWithdraw.length} purpose(s); ${remaining.length} remain active`,
+    );
     setWithdrawDialog(false);
     setWithdrawReason("");
+    setWithdrawPurposes([]);
     setSelected(null);
     load();
   };
