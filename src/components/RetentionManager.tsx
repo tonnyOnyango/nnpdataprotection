@@ -305,6 +305,65 @@ export const RetentionManager = () => {
 
       <Card>
         <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Download className="h-5 w-5" /> Export audit log
+          </CardTitle>
+          <CardDescription>
+            Filter the purge &amp; mirror audit trail by complaint / DSAR / consent reference and export
+            a signed record for the DPO's off-portal archive (Kenya DPA 2019 accountability principle).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div>
+              <Label>Record type</Label>
+              <Select
+                value={exportFilters.entity}
+                onValueChange={(v) => setExportFilters({ ...exportFilters, entity: v as any })}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="complaints">Complaints</SelectItem>
+                  <SelectItem value="dsar_requests">DSAR requests</SelectItem>
+                  <SelectItem value="consent_records">Consent records</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Reference contains</Label>
+              <Input
+                placeholder="e.g. CMP-2026 or UUID prefix"
+                value={exportFilters.reference}
+                onChange={(e) => setExportFilters({ ...exportFilters, reference: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>From</Label>
+              <Input type="date" value={exportFilters.from}
+                onChange={(e) => setExportFilters({ ...exportFilters, from: e.target.value })} />
+            </div>
+            <div>
+              <Label>To</Label>
+              <Input type="date" value={exportFilters.to}
+                onChange={(e) => setExportFilters({ ...exportFilters, to: e.target.value })} />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => exportAudit("csv")} disabled={exporting} className="gap-2">
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              Download CSV
+            </Button>
+            <Button onClick={() => exportAudit("zip")} disabled={exporting} className="gap-2">
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+              Download ZIP (CSV + JSON)
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Purge audit (last 50)</CardTitle>
           <CardDescription>Tamper-evident record of every purge event, with SHA-256 of the archive.</CardDescription>
         </CardHeader>
