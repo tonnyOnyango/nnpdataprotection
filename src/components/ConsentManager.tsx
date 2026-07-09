@@ -820,12 +820,26 @@ const ConsentManager = () => {
               <div>
                 <div className="text-xs text-muted-foreground">Purposes</div>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {selected.purposes.map((p) => (
-                    <Badge key={p} variant="outline" className="text-xs">
-                      {p}
-                    </Badge>
-                  ))}
+                  {selected.purposes.map((p) => {
+                    const withdrawn = (selected.withdrawn_purposes || []).includes(p);
+                    return (
+                      <Badge
+                        key={p}
+                        variant={withdrawn ? "outline" : "secondary"}
+                        className={`text-xs ${withdrawn ? "line-through opacity-60" : ""}`}
+                        title={withdrawn ? "Withdrawn" : "Active"}
+                      >
+                        {p}{withdrawn ? " (withdrawn)" : ""}
+                      </Badge>
+                    );
+                  })}
                 </div>
+                {(selected.withdrawn_purposes || []).length > 0 && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {(selected.active_purposes || selected.purposes.filter((p) => !(selected.withdrawn_purposes || []).includes(p))).length} still active,
+                    {" "}{(selected.withdrawn_purposes || []).length} withdrawn.
+                  </p>
+                )}
               </div>
               {selected.withdrawn_at && (
                 <div className="rounded-md bg-destructive/10 p-3 text-sm">
@@ -850,11 +864,15 @@ const ConsentManager = () => {
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={() => setWithdrawDialog(true)}
+                  onClick={() => {
+                    setWithdrawPurposes([]);
+                    setWithdrawReason("");
+                    setWithdrawDialog(true);
+                  }}
                   className="gap-1"
                 >
                   <XCircle className="h-4 w-4" />
-                  Withdraw consent
+                  Withdraw purposes…
                 </Button>
               )}
             </div>
