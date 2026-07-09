@@ -884,25 +884,62 @@ const ConsentManager = () => {
       <Dialog open={withdrawDialog} onOpenChange={setWithdrawDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Withdraw consent</DialogTitle>
+            <DialogTitle>Withdraw consent purposes</DialogTitle>
             <DialogDescription>
-              This marks the consent as withdrawn and is recorded in the audit log.
+              Tick each purpose the citizen has withdrawn. Remaining purposes stay in force and
+              appear on future receipts. If every purpose is withdrawn, the whole consent record is
+              marked as withdrawn.
             </DialogDescription>
           </DialogHeader>
-          <div>
-            <Label>Reason</Label>
-            <Textarea
-              value={withdrawReason}
-              onChange={(e) => setWithdrawReason(e.target.value)}
-              placeholder="e.g. Subject requested withdrawal via email on..."
-            />
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs text-muted-foreground">Purposes to withdraw</Label>
+              <div className="mt-2 space-y-2 rounded-md border p-3">
+                {(selected?.purposes || []).map((p) => {
+                  const already = (selected?.withdrawn_purposes || []).includes(p);
+                  const checked = already || withdrawPurposes.includes(p);
+                  return (
+                    <label key={p} className="flex items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        disabled={already}
+                        checked={checked}
+                        onChange={(e) => {
+                          setWithdrawPurposes((prev) =>
+                            e.target.checked ? [...prev, p] : prev.filter((x) => x !== p),
+                          );
+                        }}
+                      />
+                      <span className={already ? "text-muted-foreground line-through" : ""}>
+                        {p}
+                        {already && " (already withdrawn)"}
+                      </span>
+                    </label>
+                  );
+                })}
+                {(!selected?.purposes || selected.purposes.length === 0) && (
+                  <p className="text-xs text-muted-foreground">
+                    No specific purposes recorded — withdrawal will apply to the whole consent.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div>
+              <Label>Reason / evidence</Label>
+              <Textarea
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                placeholder="e.g. Subject requested withdrawal via email on..."
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setWithdrawDialog(false)}>
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleWithdraw}>
-              Withdraw
+              Record withdrawal
             </Button>
           </DialogFooter>
         </DialogContent>
