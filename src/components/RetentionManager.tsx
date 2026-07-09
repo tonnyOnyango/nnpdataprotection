@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertTriangle, Download, Loader2, Archive, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import JSZip from "jszip";
 
 type Entity = "complaints" | "dsar_requests" | "consent_records";
 
@@ -28,6 +29,10 @@ interface AuditRow {
   purged_at: string;
   purged_by_email: string | null;
   trigger: string;
+  mirror_status?: string | null;
+  mirror_key?: string | null;
+  mirror_error?: string | null;
+  reason?: string | null;
 }
 
 export const RetentionManager = () => {
@@ -41,6 +46,15 @@ export const RetentionManager = () => {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [lastArchive, setLastArchive] = useState<{ url: string; count: number } | null>(null);
+
+  // Audit export state
+  const [exportFilters, setExportFilters] = useState({
+    entity: "all" as "all" | Entity,
+    reference: "",
+    from: "",
+    to: "",
+  });
+  const [exporting, setExporting] = useState(false);
 
   const load = async () => {
     const [{ data: pol }, { data: aud }] = await Promise.all([
@@ -100,6 +114,74 @@ export const RetentionManager = () => {
       toast.error(e.message || "Purge failed");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const buildAuditQuery = () => {
+    let q = supabase.from("purge_audit").select("*").order("purged_at", { ascending: false });
+    if (exportFilters.entity !== "all") q = q.eq("entity_type", exportFilters.entity);
+    if (exportFilters.reference.trim()) {
+      q = q.ilike("reference", `%${exportFilters.reference.trim()}%`);
+    }
+    if (exportFilters.from) q = q.gte("purged_at", new Date(exportFilters.from + "T00:00:00Z").toISOString());
+    if (exportFilters.to) q = q.lte("purged_at", new Date(exportFilters.to + "T23:59:59Z").toISOString());
+    return q;
+  };
+
+  const rowsToCsv = (rows: AuditRow[]): string => {
+    const cols = [
+      "purged_at","entity_type","reference","entity_id","trigger","purged_by_email",
+      "archive_path","archive_sha256","mirror_status","mirror_key","mirror_error","reason",
+    ];
+    const esc = (v: unknown) => {
+      if (v === null || v === undefined) return "";
+      const s = String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return [cols.join(","), ...rows.map((r) => cols.map((c) => esc((r as any)[c])).join(","))].join("\n");
+  };
+
+  const downloadBlob = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
+  const exportAudit = async (format: "csv" | "zip") => {
+    setExporting(true);
+    try {
+      const { data, error } = await buildAuditQuery();
+      if (error) throw error;
+      const rows = (data as AuditRow[]) || [];
+      if (rows.length === 0) {
+        toast.info("No audit rows match the filter");
+        return;
+      }
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      if (format === "csv") {
+        downloadBlob(new Blob([rowsToCsv(rows)], { type: "text/csv" }), `purge-audit-${stamp}.csv`);
+      } else {
+        const zip = new JSZip();
+        zip.file("README.txt",
+          `Nyamira National Polytechnic — purge + mirror audit export\n` +
+          `Rows: ${rows.length}\n` +
+          `Exported: ${new Date().toISOString()}\n` +
+          `Filters: ${JSON.stringify(exportFilters)}\n`);
+        zip.file("purge_audit.csv", rowsToCsv(rows));
+        zip.file("purge_audit.json", JSON.stringify(rows, null, 2));
+        const bytes = await zip.generateAsync({ type: "uint8array" });
+        downloadBlob(new Blob([bytes], { type: "application/zip" }), `purge-audit-${stamp}.zip`);
+      }
+      toast.success(`Exported ${rows.length} audit row(s)`);
+    } catch (e: any) {
+      toast.error(e.message || "Export failed");
+    } finally {
+      setExporting(false);
     }
   };
 
