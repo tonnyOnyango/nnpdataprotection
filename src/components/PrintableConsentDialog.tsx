@@ -86,6 +86,14 @@ export const PrintableConsentDialog = ({
   const [aiDuration, setAiDuration] = useState("");
   const [aiApproved, setAiApproved] = useState(false);
 
+  // Training-only custom overrides
+  const [customTitle, setCustomTitle] = useState("");
+  const [sponsor, setSponsor] = useState("");
+  const [customWithdrawal, setCustomWithdrawal] = useState("");
+  const [customSecurity, setCustomSecurity] = useState("");
+  const [customContact, setCustomContact] = useState("");
+  const [customSignFields, setCustomSignFields] = useState("");
+
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
@@ -94,6 +102,7 @@ export const PrintableConsentDialog = ({
     setEventId(defaultEventId || "");
     setForMinors(false);
     setAiIntro(""); setAiPurposes(""); setAiDuration(""); setAiApproved(false);
+    setCustomTitle(""); setSponsor(""); setCustomWithdrawal(""); setCustomSecurity(""); setCustomContact(""); setCustomSignFields("");
   }, [open, defaultTemplate, defaultEventId]);
 
   const selectedEvent = useMemo(
@@ -175,6 +184,15 @@ export const PrintableConsentDialog = ({
         customPurposes,
         customIntro: template === "training" && aiApproved ? (aiIntro.trim() || undefined) : undefined,
         customDurationNote: template === "training" && aiApproved ? (aiDuration.trim() || undefined) : undefined,
+        customTitle: template === "training" ? (customTitle.trim() || undefined) : undefined,
+        sponsor: template === "training" ? (sponsor.trim() || undefined) : undefined,
+        customWithdrawal: template === "training" && customWithdrawal.trim()
+          ? customWithdrawal.split("\n").map((s) => s.trim()).filter(Boolean) : undefined,
+        customSecurity: template === "training" ? (customSecurity.trim() || undefined) : undefined,
+        customContact: template === "training" ? (customContact.trim() || undefined) : undefined,
+        customSignFields: template === "training" && customSignFields.trim()
+          ? customSignFields.split("\n").map((s) => s.trim()).filter(Boolean).map((label) => ({ label }))
+          : undefined,
         prefill,
         event: selectedEvent && template === "training"
           ? {
