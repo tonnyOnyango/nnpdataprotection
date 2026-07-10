@@ -84,7 +84,7 @@ interface Body {
   security: string;
   ackHeading: string;
   ack: string;
-  signFields: { label: string; key: string }[];
+  signFields: { label: string; key?: string }[];
   contactHeading: string;
   contact: string;
 }
