@@ -305,9 +305,20 @@ const renderOne = async (
   let y = 42;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  const titleLines = doc.splitTextToSize(sectionTitle(opts.template, opts.language), usableWidth);
+  const titleText = (opts.template === "training" && opts.customTitle?.trim())
+    ? opts.customTitle.trim().toUpperCase()
+    : sectionTitle(opts.template, opts.language);
+  const titleLines = doc.splitTextToSize(titleText, usableWidth);
   doc.text(titleLines, pageWidth / 2, y, { align: "center" });
   y += titleLines.length * 5 + 3;
+
+  if (opts.sponsor?.trim()) {
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(9);
+    const sLines = doc.splitTextToSize(`In partnership with: ${opts.sponsor.trim()}`, usableWidth);
+    doc.text(sLines, pageWidth / 2, y, { align: "center" });
+    y += sLines.length * 4 + 2;
+  }
 
   const body = buildBody(opts);
   doc.setFont("helvetica", "bold");
