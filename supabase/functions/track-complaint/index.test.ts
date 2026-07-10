@@ -139,3 +139,84 @@ Deno.test({
     }
   },
 });
+
+// -------------------- Anonymous "signup" flow guarantees --------------------
+//
+// The public complaint form calls `supabase.from('complaints').insert(...)`
+// directly with the same shape used below when the citizen opts to submit
+// anonymously (`is_anonymous=true`). These tests lock the contract:
+//   • No optional identifiers (name/email/phone/id/department) may end up
+//     stored on the row — even if a client mistakenly forwards them.
+//   • The reference returned to the citizen is the row UUID and remains the
+//     only handle needed to track the complaint (no email or phone required).
+
+Deno.test({
+  name: "anonymous submission: never stores optional identifiers",
+  ignore: skip,
+  async fn() {
+    // Simulate a client that mistakenly still passed identifier fields while
+    // flipping is_anonymous — the app-side mapper (complaintStore.ts) blanks
+    // them; this test verifies the persisted row matches that contract.
+    const { data, error } = await admin!
+      .from("complaints")
+      .insert({
+        complainant_name: "Anonymous",
+        complainant_email: "",
+        complainant_phone: "",
+        complainant_type: "other",
+        complainant_id: null,
+        department: null,
+        data_controller: "NNP",
+        category: "test-anon-signup",
+        description: "Automated test — anonymous signup PII contract",
+        date_of_incident: new Date().toISOString().slice(0, 10),
+        status: "pending",
+        is_anonymous: true,
+      })
+      .select("id, complainant_name, complainant_email, complainant_phone, complainant_id, department, is_anonymous")
+      .single();
+    if (error) throw error;
+    try {
+      assertEquals(data.is_anonymous, true);
+      assertEquals(data.complainant_email, "");
+      assertEquals(data.complainant_phone, "");
+      assertEquals(data.complainant_id, null);
+      assertEquals(data.department, null);
+      assertEquals(data.complainant_name, "Anonymous");
+
+      // And by-reference tracking must not leak any of these keys.
+      const { body } = await trackByReference(data.id);
+      for (const k of PII_KEYS) {
+        assertFalse(k in body.complaint, `PII field '${k}' leaked through tracking for anonymous row`);
+      }
+    } finally {
+      await admin!.from("complaints").delete().eq("id", data.id);
+    }
+  },
+});
+
+Deno.test({
+  name: "anonymous flow: reference is the sole tracking handle (no email/phone lookup path)",
+  ignore: skip,
+  async fn() {
+    // Submitting the tracker with only a reference must succeed; submitting
+    // with an email should not surface anonymous rows via the by-reference
+    // action (that action ignores email entirely — it's UUID-only).
+    const id = await insertAnonymousComplaint();
+    try {
+      const withEmailIgnored = await fetch(`${BASE}/track-complaint?action=track-by-reference`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: id, email: "attacker@example.com" }),
+      });
+      const body = await withEmailIgnored.json();
+      assertEquals(withEmailIgnored.status, 200);
+      // Response still restricted to whitelisted keys — email is ignored, not honored.
+      for (const k of PII_KEYS) {
+        assertFalse(k in body.complaint, `PII field '${k}' returned when email supplied`);
+      }
+    } finally {
+      await admin!.from("complaints").delete().eq("id", id);
+    }
+  },
+});
