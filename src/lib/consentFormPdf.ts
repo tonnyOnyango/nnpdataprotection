@@ -205,8 +205,17 @@ const buildBody = (opts: ConsentFormOptions): Body => {
 
   const basePurposes = [
     t(lang, "Capture and use photographs and videos of you during classes, training sessions, meetings, and institutional events.", "Kupiga na kutumia picha na video zako wakati wa masomo, vikao vya mafunzo, mikutano na hafla za taasisi."),
-    t(lang, "Publish these materials on institutional marketing platforms — the Polytechnic's website, official social media, brochures, newsletters, academic reports, press releases and promotional campaigns.", "Kuchapisha vifaa hivi kwenye majukwaa ya masoko ya taasisi — tovuti ya Polytechnic, mitandao rasmi ya kijamii, vipeperushi, majarida, ripoti za kitaaluma, taarifa za vyombo vya habari na kampeni za matangazo."),
-    t(lang, "Collect and process your personal and academic data for submission to Ministry of Education, HELB, KUCCPS, KNEC, CDACC and TVET MIS for student records, accreditation, loans, placement, certification and budgetary allocation.", "Kukusanya na kuchakata data yako binafsi na ya kitaaluma kwa ajili ya kuwasilisha kwa Wizara ya Elimu, HELB, KUCCPS, KNEC, CDACC na TVET MIS kwa kumbukumbu za wanafunzi, ithibati, mikopo, uwekaji, vyeti na mgawanyo wa bajeti."),
+    t(lang, "Publish these materials on institutional marketing platforms, including:", "Kuchapisha vifaa hivi kwenye majukwaa ya masoko ya taasisi, ikijumuisha:"),
+    t(lang, "   – The Polytechnic's website and official social media platforms.", "   – Tovuti ya Polytechnic na mitandao rasmi ya kijamii."),
+    t(lang, "   – Brochures, newsletters, and academic reports.", "   – Vipeperushi, majarida na ripoti za kitaaluma."),
+    t(lang, "   – Press releases, promotional videos, and media campaigns.", "   – Taarifa za vyombo vya habari, video za matangazo na kampeni za media."),
+    t(lang, "Collect and process your personal and academic data for submission to relevant government agencies, including:", "Kukusanya na kuchakata data yako binafsi na ya kitaaluma kwa ajili ya kuwasilisha kwa mashirika husika ya serikali, ikijumuisha:"),
+    t(lang, "   – Ministry of Education – for student records and accreditation.", "   – Wizara ya Elimu – kwa kumbukumbu za wanafunzi na ithibati."),
+    t(lang, "   – Higher Education Loans Board (HELB) – for loans and scholarships.", "   – Bodi ya Mikopo ya Elimu ya Juu (HELB) – kwa mikopo na ufadhili."),
+    t(lang, "   – Kenya Universities and Colleges Central Placement Service (KUCCPS) – for admission and placement records.", "   – KUCCPS – kwa kumbukumbu za uandikishaji na uwekaji."),
+    t(lang, "   – Kenya National Examination Council (KNEC) – for certification and examination records.", "   – Baraza la Mitihani la Kitaifa la Kenya (KNEC) – kwa vyeti na kumbukumbu za mitihani."),
+    t(lang, "   – Curriculum Development, Assessment and Certification Council (CDACC) – for certification and examination records.", "   – CDACC – kwa vyeti na kumbukumbu za mitihani."),
+    t(lang, "   – TVET MIS – for government budgetary allocation and funding for educational projects and scholarships.", "   – TVET MIS – kwa mgawanyo wa bajeti ya serikali na ufadhili wa miradi ya elimu na ufadhili."),
   ];
 
   return {
