@@ -15,6 +15,13 @@ export interface ConsentFormOptions {
   customPurposes?: string[]; // Used for training template; if set, replaces default trainee purposes
   customIntro?: string; // Used for training template; overrides default intro
   customDurationNote?: string; // Used for training template
+  // ------- Training-specific customization (all optional) -------
+  customTitle?: string; // Overrides the section title (training only)
+  customWithdrawal?: string[]; // Overrides withdrawal bullets (training only)
+  customSecurity?: string; // Overrides security paragraph (training only)
+  customContact?: string; // Overrides contact block
+  customSignFields?: { label: string; key?: string }[]; // Overrides sign fields (training only)
+  sponsor?: string; // Optional sponsor / partner line printed under the title
   prefill?: {
     full_name?: string;
     id_number?: string;
