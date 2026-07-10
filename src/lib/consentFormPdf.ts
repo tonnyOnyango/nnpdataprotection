@@ -337,7 +337,9 @@ const renderOne = async (
     doc.text(leadLines, left, y);
     y += leadLines.length * 4 + 1;
     for (const p of body.purposes) {
-      const text = p.startsWith("•") ? p : `• ${p}`;
+      const trimmed = p.trimStart();
+      const isSub = /^[–\-•]/.test(trimmed) || p.startsWith("   ");
+      const text = isSub ? `    ${trimmed.replace(/^[–\-•]\s*/, "– ")}` : `• ${p}`;
       const lines = doc.splitTextToSize(text, usableWidth - 4);
       if (y + lines.length * 4 > pageHeight - 40) { doc.addPage(); drawHeader(doc, coatUrl, logoUrl); y = 42; }
       doc.text(lines, left + 2, y);
