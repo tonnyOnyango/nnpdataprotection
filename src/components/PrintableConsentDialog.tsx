@@ -86,6 +86,14 @@ export const PrintableConsentDialog = ({
   const [aiDuration, setAiDuration] = useState("");
   const [aiApproved, setAiApproved] = useState(false);
 
+  // Training-only custom overrides
+  const [customTitle, setCustomTitle] = useState("");
+  const [sponsor, setSponsor] = useState("");
+  const [customWithdrawal, setCustomWithdrawal] = useState("");
+  const [customSecurity, setCustomSecurity] = useState("");
+  const [customContact, setCustomContact] = useState("");
+  const [customSignFields, setCustomSignFields] = useState("");
+
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
@@ -94,6 +102,7 @@ export const PrintableConsentDialog = ({
     setEventId(defaultEventId || "");
     setForMinors(false);
     setAiIntro(""); setAiPurposes(""); setAiDuration(""); setAiApproved(false);
+    setCustomTitle(""); setSponsor(""); setCustomWithdrawal(""); setCustomSecurity(""); setCustomContact(""); setCustomSignFields("");
   }, [open, defaultTemplate, defaultEventId]);
 
   const selectedEvent = useMemo(
@@ -175,6 +184,15 @@ export const PrintableConsentDialog = ({
         customPurposes,
         customIntro: template === "training" && aiApproved ? (aiIntro.trim() || undefined) : undefined,
         customDurationNote: template === "training" && aiApproved ? (aiDuration.trim() || undefined) : undefined,
+        customTitle: template === "training" ? (customTitle.trim() || undefined) : undefined,
+        sponsor: template === "training" ? (sponsor.trim() || undefined) : undefined,
+        customWithdrawal: template === "training" && customWithdrawal.trim()
+          ? customWithdrawal.split("\n").map((s) => s.trim()).filter(Boolean) : undefined,
+        customSecurity: template === "training" ? (customSecurity.trim() || undefined) : undefined,
+        customContact: template === "training" ? (customContact.trim() || undefined) : undefined,
+        customSignFields: template === "training" && customSignFields.trim()
+          ? customSignFields.split("\n").map((s) => s.trim()).filter(Boolean).map((label) => ({ label }))
+          : undefined,
         prefill,
         event: selectedEvent && template === "training"
           ? {
@@ -333,6 +351,43 @@ export const PrintableConsentDialog = ({
               <Label htmlFor="minor-training" className="cursor-pointer text-sm">
                 Any attendees under 18? Add Parent / Guardian consent block.
               </Label>
+            </div>
+
+            <div className="rounded-md border p-3 space-y-3">
+              <p className="text-sm font-medium">Customize this training's consent form (optional)</p>
+              <p className="text-xs text-muted-foreground">All fields are optional. Blank fields fall back to the default event-specific wording.</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <Label className="text-xs">Custom form title</Label>
+                  <Input value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} maxLength={200}
+                    placeholder="e.g. CONSENT FORM — CAPACITY BUILDING WORKSHOP, MAY 2026" />
+                </div>
+                <div className="col-span-2">
+                  <Label className="text-xs">Sponsor / partner (optional)</Label>
+                  <Input value={sponsor} onChange={(e) => setSponsor(e.target.value)} maxLength={200}
+                    placeholder="e.g. Ministry of ICT · GIZ Kenya" />
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs">Custom withdrawal terms (one bullet per line)</Label>
+                <Textarea rows={3} value={customWithdrawal} onChange={(e) => setCustomWithdrawal(e.target.value)}
+                  placeholder="Leave blank to use the default withdrawal terms." />
+              </div>
+              <div>
+                <Label className="text-xs">Custom data-security paragraph</Label>
+                <Textarea rows={3} value={customSecurity} onChange={(e) => setCustomSecurity(e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs">Custom contact block</Label>
+                <Textarea rows={2} value={customContact} onChange={(e) => setCustomContact(e.target.value)}
+                  placeholder="e.g. Training Coordinator, ICT Dept — ict@nyamirapoly.ac.ke" />
+              </div>
+              <div>
+                <Label className="text-xs">Custom signature fields (one label per line)</Label>
+                <Textarea rows={3} value={customSignFields} onChange={(e) => setCustomSignFields(e.target.value)}
+                  placeholder={"Full Name\nOrganisation\nRole at event\nSignature\nDate"} />
+                <p className="mt-1 text-[11px] text-muted-foreground">Leave blank to use the default set (Full Name, Organisation, Role, National ID, Signature, Date).</p>
+              </div>
             </div>
           </TabsContent>
         </Tabs>

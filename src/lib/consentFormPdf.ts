@@ -15,6 +15,13 @@ export interface ConsentFormOptions {
   customPurposes?: string[]; // Used for training template; if set, replaces default trainee purposes
   customIntro?: string; // Used for training template; overrides default intro
   customDurationNote?: string; // Used for training template
+  // ------- Training-specific customization (all optional) -------
+  customTitle?: string; // Overrides the section title (training only)
+  customWithdrawal?: string[]; // Overrides withdrawal bullets (training only)
+  customSecurity?: string; // Overrides security paragraph (training only)
+  customContact?: string; // Overrides contact block
+  customSignFields?: { label: string; key?: string }[]; // Overrides sign fields (training only)
+  sponsor?: string; // Optional sponsor / partner line printed under the title
   prefill?: {
     full_name?: string;
     id_number?: string;
@@ -77,7 +84,7 @@ interface Body {
   security: string;
   ackHeading: string;
   ack: string;
-  signFields: { label: string; key: string }[];
+  signFields: { label: string; key?: string }[];
   contactHeading: string;
   contact: string;
 }
@@ -98,18 +105,19 @@ const buildBody = (opts: ConsentFormOptions): Body => {
       purposes: [
         t(lang, "Capture and use photographs and videos of you delivering training and in official institutional activities, meetings, events, and promotional materials.", "Kupiga na kutumia picha na video zako ukitoa mafunzo na katika shughuli rasmi za taasisi, mikutano, hafla na vifaa vya matangazo."),
         t(lang, "Publish these materials on institutional marketing platforms — the Polytechnic's website, official social media, reports, brochures, newsletters, event highlights, promotional videos and press releases.", "Kuchapisha vifaa hivi kwenye majukwaa ya masoko ya taasisi — tovuti ya Polytechnic, mitandao rasmi ya kijamii, ripoti, vipeperushi, majarida, mambo muhimu ya hafla, video za matangazo na taarifa za vyombo vya habari."),
-        t(lang, "Collect and process your employment and teaching-load data for reporting to Public Service Commission, Salaries and Remuneration Commission, TVETA, CDACC, KNEC and the Ministry of Education.", "Kukusanya na kuchakata data yako ya ajira na mzigo wa ufundishaji kwa ajili ya kuripoti kwa Public Service Commission, Salaries and Remuneration Commission, TVETA, CDACC, KNEC na Wizara ya Elimu."),
-        t(lang, "Payroll administration, pensions and benefits processing.", "Usimamizi wa mishahara, pensheni na uchakataji wa marupurupu."),
-        t(lang, "Institutional planning, budget allocation and workforce audits.", "Mipango ya kitaasisi, mgawanyo wa bajeti na ukaguzi wa nguvu kazi."),
+        t(lang, "Collect and process your employment data for official use, including:", "Kukusanya na kuchakata data yako ya ajira kwa matumizi rasmi, ikijumuisha:"),
+        t(lang, "   – Reporting to government agencies (Public Service Commission, Salaries & Remuneration Commission, TVETA, CDACC, KNEC, HELB and the Ministry of Education).", "   – Kuripoti kwa mashirika ya serikali (Public Service Commission, Salaries & Remuneration Commission, TVETA, CDACC, KNEC, HELB na Wizara ya Elimu)."),
+        t(lang, "   – Payroll administration, pensions and benefits processing.", "   – Usimamizi wa mishahara, pensheni na uchakataji wa marupurupu."),
+        t(lang, "   – Institutional planning, budget allocation and workforce audits.", "   – Mipango ya kitaasisi, mgawanyo wa bajeti na ukaguzi wa nguvu kazi."),
       ],
       durationHeading: t(lang, "2. Duration of Consent", "2. Muda wa Idhini"),
       duration: [
-        t(lang, "Permanent and pensionable trainers / staff — held for the duration of employment and five (5) years post-employment (aligned with Public Service records-retention practice and Kenya DPA 2019 s.39 storage-limitation principle).", "Wakufunzi / wafanyakazi wa kudumu na wenye pensheni — inashikiliwa kwa muda wa ajira na miaka mitano (5) baada ya kumaliza ajira (kulingana na kanuni ya kutunza kumbukumbu ya Utumishi wa Umma na kifungu cha 39 cha Sheria ya Ulinzi wa Data ya Kenya, 2019)."),
-        t(lang, "Contract, part-time and visiting trainers — held for the duration of the contract and five (5) years post-contract, unless withdrawn earlier in writing.", "Wakufunzi wa mkataba, wa muda na wa kutembelea — inashikiliwa kwa muda wa mkataba na miaka mitano (5) baada ya mkataba, isipokuwa imeondolewa mapema kwa maandishi."),
+        t(lang, "Permanent and pensionable trainers / staff — until retirement or resignation (Public Service records-retention practice, aligned with Kenya DPA 2019 s.39 storage-limitation principle).", "Wakufunzi / wafanyakazi wa kudumu na wenye pensheni — hadi kustaafu au kujiuzulu (kanuni ya kutunza kumbukumbu ya Utumishi wa Umma, kulingana na kifungu cha 39 cha Sheria ya Ulinzi wa Data ya Kenya, 2019)."),
+        t(lang, "Contract, casual, part-time and visiting trainers — for the duration of employment / contract and five (5) years post-employment, unless withdrawn earlier in writing.", "Wakufunzi wa mkataba, wa kawaida, wa muda na wa kutembelea — kwa muda wa ajira / mkataba na miaka mitano (5) baada ya kumaliza ajira, isipokuwa imeondolewa mapema kwa maandishi."),
       ],
       withdrawHeading: t(lang, "3. Right to Withdraw Consent", "3. Haki ya Kuondoa Idhini"),
       withdraw: [
-        t(lang, "You may withdraw your consent at any time by submitting a written request to the Human Resource Office.", "Unaweza kuondoa idhini yako wakati wowote kwa kuwasilisha ombi la maandishi kwa Ofisi ya Rasilimali Watu."),
+        t(lang, "You may withdraw your consent at any time by submitting a written request to the Polytechnic's Human Resource Office, or digitally via the Data Guardian portal.", "Unaweza kuondoa idhini yako wakati wowote kwa kuwasilisha ombi la maandishi kwa Ofisi ya Rasilimali Watu ya Polytechnic, au kidijitali kupitia tovuti ya Data Guardian."),
         t(lang, "Upon withdrawal, the Polytechnic will stop using your images in any new promotional materials within 120 days.", "Baada ya kuondolewa, Polytechnic itasimamisha matumizi ya picha zako katika vifaa vipya vya matangazo ndani ya siku 120."),
         t(lang, "Previously published content (before the withdrawal request) may continue to be used.", "Maudhui yaliyochapishwa hapo awali (kabla ya ombi la kuondoa) yanaweza kuendelea kutumika."),
       ],
@@ -164,20 +172,20 @@ const buildBody = (opts: ConsentFormOptions): Body => {
       durationHeading: t(lang, "2. Duration of Consent", "2. Muda wa Idhini"),
       duration: [opts.customDurationNote || defaultDuration],
       withdrawHeading: t(lang, "3. Right to Withdraw Consent", "3. Haki ya Kuondoa Idhini"),
-      withdraw: [
+      withdraw: (opts.customWithdrawal && opts.customWithdrawal.length) ? opts.customWithdrawal : [
         t(lang, "You may withdraw your consent for the use of your images and information by writing to the Polytechnic's Administration Office, or digitally via the Data Guardian portal.", "Unaweza kuondoa idhini kwa matumizi ya picha na taarifa zako kwa kuandika kwa Ofisi ya Utawala ya Polytechnic, au kidijitali kupitia tovuti ya Data Guardian."),
         t(lang, "Upon withdrawal, the Polytechnic will stop using your images in any new material within 120 days.", "Baada ya kuondolewa, Polytechnic itasimamisha matumizi ya picha zako katika vifaa vipya ndani ya siku 120."),
         t(lang, "This consent does not authorize any processing beyond the event scope described above.", "Idhini hii haitoi ruhusa ya uchakataji wowote nje ya wigo wa hafla ulioelezwa hapo juu."),
       ],
       securityHeading: t(lang, "4. Data Protection and Security", "4. Ulinzi na Usalama wa Data"),
-      security: t(lang,
+      security: opts.customSecurity || t(lang,
         "The Nyamira National Polytechnic will not share your personal information with third parties without your explicit consent, except as required by law. Data may be processed by a cloud service provider on our behalf under appropriate contractual safeguards.",
         "The Nyamira National Polytechnic haitashirikisha taarifa zako binafsi na wahusika wa tatu bila idhini yako wazi, isipokuwa inavyohitajika na sheria. Data inaweza kuchakatwa na mtoa huduma wa wingu kwa niaba yetu chini ya hatua sahihi za mkataba."),
       ackHeading: t(lang, "5. Acknowledgment and Signature", "5. Kukiri na Saini"),
       ack: t(lang,
         "By signing below, you acknowledge that you have read, understood, and agree to the terms outlined in this event-specific consent form.",
         "Kwa kusaini hapa chini, unakiri kuwa umesoma, umeelewa na unakubali masharti yaliyoainishwa katika fomu hii ya idhini ya hafla."),
-      signFields: [
+      signFields: (opts.customSignFields && opts.customSignFields.length) ? opts.customSignFields : [
         { label: t(lang, "Full Name", "Jina kamili"), key: "full_name" },
         { label: t(lang, "Organisation", "Shirika"), key: "organisation" },
         { label: t(lang, "Role at event", "Nafasi katika hafla"), key: "role_at_event" },
@@ -186,7 +194,7 @@ const buildBody = (opts: ConsentFormOptions): Body => {
         { label: t(lang, "Date", "Tarehe"), key: "date" },
       ],
       contactHeading: t(lang, "Contact Information", "Mawasiliano"),
-      contact: dpoLine,
+      contact: opts.customContact || dpoLine,
     };
   }
 
@@ -197,8 +205,17 @@ const buildBody = (opts: ConsentFormOptions): Body => {
 
   const basePurposes = [
     t(lang, "Capture and use photographs and videos of you during classes, training sessions, meetings, and institutional events.", "Kupiga na kutumia picha na video zako wakati wa masomo, vikao vya mafunzo, mikutano na hafla za taasisi."),
-    t(lang, "Publish these materials on institutional marketing platforms — the Polytechnic's website, official social media, brochures, newsletters, academic reports, press releases and promotional campaigns.", "Kuchapisha vifaa hivi kwenye majukwaa ya masoko ya taasisi — tovuti ya Polytechnic, mitandao rasmi ya kijamii, vipeperushi, majarida, ripoti za kitaaluma, taarifa za vyombo vya habari na kampeni za matangazo."),
-    t(lang, "Collect and process your personal and academic data for submission to Ministry of Education, HELB, KUCCPS, KNEC, CDACC and TVET MIS for student records, accreditation, loans, placement, certification and budgetary allocation.", "Kukusanya na kuchakata data yako binafsi na ya kitaaluma kwa ajili ya kuwasilisha kwa Wizara ya Elimu, HELB, KUCCPS, KNEC, CDACC na TVET MIS kwa kumbukumbu za wanafunzi, ithibati, mikopo, uwekaji, vyeti na mgawanyo wa bajeti."),
+    t(lang, "Publish these materials on institutional marketing platforms, including:", "Kuchapisha vifaa hivi kwenye majukwaa ya masoko ya taasisi, ikijumuisha:"),
+    t(lang, "   – The Polytechnic's website and official social media platforms.", "   – Tovuti ya Polytechnic na mitandao rasmi ya kijamii."),
+    t(lang, "   – Brochures, newsletters, and academic reports.", "   – Vipeperushi, majarida na ripoti za kitaaluma."),
+    t(lang, "   – Press releases, promotional videos, and media campaigns.", "   – Taarifa za vyombo vya habari, video za matangazo na kampeni za media."),
+    t(lang, "Collect and process your personal and academic data for submission to relevant government agencies, including:", "Kukusanya na kuchakata data yako binafsi na ya kitaaluma kwa ajili ya kuwasilisha kwa mashirika husika ya serikali, ikijumuisha:"),
+    t(lang, "   – Ministry of Education – for student records and accreditation.", "   – Wizara ya Elimu – kwa kumbukumbu za wanafunzi na ithibati."),
+    t(lang, "   – Higher Education Loans Board (HELB) – for loans and scholarships.", "   – Bodi ya Mikopo ya Elimu ya Juu (HELB) – kwa mikopo na ufadhili."),
+    t(lang, "   – Kenya Universities and Colleges Central Placement Service (KUCCPS) – for admission and placement records.", "   – KUCCPS – kwa kumbukumbu za uandikishaji na uwekaji."),
+    t(lang, "   – Kenya National Examination Council (KNEC) – for certification and examination records.", "   – Baraza la Mitihani la Kitaifa la Kenya (KNEC) – kwa vyeti na kumbukumbu za mitihani."),
+    t(lang, "   – Curriculum Development, Assessment and Certification Council (CDACC) – for certification and examination records.", "   – CDACC – kwa vyeti na kumbukumbu za mitihani."),
+    t(lang, "   – TVET MIS – for government budgetary allocation and funding for educational projects and scholarships.", "   – TVET MIS – kwa mgawanyo wa bajeti ya serikali na ufadhili wa miradi ya elimu na ufadhili."),
   ];
 
   return {
@@ -288,9 +305,20 @@ const renderOne = async (
   let y = 42;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  const titleLines = doc.splitTextToSize(sectionTitle(opts.template, opts.language), usableWidth);
+  const titleText = (opts.template === "training" && opts.customTitle?.trim())
+    ? opts.customTitle.trim().toUpperCase()
+    : sectionTitle(opts.template, opts.language);
+  const titleLines = doc.splitTextToSize(titleText, usableWidth);
   doc.text(titleLines, pageWidth / 2, y, { align: "center" });
   y += titleLines.length * 5 + 3;
+
+  if (opts.sponsor?.trim()) {
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(9);
+    const sLines = doc.splitTextToSize(`In partnership with: ${opts.sponsor.trim()}`, usableWidth);
+    doc.text(sLines, pageWidth / 2, y, { align: "center" });
+    y += sLines.length * 4 + 2;
+  }
 
   const body = buildBody(opts);
   doc.setFont("helvetica", "bold");
@@ -320,7 +348,9 @@ const renderOne = async (
     doc.text(leadLines, left, y);
     y += leadLines.length * 4 + 1;
     for (const p of body.purposes) {
-      const text = p.startsWith("•") ? p : `• ${p}`;
+      const trimmed = p.trimStart();
+      const isSub = /^[–\-•]/.test(trimmed) || p.startsWith("   ");
+      const text = isSub ? `    ${trimmed.replace(/^[–\-•]\s*/, "– ")}` : `• ${p}`;
       const lines = doc.splitTextToSize(text, usableWidth - 4);
       if (y + lines.length * 4 > pageHeight - 40) { doc.addPage(); drawHeader(doc, coatUrl, logoUrl); y = 42; }
       doc.text(lines, left + 2, y);
