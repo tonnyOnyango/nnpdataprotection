@@ -172,20 +172,20 @@ const buildBody = (opts: ConsentFormOptions): Body => {
       durationHeading: t(lang, "2. Duration of Consent", "2. Muda wa Idhini"),
       duration: [opts.customDurationNote || defaultDuration],
       withdrawHeading: t(lang, "3. Right to Withdraw Consent", "3. Haki ya Kuondoa Idhini"),
-      withdraw: [
+      withdraw: (opts.customWithdrawal && opts.customWithdrawal.length) ? opts.customWithdrawal : [
         t(lang, "You may withdraw your consent for the use of your images and information by writing to the Polytechnic's Administration Office, or digitally via the Data Guardian portal.", "Unaweza kuondoa idhini kwa matumizi ya picha na taarifa zako kwa kuandika kwa Ofisi ya Utawala ya Polytechnic, au kidijitali kupitia tovuti ya Data Guardian."),
         t(lang, "Upon withdrawal, the Polytechnic will stop using your images in any new material within 120 days.", "Baada ya kuondolewa, Polytechnic itasimamisha matumizi ya picha zako katika vifaa vipya ndani ya siku 120."),
         t(lang, "This consent does not authorize any processing beyond the event scope described above.", "Idhini hii haitoi ruhusa ya uchakataji wowote nje ya wigo wa hafla ulioelezwa hapo juu."),
       ],
       securityHeading: t(lang, "4. Data Protection and Security", "4. Ulinzi na Usalama wa Data"),
-      security: t(lang,
+      security: opts.customSecurity || t(lang,
         "The Nyamira National Polytechnic will not share your personal information with third parties without your explicit consent, except as required by law. Data may be processed by a cloud service provider on our behalf under appropriate contractual safeguards.",
         "The Nyamira National Polytechnic haitashirikisha taarifa zako binafsi na wahusika wa tatu bila idhini yako wazi, isipokuwa inavyohitajika na sheria. Data inaweza kuchakatwa na mtoa huduma wa wingu kwa niaba yetu chini ya hatua sahihi za mkataba."),
       ackHeading: t(lang, "5. Acknowledgment and Signature", "5. Kukiri na Saini"),
       ack: t(lang,
         "By signing below, you acknowledge that you have read, understood, and agree to the terms outlined in this event-specific consent form.",
         "Kwa kusaini hapa chini, unakiri kuwa umesoma, umeelewa na unakubali masharti yaliyoainishwa katika fomu hii ya idhini ya hafla."),
-      signFields: [
+      signFields: (opts.customSignFields && opts.customSignFields.length) ? opts.customSignFields : [
         { label: t(lang, "Full Name", "Jina kamili"), key: "full_name" },
         { label: t(lang, "Organisation", "Shirika"), key: "organisation" },
         { label: t(lang, "Role at event", "Nafasi katika hafla"), key: "role_at_event" },
@@ -194,7 +194,7 @@ const buildBody = (opts: ConsentFormOptions): Body => {
         { label: t(lang, "Date", "Tarehe"), key: "date" },
       ],
       contactHeading: t(lang, "Contact Information", "Mawasiliano"),
-      contact: dpoLine,
+      contact: opts.customContact || dpoLine,
     };
   }
 
