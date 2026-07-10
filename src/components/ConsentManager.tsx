@@ -56,6 +56,7 @@ import { exportConsentsToCSV, exportConsentsToPDF } from "@/lib/exportUtils";
 import { z } from "zod";
 import { PrintableConsentDialog } from "@/components/PrintableConsentDialog";
 import type { ConsentTemplate } from "@/lib/consentFormPdf";
+import { downloadConsentReceiptPdf } from "@/lib/consentReceiptPdf";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
@@ -875,6 +876,40 @@ const ConsentManager = () => {
                   Withdraw purposes…
                 </Button>
               )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1"
+                  onClick={async () => {
+                    const ev = selected.event_id ? events.find((e) => e.id === selected.event_id) : null;
+                    try {
+                      await downloadConsentReceiptPdf({
+                        id: selected.id,
+                        full_name: selected.full_name,
+                        subject_role: selected.subject_role,
+                        department: selected.department,
+                        language: (selected.language as "en" | "sw" | null) ?? "en",
+                        status: selected.status,
+                        created_at: selected.granted_at,
+                        purposes: selected.purposes,
+                        active_purposes: selected.active_purposes ?? null,
+                        withdrawn_purposes: selected.withdrawn_purposes ?? null,
+                        withdrawn_at: selected.withdrawn_at,
+                        withdrawal_reason: selected.withdrawal_reason,
+                        event: ev ? { name: ev.name, event_date: ev.event_date, location: ev.location } : null,
+                      });
+                      toast.success("Receipt downloaded");
+                    } catch (e) {
+                      console.error(e);
+                      toast.error("Failed to generate receipt");
+                    }
+                  }}
+                >
+                  <FileDown className="h-4 w-4" />
+                  Download citizen receipt
+                </Button>
+              </div>
             </div>
           )}
         </DialogContent>
