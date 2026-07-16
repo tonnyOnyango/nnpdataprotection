@@ -117,15 +117,29 @@ export const RetentionManager = () => {
     }
   };
 
-  const buildAuditQuery = () => {
-    let q = supabase.from("purge_audit").select("*").order("purged_at", { ascending: false });
-    if (exportFilters.entity !== "all") q = q.eq("entity_type", exportFilters.entity);
-    if (exportFilters.reference.trim()) {
-      q = q.ilike("reference", `%${exportFilters.reference.trim()}%`);
+  const fetchAuditRows = async (): Promise<AuditRow[]> => {
+    // Route through an edge function that enforces DPO-only authorization
+    // server-side before returning any purge/mirror audit rows.
+    const { data, error } = await supabase.functions.invoke("export-audit-log", {
+      body: {
+        entity: exportFilters.entity,
+        reference: exportFilters.reference.trim() || undefined,
+        from: exportFilters.from ? new Date(exportFilters.from + "T00:00:00Z").toISOString() : undefined,
+        to: exportFilters.to ? new Date(exportFilters.to + "T23:59:59Z").toISOString() : undefined,
+      },
+    });
+    if (error) {
+      const ctx = (error as any)?.context;
+      const details = ctx && typeof ctx.text === "function" ? await ctx.text() : error.message;
+      try {
+        const parsed = JSON.parse(details);
+        if (parsed?.error) throw new Error(typeof parsed.error === "string" ? parsed.error : "Export failed");
+      } catch (e) {
+        if (e instanceof Error && e.message !== "Export failed") throw e;
+      }
+      throw new Error(details || "Export failed");
     }
-    if (exportFilters.from) q = q.gte("purged_at", new Date(exportFilters.from + "T00:00:00Z").toISOString());
-    if (exportFilters.to) q = q.lte("purged_at", new Date(exportFilters.to + "T23:59:59Z").toISOString());
-    return q;
+    return ((data as { rows?: AuditRow[] })?.rows) || [];
   };
 
   const rowsToCsv = (rows: AuditRow[]): string => {
@@ -155,9 +169,7 @@ export const RetentionManager = () => {
   const exportAudit = async (format: "csv" | "zip") => {
     setExporting(true);
     try {
-      const { data, error } = await buildAuditQuery();
-      if (error) throw error;
-      const rows = (data as AuditRow[]) || [];
+      const rows = await fetchAuditRows();
       if (rows.length === 0) {
         toast.info("No audit rows match the filter");
         return;
