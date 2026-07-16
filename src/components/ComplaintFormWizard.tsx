@@ -228,26 +228,37 @@ export const ComplaintFormWizard = () => {
     setIsSubmitting(true);
 
     try {
-      const complaintData = isAnonymous
-        ? {
-            complainantName: '',
-            complainantEmail: '',
-            complainantPhone: '',
-            complainantType: 'other' as const,
-            complainantId: '',
-            department: '',
+      let newComplaint: { id: string };
+      if (isAnonymous) {
+        // Route anonymous submissions through a rate-limited edge function so
+        // no client can bypass server-side throttling by hitting the DB directly.
+        const { data, error } = await supabase.functions.invoke('submit-anonymous-complaint', {
+          body: {
             dataController: formData.dataController,
             category: formData.category,
             description: formData.description,
             dateOfIncident: formData.dateOfIncident,
-            isAnonymous: true,
-          }
-        : {
-            ...formData,
-            complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
-            isAnonymous: false,
-          };
-      const newComplaint = await addComplaint(complaintData);
+          },
+        });
+        if (error) {
+          const details = (error as any)?.context && typeof (error as any).context.text === 'function'
+            ? await (error as any).context.text()
+            : error.message;
+          let msg = 'Failed to submit complaint. Please try again.';
+          try {
+            const parsed = JSON.parse(details);
+            if (parsed?.error) msg = typeof parsed.error === 'string' ? parsed.error : msg;
+          } catch { /* keep default */ }
+          throw new Error(msg);
+        }
+        newComplaint = { id: (data as { id: string }).id };
+      } else {
+        newComplaint = await addComplaint({
+          ...formData,
+          complainantType: formData.complainantType as 'student' | 'staff' | 'alumni' | 'other',
+          isAnonymous: false,
+        });
+      }
       
       if (files.length > 0) {
         for (const file of files) {
