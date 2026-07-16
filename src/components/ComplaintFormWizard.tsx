@@ -15,6 +15,7 @@ import {
 import { Alert, AlertDescription } from './ui/alert';
 import { complaintCategories, departments, complainantTypes } from '@/types/complaint';
 import { addComplaint, uploadAttachment } from '@/lib/complaintStore';
+import { supabase } from '@/integrations/supabase/client';
 import { sendNotification, formatReferenceId } from '@/lib/notificationService';
 import { useToast } from '@/hooks/use-toast';
 import { 
