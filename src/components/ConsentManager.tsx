@@ -407,6 +407,7 @@ const ConsentManager = () => {
 
   const stats = {
     total: records.length,
+
     active: records.filter((r) => r.status === "active").length,
     withdrawn: records.filter((r) => r.status === "withdrawn").length,
     events: events.length,
