@@ -601,6 +601,9 @@ const ConsentManager = () => {
               <CardDescription>All signed consents from staff, trainers, and attendees</CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Button size="sm" className="gap-1" onClick={() => setBulkDialog(true)}>
+                <Upload className="h-4 w-4" /> Bulk import trainees
+              </Button>
               <Button size="sm" variant="outline" className="gap-1" onClick={() => setUploadDialog(true)}>
                 <Upload className="h-4 w-4" /> Upload scanned form
               </Button>
@@ -628,6 +631,12 @@ const ConsentManager = () => {
                     className="gap-2"
                   >
                     <FileDown className="h-4 w-4" /> PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={exportDepartmentList} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Department signing list (CSV)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={printDepartmentSheet} className="gap-2">
+                    <Printer className="h-4 w-4" /> Department signing sheet (PDF)
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -680,6 +689,17 @@ const ConsentManager = () => {
                   <SelectItem key={ev.id} value={ev.id}>
                     {ev.name}
                   </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+              <SelectTrigger className="w-full sm:w-56">
+                <SelectValue placeholder="Department" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All departments</SelectItem>
+                {DEPARTMENTS.map((d) => (
+                  <SelectItem key={d} value={d}>{d}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
