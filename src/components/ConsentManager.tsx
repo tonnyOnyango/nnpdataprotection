@@ -57,6 +57,10 @@ import { z } from "zod";
 import { PrintableConsentDialog } from "@/components/PrintableConsentDialog";
 import type { ConsentTemplate } from "@/lib/consentFormPdf";
 import { downloadConsentReceiptPdf } from "@/lib/consentReceiptPdf";
+import { BulkTraineeImportDialog } from "@/components/BulkTraineeImportDialog";
+import { CONSENT_METHODS, DEPARTMENTS, consentMethodLabel } from "@/lib/departments";
+import { downloadCsv } from "@/lib/rosterImport";
+import { downloadAttendanceSheetPdf } from "@/lib/attendanceSheetPdf";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
@@ -114,6 +118,11 @@ interface ConsentRecord {
   withdrawal_reason: string | null;
   withdrawn_purposes?: string[] | null;
   active_purposes?: string[] | null;
+  id_number?: string | null;
+  course?: string | null;
+  consent_method?: string | null;
+  consented?: boolean | null;
+  evidence_path?: string | null;
 }
 
 interface TrainingEvent {
@@ -132,6 +141,8 @@ const ConsentManager = () => {
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [eventFilter, setEventFilter] = useState<string>("all");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [bulkDialog, setBulkDialog] = useState(false);
 
   const [selected, setSelected] = useState<ConsentRecord | null>(null);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
@@ -390,6 +401,7 @@ const ConsentManager = () => {
     if (roleFilter !== "all" && r.subject_role !== roleFilter) return false;
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
     if (eventFilter !== "all" && r.event_id !== eventFilter) return false;
+    if (departmentFilter !== "all" && (r.department || "") !== departmentFilter) return false;
     return true;
   });
 
