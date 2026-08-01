@@ -57,6 +57,10 @@ import { z } from "zod";
 import { PrintableConsentDialog } from "@/components/PrintableConsentDialog";
 import type { ConsentTemplate } from "@/lib/consentFormPdf";
 import { downloadConsentReceiptPdf } from "@/lib/consentReceiptPdf";
+import { BulkTraineeImportDialog } from "@/components/BulkTraineeImportDialog";
+import { CONSENT_METHODS, DEPARTMENTS, consentMethodLabel } from "@/lib/departments";
+import { downloadCsv } from "@/lib/rosterImport";
+import { downloadAttendanceSheetPdf } from "@/lib/attendanceSheetPdf";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
@@ -114,6 +118,11 @@ interface ConsentRecord {
   withdrawal_reason: string | null;
   withdrawn_purposes?: string[] | null;
   active_purposes?: string[] | null;
+  id_number?: string | null;
+  course?: string | null;
+  consent_method?: string | null;
+  consented?: boolean | null;
+  evidence_path?: string | null;
 }
 
 interface TrainingEvent {
@@ -132,6 +141,8 @@ const ConsentManager = () => {
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [eventFilter, setEventFilter] = useState<string>("all");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [bulkDialog, setBulkDialog] = useState(false);
 
   const [selected, setSelected] = useState<ConsentRecord | null>(null);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
@@ -390,6 +401,7 @@ const ConsentManager = () => {
     if (roleFilter !== "all" && r.subject_role !== roleFilter) return false;
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
     if (eventFilter !== "all" && r.event_id !== eventFilter) return false;
+    if (departmentFilter !== "all" && (r.department || "") !== departmentFilter) return false;
     return true;
   });
 
@@ -398,6 +410,46 @@ const ConsentManager = () => {
     active: records.filter((r) => r.status === "active").length,
     withdrawn: records.filter((r) => r.status === "withdrawn").length,
     events: events.length,
+  };
+
+  const exportDepartmentList = () => {
+    const dept = departmentFilter === "all" ? "All departments" : departmentFilter;
+    if (filtered.length === 0) {
+      toast.error("No records match the current filters");
+      return;
+    }
+    downloadCsv(
+      `consent-signing-list-${dept.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.csv`,
+      ["Full name", "Admission number", "Course", "Department", "Consent", "Consent date", "Consent method", "Evidence reference"],
+      filtered.map((r) => [
+        r.full_name,
+        r.id_number || "",
+        r.course || "",
+        r.department || "",
+        r.consented === false || r.status === "withdrawn" ? "No" : "Yes",
+        r.granted_at ? format(new Date(r.granted_at), "yyyy-MM-dd") : "",
+        consentMethodLabel(r.consent_method || r.capture_method),
+        r.evidence_path || r.scanned_form_path || "",
+      ]),
+    );
+    toast.success("Department signing list exported");
+  };
+
+  const printDepartmentSheet = async () => {
+    try {
+      await downloadAttendanceSheetPdf({
+        department: departmentFilter === "all" ? "" : departmentFilter,
+        rows: filtered.map((r) => ({
+          full_name: r.full_name,
+          id_number: r.id_number || "",
+          course: r.course || "",
+        })),
+        blankRows: 25,
+      });
+      toast.success("Signing sheet generated");
+    } catch (e: any) {
+      toast.error(e.message || "Could not generate the signing sheet");
+    }
   };
 
   return (
@@ -589,6 +641,9 @@ const ConsentManager = () => {
               <CardDescription>All signed consents from staff, trainers, and attendees</CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Button size="sm" className="gap-1" onClick={() => setBulkDialog(true)}>
+                <Upload className="h-4 w-4" /> Bulk import trainees
+              </Button>
               <Button size="sm" variant="outline" className="gap-1" onClick={() => setUploadDialog(true)}>
                 <Upload className="h-4 w-4" /> Upload scanned form
               </Button>
@@ -616,6 +671,12 @@ const ConsentManager = () => {
                     className="gap-2"
                   >
                     <FileDown className="h-4 w-4" /> PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={exportDepartmentList} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Department signing list (CSV)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={printDepartmentSheet} className="gap-2">
+                    <Printer className="h-4 w-4" /> Department signing sheet (PDF)
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -668,6 +729,17 @@ const ConsentManager = () => {
                   <SelectItem key={ev.id} value={ev.id}>
                     {ev.name}
                   </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+              <SelectTrigger className="w-full sm:w-56">
+                <SelectValue placeholder="Department" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All departments</SelectItem>
+                {DEPARTMENTS.map((d) => (
+                  <SelectItem key={d} value={d}>{d}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -1171,6 +1243,11 @@ const ConsentManager = () => {
         events={events}
         defaultEventId={printDefaults.eventId}
         defaultTemplate={printDefaults.template}
+      />
+      <BulkTraineeImportDialog
+        open={bulkDialog}
+        onOpenChange={setBulkDialog}
+        onImported={load}
       />
     </div>
   );
