@@ -1244,6 +1244,11 @@ const ConsentManager = () => {
         defaultEventId={printDefaults.eventId}
         defaultTemplate={printDefaults.template}
       />
+      <BulkTraineeImportDialog
+        open={bulkDialog}
+        onOpenChange={setBulkDialog}
+        onImported={load}
+      />
     </div>
   );
 };
