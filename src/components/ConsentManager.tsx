@@ -407,10 +407,49 @@ const ConsentManager = () => {
 
   const stats = {
     total: records.length,
-
     active: records.filter((r) => r.status === "active").length,
     withdrawn: records.filter((r) => r.status === "withdrawn").length,
     events: events.length,
+  };
+
+  const exportDepartmentList = () => {
+    const dept = departmentFilter === "all" ? "All departments" : departmentFilter;
+    if (filtered.length === 0) {
+      toast.error("No records match the current filters");
+      return;
+    }
+    downloadCsv(
+      `consent-signing-list-${dept.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.csv`,
+      ["Full name", "Admission number", "Course", "Department", "Consent", "Consent date", "Consent method", "Evidence reference"],
+      filtered.map((r) => [
+        r.full_name,
+        r.id_number || "",
+        r.course || "",
+        r.department || "",
+        r.consented === false || r.status === "withdrawn" ? "No" : "Yes",
+        r.granted_at ? format(new Date(r.granted_at), "yyyy-MM-dd") : "",
+        consentMethodLabel(r.consent_method || r.capture_method),
+        r.evidence_path || r.scanned_form_path || "",
+      ]),
+    );
+    toast.success("Department signing list exported");
+  };
+
+  const printDepartmentSheet = async () => {
+    try {
+      await downloadAttendanceSheetPdf({
+        department: departmentFilter === "all" ? "" : departmentFilter,
+        rows: filtered.map((r) => ({
+          full_name: r.full_name,
+          id_number: r.id_number || "",
+          course: r.course || "",
+        })),
+        blankRows: 25,
+      });
+      toast.success("Signing sheet generated");
+    } catch (e: any) {
+      toast.error(e.message || "Could not generate the signing sheet");
+    }
   };
 
   return (
