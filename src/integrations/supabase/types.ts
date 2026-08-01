@@ -371,6 +371,63 @@ export type Database = {
           },
         ]
       }
+      consent_batches: {
+        Row: {
+          consent_date: string
+          consent_method: string
+          consented_rows: number
+          course: string | null
+          created_at: string
+          department: string | null
+          evidence_path: string | null
+          id: string
+          imported_by: string | null
+          imported_by_email: string | null
+          name: string
+          notes: string | null
+          purposes: string[]
+          skipped_rows: number
+          total_rows: number
+          updated_at: string
+        }
+        Insert: {
+          consent_date?: string
+          consent_method?: string
+          consented_rows?: number
+          course?: string | null
+          created_at?: string
+          department?: string | null
+          evidence_path?: string | null
+          id?: string
+          imported_by?: string | null
+          imported_by_email?: string | null
+          name: string
+          notes?: string | null
+          purposes?: string[]
+          skipped_rows?: number
+          total_rows?: number
+          updated_at?: string
+        }
+        Update: {
+          consent_date?: string
+          consent_method?: string
+          consented_rows?: number
+          course?: string | null
+          created_at?: string
+          department?: string | null
+          evidence_path?: string | null
+          id?: string
+          imported_by?: string | null
+          imported_by_email?: string | null
+          name?: string
+          notes?: string | null
+          purposes?: string[]
+          skipped_rows?: number
+          total_rows?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       consent_purposes: {
         Row: {
           code: string
@@ -410,14 +467,19 @@ export type Database = {
       consent_records: {
         Row: {
           active_purposes: string[] | null
+          batch_id: string | null
           capture_method: Database["public"]["Enums"]["consent_capture_method"]
+          consent_method: string | null
           consent_text_version: string
+          consented: boolean
+          course: string | null
           created_at: string
           created_by: string | null
           date_of_birth: string | null
           department: string | null
           email: string | null
           event_id: string | null
+          evidence_path: string | null
           expires_at: string | null
           full_name: string
           granted_at: string
@@ -447,14 +509,19 @@ export type Database = {
         }
         Insert: {
           active_purposes?: string[] | null
+          batch_id?: string | null
           capture_method?: Database["public"]["Enums"]["consent_capture_method"]
+          consent_method?: string | null
           consent_text_version?: string
+          consented?: boolean
+          course?: string | null
           created_at?: string
           created_by?: string | null
           date_of_birth?: string | null
           department?: string | null
           email?: string | null
           event_id?: string | null
+          evidence_path?: string | null
           expires_at?: string | null
           full_name: string
           granted_at?: string
@@ -484,14 +551,19 @@ export type Database = {
         }
         Update: {
           active_purposes?: string[] | null
+          batch_id?: string | null
           capture_method?: Database["public"]["Enums"]["consent_capture_method"]
+          consent_method?: string | null
           consent_text_version?: string
+          consented?: boolean
+          course?: string | null
           created_at?: string
           created_by?: string | null
           date_of_birth?: string | null
           department?: string | null
           email?: string | null
           event_id?: string | null
+          evidence_path?: string | null
           expires_at?: string | null
           full_name?: string
           granted_at?: string
@@ -520,6 +592,13 @@ export type Database = {
           withdrawn_purposes?: string[]
         }
         Relationships: [
+          {
+            foreignKeyName: "consent_records_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "consent_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "consent_records_event_id_fkey"
             columns: ["event_id"]
@@ -970,7 +1049,12 @@ export type Database = {
       breach_severity: "low" | "medium" | "high" | "critical"
       breach_status: "open" | "investigating" | "contained" | "closed"
       breach_type: "confidentiality" | "integrity" | "availability"
-      consent_capture_method: "digital_signature" | "scanned_form" | "both"
+      consent_capture_method:
+        | "digital_signature"
+        | "scanned_form"
+        | "both"
+        | "signed_register"
+        | "online_form"
       consent_status: "active" | "withdrawn" | "expired"
       data_subject_role:
         | "staff"
@@ -1126,7 +1210,13 @@ export const Constants = {
       breach_severity: ["low", "medium", "high", "critical"],
       breach_status: ["open", "investigating", "contained", "closed"],
       breach_type: ["confidentiality", "integrity", "availability"],
-      consent_capture_method: ["digital_signature", "scanned_form", "both"],
+      consent_capture_method: [
+        "digital_signature",
+        "scanned_form",
+        "both",
+        "signed_register",
+        "online_form",
+      ],
       consent_status: ["active", "withdrawn", "expired"],
       data_subject_role: [
         "staff",
