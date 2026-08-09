@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import type { Cohort } from "@/lib/consentPackContent";
 
 export interface RosterRow {
   full_name: string;
@@ -23,6 +24,15 @@ const HEADER_MAP: Record<string, keyof RosterRow> = {
   "registration number": "id_number",
   "reg no": "id_number",
   "id number": "id_number",
+  "pf no": "id_number",
+  "pf number": "id_number",
+  "pf/no": "id_number",
+  "personal file no": "id_number",
+  "personal file number": "id_number",
+  "staff no": "id_number",
+  "staff number": "id_number",
+  "payroll no": "id_number",
+  "payroll number": "id_number",
   course: "course",
   programme: "course",
   program: "course",
@@ -72,6 +82,7 @@ export interface RosterDefaults {
   course: string;
   consent_date: string;
   consent_method: string;
+  cohort?: Cohort;
 }
 
 const rowsFromMatrix = (matrix: unknown[][], defaults: RosterDefaults): RosterRow[] => {
@@ -132,15 +143,16 @@ export const parseRosterFile = async (
   return rowsFromMatrix(matrix, defaults);
 };
 
-export const validateRoster = (rows: RosterRow[]): RosterRow[] => {
+export const validateRoster = (rows: RosterRow[], cohort: Cohort = "trainee"): RosterRow[] => {
+  const idLabel = cohort === "trainer" ? "PF number" : "Admission number";
   const seen = new Set<string>();
   const today = new Date();
   today.setHours(23, 59, 59, 999);
   return rows.map((r) => {
     let error: string | undefined;
     if (!r.full_name || r.full_name.length < 2) error = "Full name is required";
-    else if (!r.id_number) error = "Admission number is required";
-    else if (seen.has(r.id_number.toLowerCase())) error = "Duplicate admission number in this file";
+    else if (!r.id_number) error = `${idLabel} is required`;
+    else if (seen.has(r.id_number.toLowerCase())) error = `Duplicate ${idLabel.toLowerCase()} in this file`;
     else if (isNaN(new Date(r.consent_date).getTime())) error = "Invalid consent date";
     else if (new Date(r.consent_date) > today) error = "Consent date cannot be in the future";
     if (r.id_number) seen.add(r.id_number.toLowerCase());
@@ -148,9 +160,9 @@ export const validateRoster = (rows: RosterRow[]): RosterRow[] => {
   });
 };
 
-const CSV_HEADERS = [
+const csvHeaders = (cohort: Cohort = "trainee") => [
   "Full name",
-  "Admission number",
+  cohort === "trainer" ? "PF number" : "Admission number",
   "Course",
   "Department",
   "Consent (Yes/No)",
@@ -170,16 +182,17 @@ export const downloadCsv = (filename: string, headers: string[], rows: string[][
   URL.revokeObjectURL(url);
 };
 
-export const downloadRosterTemplate = () => {
-  downloadCsv("trainee-roster-template.csv", CSV_HEADERS, [
-    ["Jane Wanjiku", "NNP/2024/0001", "Diploma in Information Communication Technology", "Computing & Informatics", "Yes", new Date().toISOString().slice(0, 10), "Signed Register"],
-  ]);
+export const downloadRosterTemplate = (cohort: Cohort = "trainee") => {
+  const sample = cohort === "trainer"
+    ? ["John Otieno", "PF/2019/0345", "", "Computing & Informatics", "Yes", new Date().toISOString().slice(0, 10), "Signed Register"]
+    : ["Jane Wanjiku", "NNP/2024/0001", "Diploma in Information Communication Technology", "Computing & Informatics", "Yes", new Date().toISOString().slice(0, 10), "Signed Register"];
+  downloadCsv(`${cohort}-roster-template.csv`, csvHeaders(cohort), [sample]);
 };
 
-export const downloadRosterErrors = (rows: RosterRow[]) => {
+export const downloadRosterErrors = (rows: RosterRow[], cohort: Cohort = "trainee") => {
   downloadCsv(
     "roster-import-errors.csv",
-    [...CSV_HEADERS, "Error"],
+    [...csvHeaders(cohort), "Error"],
     rows.map((r) => [
       r.full_name,
       r.id_number,

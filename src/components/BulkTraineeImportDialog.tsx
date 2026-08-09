@@ -21,6 +21,7 @@ import {
   validateRoster, type RosterRow,
 } from "@/lib/rosterImport";
 import { downloadAttendanceSheetPdf } from "@/lib/attendanceSheetPdf";
+import { COHORT_COPY, type Cohort } from "@/lib/consentPackContent";
 
 const MAX_EVIDENCE_BYTES = 15 * 1024 * 1024;
 const ALLOWED_EVIDENCE = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
@@ -47,6 +48,7 @@ export const BulkTraineeImportDialog = ({
 }) => {
   const today = new Date().toISOString().slice(0, 10);
   const [batchName, setBatchName] = useState("");
+  const [cohort, setCohort] = useState<Cohort>("trainee");
   const [department, setDepartment] = useState<string>(DEPARTMENTS[2]);
   const [course, setCourse] = useState("");
   const [consentDate, setConsentDate] = useState(today);
@@ -62,7 +64,9 @@ export const BulkTraineeImportDialog = ({
   const [result, setResult] = useState<{ imported: number; skipped: RosterRow[]; failed: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const defaults = { department, course, consent_date: consentDate, consent_method: method };
+  const defaults = { department, course, consent_date: consentDate, consent_method: method, cohort };
+  const copy = COHORT_COPY[cohort];
+  const isTrainer = cohort === "trainer";
 
   useEffect(() => {
     if (!open) return;
@@ -74,7 +78,7 @@ export const BulkTraineeImportDialog = ({
       .then(({ data }) => setAllPurposes((data as Purpose[]) || []));
   }, [open]);
 
-  const validated = useMemo(() => validateRoster(rows), [rows]);
+  const validated = useMemo(() => validateRoster(rows, cohort), [rows, cohort]);
   const errorRows = validated.filter((r) => r.error);
   const validRows = validated.filter((r) => !r.error);
   const consentedCount = validRows.filter((r) => r.consented).length;
@@ -111,7 +115,7 @@ export const BulkTraineeImportDialog = ({
 
   const submit = async () => {
     if (!batchName.trim()) return toast.error("Give this batch a name");
-    if (!validRows.length) return toast.error("Add at least one valid trainee row");
+    if (!validRows.length) return toast.error("Add at least one valid row");
     if (!purposes.length) return toast.error("Select at least one processing purpose");
     if (!evidence) return toast.error("Upload the scanned signed register — consent needs evidence");
     if (evidence.size > MAX_EVIDENCE_BYTES) return toast.error("Evidence file must be under 15 MB");
@@ -130,8 +134,9 @@ export const BulkTraineeImportDialog = ({
         body: {
           batch: {
             name: batchName.trim(),
+            cohort,
             department,
-            course,
+            course: isTrainer ? "" : course,
             consent_date: consentDate,
             consent_method: method,
             evidence_path: path,
@@ -141,7 +146,7 @@ export const BulkTraineeImportDialog = ({
           rows: validRows.map((r) => ({
             full_name: r.full_name,
             id_number: r.id_number,
-            course: r.course,
+            course: isTrainer ? "" : r.course,
             department: r.department || department,
             consented: r.consented,
             consent_date: r.consent_date,
@@ -155,7 +160,7 @@ export const BulkTraineeImportDialog = ({
       const res = data as { imported: number; skipped: RosterRow[]; failed: unknown[] };
       setResult({ imported: res.imported, skipped: res.skipped || [], failed: (res.failed || []).length });
       setRows([]);
-      toast.success(`${res.imported} trainee consent record(s) imported`);
+      toast.success(`${res.imported} ${copy.label.toLowerCase()} consent record(s) imported`);
       onImported();
     } catch (e) {
       toast.error((e as Error).message || "Import failed");
@@ -168,21 +173,32 @@ export const BulkTraineeImportDialog = ({
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
       <DialogContent className="max-w-6xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Bulk import trainee consents</DialogTitle>
+          <DialogTitle>Bulk import consents</DialogTitle>
           <DialogDescription>
-            Upload or paste a class roster, tick who consented, and attach the scanned signed
-            register as evidence — no individual online signing needed.
+            Upload or paste a list of trainees or trainers, generate a printable consent pack for
+            signing, then attach the scanned signed register as evidence — no individual online
+            signing needed.
           </DialogDescription>
         </DialogHeader>
 
         {/* Batch defaults */}
         <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <Label>Who is this batch for? *</Label>
+            <Select value={cohort} onValueChange={(v) => setCohort(v as Cohort)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="trainee">Trainees (students)</SelectItem>
+                <SelectItem value="trainer">Trainers / Staff</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="sm:col-span-2">
             <Label>Batch name *</Label>
             <Input
               value={batchName}
               onChange={(e) => setBatchName(e.target.value)}
-              placeholder="e.g. ICT Level 6 — Jan 2026 intake"
+              placeholder={isTrainer ? "e.g. Computing trainers — 2026" : "e.g. ICT Level 6 — Jan 2026 intake"}
             />
           </div>
           <div>
@@ -198,10 +214,12 @@ export const BulkTraineeImportDialog = ({
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Course</Label>
-            <Input value={course} onChange={(e) => setCourse(e.target.value)} placeholder="Diploma in ICT" />
-          </div>
+          {!isTrainer && (
+            <div>
+              <Label>Course</Label>
+              <Input value={course} onChange={(e) => setCourse(e.target.value)} placeholder="Diploma in ICT" />
+            </div>
+          )}
           <div>
             <Label>Consent method</Label>
             <Select value={method} onValueChange={setMethod}>
@@ -244,13 +262,13 @@ export const BulkTraineeImportDialog = ({
               <Button size="sm" variant="outline" className="gap-1" onClick={() => fileRef.current?.click()}>
                 <Upload className="h-4 w-4" /> Choose CSV / Excel
               </Button>
-              <Button size="sm" variant="ghost" className="gap-1" onClick={downloadRosterTemplate}>
+              <Button size="sm" variant="ghost" className="gap-1" onClick={() => downloadRosterTemplate(cohort)}>
                 <Download className="h-4 w-4" /> Template
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Columns detected automatically: full name, admission number, course, department,
-              consent, consent date, consent method.
+              Columns detected automatically: full name, {isTrainer ? "PF / staff number" : "admission number"},
+              {isTrainer ? "" : " course,"} department, consent, consent date, consent method.
             </p>
           </div>
           <div className="rounded-md border p-3 space-y-2">
@@ -259,7 +277,7 @@ export const BulkTraineeImportDialog = ({
               rows={3}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder={"Jane Wanjiku\tNNP/2024/0001\tDiploma in ICT"}
+              placeholder={isTrainer ? "John Otieno\tPF/2019/0345" : "Jane Wanjiku\tNNP/2024/0001\tDiploma in ICT"}
             />
             <Button size="sm" variant="outline" onClick={handlePaste}>Add rows</Button>
           </div>
@@ -269,7 +287,7 @@ export const BulkTraineeImportDialog = ({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-medium">
-              2. Review trainees{" "}
+              2. Review {isTrainer ? "trainers" : "trainees"}{" "}
               <span className="text-muted-foreground">
                 ({validRows.length} valid · {consentedCount} consented · {errorRows.length} error)
               </span>
@@ -285,14 +303,23 @@ export const BulkTraineeImportDialog = ({
               </Button>
               <Button size="sm" variant="ghost" className="gap-1"
                 onClick={() => downloadAttendanceSheetPdf({
-                  department, course, date: consentDate,
+                  cohort, includeSummary: true,
+                  department, course: isTrainer ? undefined : course, date: consentDate,
+                  purposes: allPurposes.filter((p) => purposes.includes(p.code)).map((p) => p.label_en),
+                  rows: rows.map((r) => ({ full_name: r.full_name, id_number: r.id_number, course: r.course })),
+                })}>
+                <Printer className="h-4 w-4" /> Generate consent pack
+              </Button>
+              <Button size="sm" variant="ghost" className="gap-1"
+                onClick={() => downloadAttendanceSheetPdf({
+                  cohort, department, course: isTrainer ? undefined : course, date: consentDate,
                   purposes: allPurposes.filter((p) => purposes.includes(p.code)).map((p) => p.label_en),
                   rows: rows.map((r) => ({ full_name: r.full_name, id_number: r.id_number, course: r.course })),
                 })}>
                 <Printer className="h-4 w-4" /> Print signing sheet
               </Button>
               {errorRows.length > 0 && (
-                <Button size="sm" variant="ghost" className="gap-1" onClick={() => downloadRosterErrors(errorRows)}>
+                <Button size="sm" variant="ghost" className="gap-1" onClick={() => downloadRosterErrors(errorRows, cohort)}>
                   <FileSpreadsheet className="h-4 w-4" /> Error CSV
                 </Button>
               )}
@@ -305,8 +332,8 @@ export const BulkTraineeImportDialog = ({
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
                   <TableHead>Full name</TableHead>
-                  <TableHead>Admission no.</TableHead>
-                  <TableHead>Course</TableHead>
+                  <TableHead>{copy.idLabel}</TableHead>
+                  {!isTrainer && <TableHead>Course</TableHead>}
                   <TableHead className="w-24">Consent</TableHead>
                   <TableHead className="w-36">Date</TableHead>
                   <TableHead className="w-10" />
@@ -315,8 +342,8 @@ export const BulkTraineeImportDialog = ({
               <TableBody>
                 {validated.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-sm text-muted-foreground">
-                      No trainees yet — upload, paste, or add a row.
+                    <TableCell colSpan={isTrainer ? 6 : 7} className="text-center text-sm text-muted-foreground">
+                      No {isTrainer ? "trainers" : "trainees"} yet — upload, paste, or add a row.
                     </TableCell>
                   </TableRow>
                 ) : validated.map((r, i) => (
@@ -333,9 +360,11 @@ export const BulkTraineeImportDialog = ({
                     <TableCell>
                       <Input className="h-8" value={r.id_number} onChange={(e) => update(i, { id_number: e.target.value })} />
                     </TableCell>
-                    <TableCell>
-                      <Input className="h-8" value={r.course} onChange={(e) => update(i, { course: e.target.value })} />
-                    </TableCell>
+                    {!isTrainer && (
+                      <TableCell>
+                        <Input className="h-8" value={r.course} onChange={(e) => update(i, { course: e.target.value })} />
+                      </TableCell>
+                    )}
                     <TableCell>
                       <label className="flex items-center gap-2 text-xs">
                         <Checkbox checked={r.consented} onCheckedChange={(v) => update(i, { consented: v === true })} />
@@ -382,7 +411,7 @@ export const BulkTraineeImportDialog = ({
             </div>
             {result.skipped.length > 0 && (
               <Button size="sm" variant="outline" className="gap-1"
-                onClick={() => downloadRosterErrors(result.skipped)}>
+                onClick={() => downloadRosterErrors(result.skipped, cohort)}>
                 <FileSpreadsheet className="h-4 w-4" /> Download skipped rows
               </Button>
             )}
@@ -393,7 +422,7 @@ export const BulkTraineeImportDialog = ({
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           <Button onClick={submit} disabled={saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Import {validRows.length || ""} trainee{validRows.length === 1 ? "" : "s"}
+            Import {validRows.length || ""} {isTrainer ? "trainer" : "trainee"}{validRows.length === 1 ? "" : "s"}
           </Button>
         </DialogFooter>
       </DialogContent>
