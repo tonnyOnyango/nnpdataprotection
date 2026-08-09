@@ -25,6 +25,7 @@ const Row = z.object({
 const Body = z.object({
   batch: z.object({
     name: z.string().trim().min(2).max(200),
+    cohort: z.enum(["trainee", "trainer"]).optional().default("trainee"),
     department: z.string().trim().max(200).optional().default(""),
     course: z.string().trim().max(200).optional().default(""),
     consent_date: z.string().min(1),
@@ -73,6 +74,7 @@ Deno.serve(async (req) => {
       return json({ error: parsed.error.flatten() }, 400);
     }
     const { batch, rows } = parsed.data;
+    const subjectRole = batch.cohort === "trainer" ? "trainer" : "student";
 
     // Evidence must exist in the private consent-records bucket before we accept the batch.
     const slash = batch.evidence_path.lastIndexOf("/");
@@ -132,7 +134,7 @@ Deno.serve(async (req) => {
       toInsert.push({
         full_name: r.full_name,
         id_number: r.id_number,
-        subject_role: "student",
+        subject_role: subjectRole,
         department: r.department || batch.department || null,
         course: r.course || batch.course || null,
         purposes: r.consented ? batch.purposes : [],
