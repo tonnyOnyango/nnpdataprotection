@@ -428,6 +428,57 @@ export type Database = {
         }
         Relationships: []
       }
+      consent_pack_audit: {
+        Row: {
+          actor_email: string | null
+          actor_id: string | null
+          batch_id: string | null
+          cohort: string | null
+          consented_rows: number
+          created_at: string
+          details: Json | null
+          event_id: string | null
+          event_type: string
+          id: string
+          reference: string | null
+          scope: string | null
+          skipped_rows: number
+          total_rows: number
+        }
+        Insert: {
+          actor_email?: string | null
+          actor_id?: string | null
+          batch_id?: string | null
+          cohort?: string | null
+          consented_rows?: number
+          created_at?: string
+          details?: Json | null
+          event_id?: string | null
+          event_type: string
+          id?: string
+          reference?: string | null
+          scope?: string | null
+          skipped_rows?: number
+          total_rows?: number
+        }
+        Update: {
+          actor_email?: string | null
+          actor_id?: string | null
+          batch_id?: string | null
+          cohort?: string | null
+          consented_rows?: number
+          created_at?: string
+          details?: Json | null
+          event_id?: string | null
+          event_type?: string
+          id?: string
+          reference?: string | null
+          scope?: string | null
+          skipped_rows?: number
+          total_rows?: number
+        }
+        Relationships: []
+      }
       consent_purposes: {
         Row: {
           code: string
