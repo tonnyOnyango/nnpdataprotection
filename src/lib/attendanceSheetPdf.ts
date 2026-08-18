@@ -2,6 +2,17 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
 import { COHORT_COPY, type Cohort } from "@/lib/consentPackContent";
+import { DEPARTMENTS } from "@/lib/departments";
+import {
+  DPO_FOOTER, PORTAL_URL, drawBrandedFooters, drawBrandedHeader, loadBrandAssets,
+} from "@/lib/pdfBranding";
+
+export interface SheetRow {
+  full_name: string;
+  id_number: string;
+  course?: string;
+  department?: string;
+}
 
 export interface AttendanceSheetOptions {
   department: string;
@@ -9,79 +20,108 @@ export interface AttendanceSheetOptions {
   title?: string;
   date?: string;
   purposes?: string[];
-  /** Pre-filled trainees; when empty a blank sheet with ruled rows is produced. */
-  rows?: { full_name: string; id_number: string; course?: string }[];
+  /** Pre-filled people; when empty a blank sheet with ruled rows is produced. */
+  rows?: SheetRow[];
   blankRows?: number;
   portalUrl?: string;
+  /** Public verification link encoded in the QR (falls back to the portal). */
+  verifyUrl?: string;
   cohort?: Cohort;
   /** Prepend the consent summary / explanation page (full consent pack). */
   includeSummary?: boolean;
+  /** Emit one sheet (page break + fresh header) per department or course. */
+  splitBy?: "department" | "course" | "none";
+  /** Training / event context, used for event signing sheets. */
+  event?: { name: string; event_date: string; location?: string | null; organizer?: string | null };
 }
 
+const A4_LANDSCAPE = { unit: "mm", format: "a4", orientation: "landscape" } as const;
+
+const groupRows = (rows: SheetRow[], by: "department" | "course", fallback: string) =>
+  rows.reduce<Record<string, SheetRow[]>>((acc, r) => {
+    const key = ((by === "course" ? r.course : r.department) || fallback || "Unassigned").trim() || "Unassigned";
+    (acc[key] ||= []).push(r);
+    return acc;
+  }, {});
+
+export const defaultPurposeLabels = ["Academic records", "Government reporting", "Photos & videos"];
+
 /**
- * Consent attendance / signing sheet.
+ * Consent attendance / signing sheet (A4 landscape, branded).
  *
- * Printed, signed by trainees at the class, then scanned back in as the
- * evidence attached to a bulk consent import (DPA 2019 record of consent).
+ * Printed, signed at the class or event, then scanned back in as the evidence
+ * attached to a bulk consent import (record of consent, Kenya DPA 2019).
  */
 export const generateAttendanceSheetPdf = async (
   opts: AttendanceSheetOptions,
 ): Promise<Blob> => {
-  const portalUrl = opts.portalUrl || "https://nnpdataprotection.lovable.app";
+  const portalUrl = opts.portalUrl || PORTAL_URL;
+  const qrTarget = opts.verifyUrl || portalUrl;
   const cohort: Cohort = opts.cohort || "trainee";
   const copy = COHORT_COPY[cohort];
   const isTrainer = cohort === "trainer";
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const isEvent = cohort === "event";
+  const brand = await loadBrandAssets();
+  const doc = new jsPDF(A4_LANDSCAPE);
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const left = 14;
-  const purposeList = opts.purposes?.length
-    ? opts.purposes
-    : ["Academic records", "Government reporting", "Photos & videos"];
+  const purposeList = opts.purposes?.length ? opts.purposes : defaultPurposeLabels;
+  const qr = await QRCode.toDataURL(qrTarget, { margin: 0, width: 320 }).catch(() => "");
 
   if (opts.includeSummary) {
-    let y = 16;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text("THE NYAMIRA NATIONAL POLYTECHNIC", pageW / 2, y, { align: "center" });
-    y += 6;
-    doc.setFontSize(10);
-    doc.text(copy.title, pageW / 2, y, { align: "center" });
-    y += 5;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.text("Consent summary and explanation — Data Protection Act, 2019 (Kenya)", pageW / 2, y, { align: "center" });
-    y += 8;
+    let y = drawBrandedHeader(
+      doc,
+      brand,
+      opts.event?.name ? `${copy.title} — ${opts.event.name}` : copy.title,
+      "Consent summary and explanation — Data Protection Act, 2019 (Kenya)",
+    );
+
+    const colW = (pageW - left * 2 - 8) / 2;
+    let col = 0;
+    let colY = y;
+    const top = y;
+
+    const place = (h: number) => {
+      if (colY + h > pageH - 20) {
+        if (col === 0) { col = 1; colY = top; } else { doc.addPage(); col = 0; colY = top; }
+      }
+      const x = left + col * (colW + 8);
+      const cy = colY;
+      colY += h;
+      return { x, y: cy };
+    };
 
     const body = (text: string, indent = 0) => {
-      const lines = doc.splitTextToSize(text, pageW - left * 2 - indent);
-      if (y + lines.length * 4 > pageH - 18) { doc.addPage(); y = 18; }
-      doc.text(lines, left + indent, y);
-      y += lines.length * 4 + 1;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      const lines = doc.splitTextToSize(text, colW - indent);
+      const { x, y: cy } = place(lines.length * 3.6 + 1.4);
+      doc.text(lines, x + indent, cy);
     };
     const heading = (text: string) => {
-      y += 3;
-      if (y > pageH - 24) { doc.addPage(); y = 18; }
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(9.5);
-      doc.text(text, left, y);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      y += 4.5;
+      doc.setFontSize(9);
+      const { x, y: cy } = place(6);
+      doc.text(text, x, cy + 2.5);
     };
 
-    doc.setFontSize(8.5);
     body(copy.intro);
+    if (opts.event) {
+      heading("Event");
+      body(`${opts.event.name} — ${opts.event.event_date}${opts.event.location ? `, ${opts.event.location}` : ""}`);
+      if (opts.event.organizer) body(`Organised by: ${opts.event.organizer}`);
+    }
 
     heading("1. Who is responsible");
-    body("Data controller: The Nyamira National Polytechnic, P.O. Box 8-40500, Nyamira.");
-    body("Data Protection Officer: contactable through the Data Protection Portal shown in the QR code below.");
+    body("Data controller: The Nyamira National Polytechnic, P.O Box 382-40500, Nyamira.");
+    body("Data Protection Officer: contactable through the Data Protection Portal shown in the QR code.");
 
     heading("2. Personal data we collect");
     copy.dataCategories.forEach((c) => body(`•  ${c}`, 3));
 
     heading("3. Sensitive personal data (s.2 and s.44)");
-    body("Collected only where genuinely necessary and consented to separately — never bundled with the general consent:");
+    body("Collected only where necessary and consented to separately — never bundled with the general consent:");
     copy.sensitive.forEach((c) => body(`•  ${c}`, 3));
 
     heading("4. Purposes you are consenting to");
@@ -94,98 +134,109 @@ export const generateAttendanceSheetPdf = async (
     heading("6. Your rights");
     copy.rights.forEach((c) => body(`•  ${c}`, 3));
 
-    heading("7. Withdrawing consent");
+    heading("7. Departments covered");
+    body(DEPARTMENTS.join(" • "));
+
+    heading("8. Withdrawing consent");
     body("Scan the QR code or visit the Data Protection Portal to withdraw all or any single purpose of this consent. No account is required.");
 
-    try {
-      const qr = await QRCode.toDataURL(portalUrl, { margin: 0, width: 240 });
-      if (y + 34 > pageH - 14) { doc.addPage(); y = 18; }
-      doc.addImage(qr, "PNG", left, y + 2, 26, 26);
-      doc.setFontSize(7.5);
-      doc.text(portalUrl, left + 30, y + 12);
-      doc.text("Scan to manage or withdraw your consent", left + 30, y + 17);
-    } catch {
-      /* QR is optional */
+    if (qr) {
+      const { x, y: cy } = place(30);
+      try { doc.addImage(qr, "PNG", x, cy, 24, 24); } catch { /* noop */ }
+      doc.setFontSize(7);
+      doc.text(qrTarget, x + 27, cy + 10, { maxWidth: colW - 28 });
+      doc.text("Scan to verify this consent pack or withdraw consent", x + 27, cy + 15, { maxWidth: colW - 28 });
     }
 
     doc.addPage();
   }
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text("THE NYAMIRA NATIONAL POLYTECHNIC", pageW / 2, 16, { align: "center" });
-  doc.setFontSize(10);
-  doc.text(opts.title || `${copy.title} — SIGNING SHEET`, pageW / 2, 22, {
-    align: "center",
-  });
+  const allRows = opts.rows || [];
+  const groups: [string, SheetRow[]][] =
+    opts.splitBy && opts.splitBy !== "none" && allRows.length
+      ? Object.entries(groupRows(allRows, opts.splitBy, opts.splitBy === "course" ? (opts.course || "") : opts.department))
+      : [[opts.splitBy === "course" ? (opts.course || opts.department) : opts.department, allRows]];
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.text(`Department: ${opts.department || "…………………………"}`, left, 31);
-  if (!isTrainer) doc.text(`Course: ${opts.course || "…………………………"}`, left, 36);
-  doc.text(`Date: ${opts.date || new Date().toISOString().slice(0, 10)}`, pageW - 60, 31);
+  groups.forEach(([groupName, groupRowsList], gi) => {
+    if (gi > 0) doc.addPage();
 
-  const purposeText = purposeList.join("; ");
-  const intro = doc.splitTextToSize(
-    `By signing below I confirm that I have read the ${isTrainer ? "trainer / staff" : "trainee"} consent summary and explanation attached to this sheet and consent, under the Data Protection Act 2019 (Kenya), to The Nyamira National Polytechnic processing my personal data for: ${purposeText}. I understand I may withdraw consent at any time through the Data Protection Portal without affecting the lawfulness of prior processing.`,
-    pageW - left * 2 - 34,
-  );
-  doc.text(intro, left, 44);
+    const heading = opts.title
+      || (isEvent && opts.event ? `${opts.event.name} — CONSENT SIGNING SHEET` : `${copy.title} — SIGNING SHEET`);
+    let y = drawBrandedHeader(doc, brand, heading, opts.event ? `${opts.event.event_date}${opts.event.location ? ` • ${opts.event.location}` : ""}` : undefined);
 
-  try {
-    const qr = await QRCode.toDataURL(portalUrl, { margin: 0, width: 240 });
-    doc.addImage(qr, "PNG", pageW - left - 28, 41, 28, 28);
-    doc.setFontSize(7);
-    doc.text("Scan to manage or", pageW - left - 28, 72);
-    doc.text("withdraw consent", pageW - left - 28, 75);
+    doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-  } catch {
-    /* QR is optional */
-  }
+    const scopeLabel = opts.splitBy === "course" ? "Course" : "Department";
+    doc.text(`${scopeLabel}: ${groupName || "…………………………"}`, left, y + 2);
+    if (!isTrainer && opts.splitBy !== "course") {
+      doc.text(`Course: ${opts.course || "…………………………"}`, left + 110, y + 2);
+    }
+    doc.text(`Date: ${opts.date || new Date().toISOString().slice(0, 10)}`, pageW - left - 55, y + 2);
+    y += 7;
 
-  const filled = opts.rows?.length
-    ? opts.rows.map((r, i) => [
-        String(i + 1),
-        r.full_name,
-        r.id_number,
-        isTrainer ? opts.department || "" : r.course || opts.course || "",
-        "",
-        "",
-        "",
-      ])
-    : Array.from({ length: opts.blankRows ?? 25 }, (_, i) => [String(i + 1), "", "", "", "", "", ""]);
+    const introWidth = pageW - left * 2 - 36;
+    const who = isTrainer ? "trainer / staff" : isEvent ? "participant" : "trainee";
+    const intro = doc.splitTextToSize(
+      `By signing below I confirm that I have read the ${who} consent summary and explanation attached to this sheet and consent, under the Data Protection Act 2019 (Kenya), to The Nyamira National Polytechnic processing my personal data for: ${purposeList.join("; ")}. I understand I may withdraw consent at any time through the Data Protection Portal without affecting the lawfulness of prior processing.`,
+      introWidth,
+    );
+    doc.setFontSize(8);
+    doc.text(intro, left, y);
 
-  autoTable(doc, {
-    startY: 80,
-    head: [[
-      "#", "Full name", copy.idLabel, isTrainer ? "Department" : "Course",
-      "Consent (Y/N)", "Signature", "Date",
-    ]],
-    body: filled,
-    styles: { fontSize: 8, cellPadding: 2.2, minCellHeight: 8 },
-    headStyles: { fillColor: [23, 58, 94], textColor: 255 },
-    columnStyles: {
-      0: { cellWidth: 8 },
-      1: { cellWidth: 40 },
-      2: { cellWidth: 28 },
-      3: { cellWidth: 38 },
-      4: { cellWidth: 18 },
-      6: { cellWidth: 20 },
-    },
-    margin: { left, right: left },
+    if (qr) {
+      try { doc.addImage(qr, "PNG", pageW - left - 26, y - 4, 26, 26); } catch { /* noop */ }
+      doc.setFontSize(6.5);
+      doc.text("Scan to verify / withdraw", pageW - left - 26, y + 25);
+    }
+
+    const tableStart = y + Math.max(intro.length * 3.6, 26) + 4;
+    const filled = groupRowsList.length
+      ? groupRowsList.map((r, i) => [
+          String(i + 1),
+          r.full_name,
+          r.id_number,
+          isTrainer ? (r.department || opts.department || "") : (r.course || opts.course || ""),
+          "",
+          "",
+          "",
+        ])
+      : Array.from({ length: opts.blankRows ?? 22 }, (_, i) => [String(i + 1), "", "", "", "", "", ""]);
+
+    autoTable(doc, {
+      startY: tableStart,
+      head: [[
+        "#", "Full name", copy.idLabel, isTrainer ? "Department" : isEvent ? "Organisation / role" : "Course",
+        "Consent (Y/N)", "Signature", "Date",
+      ]],
+      body: filled,
+      styles: { fontSize: 8.5, cellPadding: 2.6, minCellHeight: 9, lineColor: [190, 190, 190] },
+      headStyles: { fillColor: [23, 58, 94], textColor: 255, fontSize: 8.5 },
+      alternateRowStyles: { fillColor: [246, 249, 252] },
+      columnStyles: {
+        0: { cellWidth: 10 },
+        1: { cellWidth: 60 },
+        2: { cellWidth: 38 },
+        3: { cellWidth: 55 },
+        4: { cellWidth: 22, halign: "center" },
+        5: { cellWidth: 55 },
+        6: { cellWidth: 26 },
+      },
+      margin: { left, right: left, bottom: 22 },
+    });
+
+    const endY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+    if (endY < pageH - 20) {
+      doc.setFontSize(9);
+      doc.text("Trainer / Officer name: ……………………………………", left, endY);
+      doc.text("Signature: ……………………………", pageW / 2, endY);
+      doc.text("Date: ………………………", pageW - left - 50, endY);
+    }
   });
 
-  const endY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
-  doc.setFontSize(9);
-  doc.text("Trainer / Officer name: ……………………………………", left, endY);
-  doc.text("Signature: ……………………………", pageW - 80, endY);
-  doc.setFontSize(7);
-  doc.text(
-    "Data Protection Office, The Nyamira National Polytechnic • Retain this signed sheet; scan and attach it to the consent batch in the portal.",
-    left,
-    doc.internal.pageSize.getHeight() - 10,
+  drawBrandedFooters(
+    doc,
+    `${DPO_FOOTER}  •  Retain this signed sheet and attach the scan to the consent batch in the portal.`,
   );
-
   return doc.output("blob");
 };
 
@@ -194,7 +245,13 @@ export const downloadAttendanceSheetPdf = async (opts: AttendanceSheetOptions) =
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${opts.includeSummary ? "consent-pack" : "consent-signing-sheet"}-${(opts.cohort || "trainee")}-${(opts.department || "all").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.pdf`;
+  a.download = `${opts.includeSummary ? "consent-pack" : "consent-signing-sheet"}-${opts.cohort || "trainee"}-${(opts.department || "all").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
+};
+
+/** Object URL for previewing the generated PDF in an iframe before download. */
+export const previewAttendanceSheetPdf = async (opts: AttendanceSheetOptions) => {
+  const blob = await generateAttendanceSheetPdf(opts);
+  return URL.createObjectURL(blob);
 };
