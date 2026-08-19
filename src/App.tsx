@@ -22,6 +22,7 @@ import NotFound from "./pages/NotFound";
 import Unsubscribe from "./pages/Unsubscribe";
 import MyRequests from "./pages/MyRequests";
 import ConsentSign from "./pages/ConsentSign";
+import VerifyConsentPack from "./pages/VerifyConsentPack";
 
 const queryClient = new QueryClient();
 
@@ -46,6 +47,7 @@ const App = () => (
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/my-requests" element={<MyRequests />} />
               <Route path="/consent/sign" element={<ConsentSign />} />
+              <Route path="/verify/:code" element={<VerifyConsentPack />} />
               <Route
                 path="/admin"
                 element={

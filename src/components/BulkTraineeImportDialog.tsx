@@ -14,13 +14,15 @@ import {
 } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { AlertTriangle, Download, FileSpreadsheet, Loader2, Plus, Printer, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Eye, FileSpreadsheet, Loader2, Plus, Printer, Trash2, Upload } from "lucide-react";
 import { CONSENT_METHODS, DEPARTMENTS } from "@/lib/departments";
 import {
-  downloadRosterErrors, downloadRosterTemplate, parsePastedRoster, parseRosterFile,
-  validateRoster, type RosterRow,
+  downloadRosterErrors, downloadRosterTemplate, downloadSigningListCsv, fetchExistingIdNumbers,
+  parsePastedRoster, parseRosterFile, validateRoster, type RosterRow,
 } from "@/lib/rosterImport";
-import { downloadAttendanceSheetPdf } from "@/lib/attendanceSheetPdf";
+import type { AttendanceSheetOptions } from "@/lib/attendanceSheetPdf";
+import { ConsentPackPreviewDialog } from "@/components/ConsentPackPreviewDialog";
+import { logConsentAudit } from "@/lib/consentAudit";
 import { COHORT_COPY, type Cohort } from "@/lib/consentPackContent";
 
 const MAX_EVIDENCE_BYTES = 15 * 1024 * 1024;
@@ -61,6 +63,10 @@ export const BulkTraineeImportDialog = ({
   const [pasteText, setPasteText] = useState("");
   const [evidence, setEvidence] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [existingIds, setExistingIds] = useState<Set<string>>(new Set());
+  const [splitBy, setSplitBy] = useState<"none" | "department" | "course">("none");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewOptions, setPreviewOptions] = useState<AttendanceSheetOptions | null>(null);
   const [result, setResult] = useState<{ imported: number; skipped: RosterRow[]; failed: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -78,10 +84,49 @@ export const BulkTraineeImportDialog = ({
       .then(({ data }) => setAllPurposes((data as Purpose[]) || []));
   }, [open]);
 
-  const validated = useMemo(() => validateRoster(rows, cohort), [rows, cohort]);
+  const validated = useMemo(() => validateRoster(rows, cohort, existingIds), [rows, cohort, existingIds]);
   const errorRows = validated.filter((r) => r.error);
   const validRows = validated.filter((r) => !r.error);
   const consentedCount = validRows.filter((r) => r.consented).length;
+
+  const purposeLabels = allPurposes.filter((p) => purposes.includes(p.code)).map((p) => p.label_en);
+
+  const sheetOptions = (includeSummary: boolean): AttendanceSheetOptions => ({
+    cohort,
+    includeSummary,
+    department,
+    course: isTrainer ? undefined : course,
+    date: consentDate,
+    purposes: purposeLabels,
+    splitBy,
+    rows: validated.map((r) => ({
+      full_name: r.full_name,
+      id_number: r.id_number,
+      course: r.course,
+      department: r.department || department,
+    })),
+  });
+
+  const openPreview = (includeSummary: boolean) => {
+    setPreviewOptions(sheetOptions(includeSummary));
+    setPreviewOpen(true);
+  };
+
+  /** Flag people who already have a consent record before importing again. */
+  const checkExisting = async () => {
+    const ids = rows.map((r) => r.id_number).filter(Boolean);
+    if (!ids.length) return;
+    const found = await fetchExistingIdNumbers(ids);
+    setExistingIds(found);
+    if (found.size) toast.warning(`${found.size} row(s) already have a consent record`);
+  };
+
+  useEffect(() => {
+    if (!rows.length) return;
+    const t = setTimeout(() => { checkExisting(); }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows.length, cohort]);
 
   const update = (i: number, patch: Partial<RosterRow>) =>
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
@@ -115,6 +160,7 @@ export const BulkTraineeImportDialog = ({
 
   const submit = async () => {
     if (!batchName.trim()) return toast.error("Give this batch a name");
+    if (errorRows.length) return toast.error(`Fix ${errorRows.length} row error(s) before importing`);
     if (!validRows.length) return toast.error("Add at least one valid row");
     if (!purposes.length) return toast.error("Select at least one processing purpose");
     if (!evidence) return toast.error("Upload the scanned signed register — consent needs evidence");
@@ -160,6 +206,16 @@ export const BulkTraineeImportDialog = ({
       const res = data as { imported: number; skipped: RosterRow[]; failed: unknown[] };
       setResult({ imported: res.imported, skipped: res.skipped || [], failed: (res.failed || []).length });
       setRows([]);
+      logConsentAudit({
+        event_type: "roster_imported",
+        cohort,
+        scope: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
+        reference: batchName.trim(),
+        total_rows: validRows.length,
+        consented_rows: validRows.filter((r) => r.consented).length,
+        skipped_rows: (res.skipped || []).length,
+        details: { purposes, consent_method: method, consent_date: consentDate },
+      });
       toast.success(`${res.imported} ${copy.label.toLowerCase()} consent record(s) imported`);
       onImported();
     } catch (e) {
@@ -288,8 +344,16 @@ export const BulkTraineeImportDialog = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-medium">
               2. Review {isTrainer ? "trainers" : "trainees"}{" "}
-              <span className="text-muted-foreground">
-                ({validRows.length} valid · {consentedCount} consented · {errorRows.length} error)
+              <span className="ml-2 inline-flex flex-wrap items-center gap-2 align-middle">
+                <Badge variant="secondary" className="gap-1">
+                  <CheckCircle2 className="h-3 w-3" /> {validRows.length} valid
+                </Badge>
+                <Badge variant="outline">{consentedCount} consented</Badge>
+                {errorRows.length > 0 && (
+                  <Badge variant="destructive" className="gap-1">
+                    <AlertTriangle className="h-3 w-3" /> {errorRows.length} need attention
+                  </Badge>
+                )}
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -301,22 +365,28 @@ export const BulkTraineeImportDialog = ({
                 onClick={() => setRows((p) => p.map((r) => ({ ...r, consented: true })))}>
                 Tick all consented
               </Button>
-              <Button size="sm" variant="ghost" className="gap-1"
-                onClick={() => downloadAttendanceSheetPdf({
-                  cohort, includeSummary: true,
-                  department, course: isTrainer ? undefined : course, date: consentDate,
-                  purposes: allPurposes.filter((p) => purposes.includes(p.code)).map((p) => p.label_en),
-                  rows: rows.map((r) => ({ full_name: r.full_name, id_number: r.id_number, course: r.course })),
-                })}>
-                <Printer className="h-4 w-4" /> Generate consent pack
+              <Select value={splitBy} onValueChange={(v) => setSplitBy(v as typeof splitBy)}>
+                <SelectTrigger className="h-8 w-[190px] text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">One combined sheet</SelectItem>
+                  <SelectItem value="department">Separate sheet per department</SelectItem>
+                  {!isTrainer && <SelectItem value="course">Separate sheet per course</SelectItem>}
+                </SelectContent>
+              </Select>
+              <Button size="sm" variant="ghost" className="gap-1" onClick={() => openPreview(true)}>
+                <Eye className="h-4 w-4" /> Preview consent pack
+              </Button>
+              <Button size="sm" variant="ghost" className="gap-1" onClick={() => openPreview(false)}>
+                <Printer className="h-4 w-4" /> Preview signing sheet
               </Button>
               <Button size="sm" variant="ghost" className="gap-1"
-                onClick={() => downloadAttendanceSheetPdf({
-                  cohort, department, course: isTrainer ? undefined : course, date: consentDate,
-                  purposes: allPurposes.filter((p) => purposes.includes(p.code)).map((p) => p.label_en),
-                  rows: rows.map((r) => ({ full_name: r.full_name, id_number: r.id_number, course: r.course })),
-                })}>
-                <Printer className="h-4 w-4" /> Print signing sheet
+                onClick={() => {
+                  const files = downloadSigningListCsv(validated, cohort, {
+                    splitBy, label: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
+                  });
+                  toast.success(`${files} CSV file(s) downloaded`);
+                }}>
+                <FileSpreadsheet className="h-4 w-4" /> Signing list CSV
               </Button>
               {errorRows.length > 0 && (
                 <Button size="sm" variant="ghost" className="gap-1" onClick={() => downloadRosterErrors(errorRows, cohort)}>
@@ -420,12 +490,32 @@ export const BulkTraineeImportDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-          <Button onClick={submit} disabled={saving}>
+          <Button onClick={submit} disabled={saving || errorRows.length > 0 || !validRows.length}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Import {validRows.length || ""} {isTrainer ? "trainer" : "trainee"}{validRows.length === 1 ? "" : "s"}
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {previewOptions && (
+        <ConsentPackPreviewDialog
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+          options={previewOptions}
+          onDownloadCsv={() => downloadSigningListCsv(validated, cohort, {
+            splitBy, label: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
+          })}
+          onDownloaded={() => logConsentAudit({
+            event_type: previewOptions.includeSummary ? "pack_generated" : "sheet_generated",
+            cohort,
+            scope: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
+            reference: batchName.trim() || undefined,
+            total_rows: previewOptions.rows?.length || 0,
+            consented_rows: consentedCount,
+            details: { split_by: splitBy, purposes: purposeLabels },
+          })}
+        />
+      )}
     </Dialog>
   );
 };

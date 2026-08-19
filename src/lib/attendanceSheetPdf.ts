@@ -15,7 +15,7 @@ export interface SheetRow {
 }
 
 export interface AttendanceSheetOptions {
-  department: string;
+  department?: string;
   course?: string;
   title?: string;
   date?: string;
@@ -26,6 +26,8 @@ export interface AttendanceSheetOptions {
   portalUrl?: string;
   /** Public verification link encoded in the QR (falls back to the portal). */
   verifyUrl?: string;
+  /** Batch or event id — turned into the public /verify/<code> QR link. */
+  verifyCode?: string;
   cohort?: Cohort;
   /** Prepend the consent summary / explanation page (full consent pack). */
   includeSummary?: boolean;
@@ -56,7 +58,7 @@ export const generateAttendanceSheetPdf = async (
   opts: AttendanceSheetOptions,
 ): Promise<Blob> => {
   const portalUrl = opts.portalUrl || PORTAL_URL;
-  const qrTarget = opts.verifyUrl || portalUrl;
+  const qrTarget = opts.verifyUrl || (opts.verifyCode ? `${portalUrl}/verify/${opts.verifyCode}` : portalUrl);
   const cohort: Cohort = opts.cohort || "trainee";
   const copy = COHORT_COPY[cohort];
   const isTrainer = cohort === "trainer";
