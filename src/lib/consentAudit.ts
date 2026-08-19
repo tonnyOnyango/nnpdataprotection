@@ -24,7 +24,7 @@ export const logConsentAudit = async (entry: ConsentAuditEntry) => {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await supabase.from("consent_pack_audit").insert({
+    const payload = {
       event_type: entry.event_type,
       cohort: entry.cohort ?? null,
       scope: entry.scope ?? null,
@@ -36,8 +36,9 @@ export const logConsentAudit = async (entry: ConsentAuditEntry) => {
       skipped_rows: entry.skipped_rows ?? 0,
       actor_id: user.id,
       actor_email: user.email ?? null,
-      details: entry.details ?? null,
-    });
+      details: (entry.details ?? null) as never,
+    };
+    await supabase.from("consent_pack_audit").insert(payload);
   } catch (e) {
     console.error("consent audit write failed", e);
   }
