@@ -21,6 +21,7 @@ import ConsentManager from '@/components/ConsentManager';
 import ROPAManager from '@/components/ROPAManager';
 import BreachManager from '@/components/BreachManager';
 import RetentionManager from '@/components/RetentionManager';
+import { PortalResetCard } from '@/components/PortalResetCard';
 import { Complaint, ComplaintStatus, ComplaintPriority, priorityLevels } from '@/types/complaint';
 import { getComplaints, getComplaintStats, getComplaintById, bulkUpdateComplaintStatus } from '@/lib/complaintStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -679,8 +680,9 @@ const AdminDashboard = () => {
             </TabsContent>
 
             {isAdmin && (
-              <TabsContent value="retention">
+              <TabsContent value="retention" className="space-y-6">
                 <RetentionManager />
+                <PortalResetCard />
               </TabsContent>
             )}
           </Tabs>
