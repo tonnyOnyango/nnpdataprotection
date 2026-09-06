@@ -45,6 +45,7 @@ import {
   FileDown,
   FileSpreadsheet,
   Printer,
+  QrCode,
 } from "lucide-react";
 import {
   DropdownMenu,
