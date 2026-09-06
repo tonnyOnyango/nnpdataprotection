@@ -58,6 +58,8 @@ import { PrintableConsentDialog } from "@/components/PrintableConsentDialog";
 import type { ConsentTemplate } from "@/lib/consentFormPdf";
 import { downloadConsentReceiptPdf } from "@/lib/consentReceiptPdf";
 import { BulkTraineeImportDialog } from "@/components/BulkTraineeImportDialog";
+import { EventQrDialog } from "@/components/EventQrDialog";
+import { ConsentActivityLog } from "@/components/ConsentActivityLog";
 import { CONSENT_METHODS, DEPARTMENTS, consentMethodLabel } from "@/lib/departments";
 import { downloadCsv } from "@/lib/rosterImport";
 import { downloadAttendanceSheetPdf } from "@/lib/attendanceSheetPdf";
@@ -185,6 +187,8 @@ const ConsentManager = () => {
     eventId?: string | null;
     template?: ConsentTemplate;
   }>({});
+
+  const [qrEvent, setQrEvent] = useState<TrainingEvent | null>(null);
 
   const openPrintDialog = (eventId?: string | null, template?: ConsentTemplate) => {
     setPrintDefaults({ eventId, template });
@@ -602,6 +606,14 @@ const ConsentManager = () => {
                       className="gap-1"
                     >
                       <Copy className="h-3 w-3" /> Link
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1"
+                      onClick={() => setQrEvent(ev)}
+                    >
+                      <QrCode className="h-3 w-3" /> QR
                     </Button>
                     <Button
                       variant="ghost"
@@ -1244,6 +1256,14 @@ const ConsentManager = () => {
         defaultEventId={printDefaults.eventId}
         defaultTemplate={printDefaults.template}
       />
+      <ConsentActivityLog />
+
+      <EventQrDialog
+        open={!!qrEvent}
+        onOpenChange={(o) => !o && setQrEvent(null)}
+        event={qrEvent}
+      />
+
       <BulkTraineeImportDialog
         open={bulkDialog}
         onOpenChange={setBulkDialog}
