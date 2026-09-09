@@ -1,8 +1,9 @@
 import type jsPDF from "jspdf";
 import coatOfArms from "@/assets/kenya-coat-of-arms.jpg";
-import polyLogo from "@/assets/nyamira-poly-logo.jpg";
+import polyLogoAsset from "@/assets/nyamira-polytechnic-logo.png.asset.json";
 
-export const INSTITUTION = "THE NYAMIRA NATIONAL POLYTECHNIC";
+export const INSTITUTION = "The Nyamira National Polytechnic";
+export const MOTTO = "Home of Innovation";
 export const POSTAL = "P.O BOX 382-40500, NYAMIRA";
 export const CONTACT_LINE =
   "Web: www.nyamirapoly.ac.ke  |  Email: info@nyamirapoly.ac.ke  |  Tel: 0794519220";
@@ -38,7 +39,7 @@ let cached: BrandAssets | null = null;
 
 export const loadBrandAssets = async (): Promise<BrandAssets> => {
   if (cached) return cached;
-  const [coat, logo] = await Promise.all([loadAsDataUrl(coatOfArms), loadAsDataUrl(polyLogo)]);
+  const [coat, logo] = await Promise.all([loadAsDataUrl(coatOfArms), loadAsDataUrl(polyLogoAsset.url)]);
   cached = { coat, logo };
   return cached;
 };
@@ -55,9 +56,9 @@ export const drawBrandedHeader = (
   subtitle?: string,
 ): number => {
   const pageW = doc.internal.pageSize.getWidth();
-  const logoSize = 20;
+  const logoSize = 24;
   try { if (brand.coat) doc.addImage(brand.coat, "JPEG", 14, 8, logoSize, logoSize); } catch { /* noop */ }
-  try { if (brand.logo) doc.addImage(brand.logo, "JPEG", pageW - 14 - logoSize, 8, logoSize, logoSize); } catch { /* noop */ }
+  try { if (brand.logo) doc.addImage(brand.logo, "PNG", pageW - 14 - logoSize, 6, logoSize, logoSize); } catch { /* noop */ }
 
   doc.setTextColor(0);
   doc.setFont("helvetica", "bold");
@@ -71,22 +72,26 @@ export const drawBrandedHeader = (
   );
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.text(INSTITUTION, pageW / 2, 20, { align: "center" });
+  doc.text(INSTITUTION.toUpperCase(), pageW / 2, 20, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
   doc.text(POSTAL, pageW / 2, 23.5, { align: "center" });
-  doc.text(CONTACT_LINE, pageW / 2, 26.5, { align: "center" });
+  doc.setFont("helvetica", "italic");
+  doc.text(MOTTO, pageW / 2, 26.5, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.text(CONTACT_LINE, pageW / 2, 29.5, { align: "center" });
 
   doc.setDrawColor(23, 58, 94);
   doc.setLineWidth(0.6);
-  doc.line(14, 29.5, pageW - 14, 29.5);
+  doc.line(14, 32.5, pageW - 14, 32.5);
   doc.setLineWidth(0.2);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   const titleLines = doc.splitTextToSize(title.toUpperCase(), pageW - 28);
-  doc.text(titleLines, pageW / 2, 35, { align: "center" });
-  let y = 35 + titleLines.length * 5;
+  doc.text(titleLines, pageW / 2, 38, { align: "center" });
+  let y = 38 + titleLines.length * 5;
 
   if (subtitle) {
     doc.setFont("helvetica", "normal");
