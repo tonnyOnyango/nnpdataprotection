@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import coatOfArms from "@/assets/kenya-coat-of-arms.jpg";
-import polyLogoAsset from "@/assets/nyamira-polytechnic-logo.png.asset.json";
+import polyLogoAsset from "@/assets/nyamira-polytechnic-official.png.asset.json";
 
 export type ConsentTemplate = "trainee" | "trainer" | "training";
 export type ConsentLang = "en" | "sw";

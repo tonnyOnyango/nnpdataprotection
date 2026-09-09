@@ -1,6 +1,6 @@
 import type jsPDF from "jspdf";
 import coatOfArms from "@/assets/kenya-coat-of-arms.jpg";
-import polyLogoAsset from "@/assets/nyamira-polytechnic-logo.png.asset.json";
+import polyLogoAsset from "@/assets/nyamira-polytechnic-official.png.asset.json";
 
 export const INSTITUTION = "The Nyamira National Polytechnic";
 export const MOTTO = "Home of Innovation";
