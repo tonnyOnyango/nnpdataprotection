@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import coatOfArms from "@/assets/kenya-coat-of-arms.jpg";
-import polyLogo from "@/assets/nyamira-poly-logo.jpg";
+import polyLogoAsset from "@/assets/nyamira-polytechnic-official.png.asset.json";
 
 export type ConsentTemplate = "trainee" | "trainer" | "training";
 export type ConsentLang = "en" | "sw";
@@ -263,7 +263,7 @@ const drawHeader = (doc: jsPDF, coatUrl: string, logoUrl: string) => {
   // Left: coat of arms
   try { doc.addImage(coatUrl, "JPEG", 15, 12, 22, 22); } catch { /* noop */ }
   // Right: poly logo
-  try { doc.addImage(logoUrl, "JPEG", pageWidth - 37, 12, 22, 22); } catch { /* noop */ }
+  try { doc.addImage(logoUrl, "PNG", pageWidth - 39, 9, 24, 24); } catch { /* noop */ }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
@@ -277,10 +277,11 @@ const drawHeader = (doc: jsPDF, coatUrl: string, logoUrl: string) => {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.text("P.O BOX 382-40500, NYAMIRA", pageWidth / 2, 28, { align: "center" });
-  doc.text("Web: www.nyamirapoly.ac.ke  |  Email: info@nyamirapoly.ac.ke  |  Tel: 0794519220", pageWidth / 2, 31.5, { align: "center" });
   doc.setFontSize(7);
   doc.setFont("helvetica", "italic");
-  doc.text("Republic of Kenya", pageWidth / 2, 35, { align: "center" });
+  doc.text("Home of Innovation", pageWidth / 2, 31.5, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.text("Web: www.nyamirapoly.ac.ke  |  Email: info@nyamirapoly.ac.ke  |  Tel: 0794519220", pageWidth / 2, 35, { align: "center" });
   // separator
   doc.setDrawColor(150);
   doc.line(15, 37, pageWidth - 15, 37);
@@ -467,7 +468,7 @@ const renderOne = async (
 export const generateConsentFormPdf = async (opts: ConsentFormOptions): Promise<Blob> => {
   const [coat, logo, qr] = await Promise.all([
     loadAsDataUrl(coatOfArms),
-    loadAsDataUrl(polyLogo),
+    loadAsDataUrl(polyLogoAsset.url),
     QRCode.toDataURL(opts.qrUrl, { margin: 1, width: 320, errorCorrectionLevel: "M" }),
   ]);
 
