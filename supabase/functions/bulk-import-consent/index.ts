@@ -304,6 +304,8 @@ Deno.serve(async (req) => {
       .from("consent_batches")
       .insert({
         name: batch.name,
+        cohort: batch.cohort,
+        status: "completed",
         department: batch.department || null,
         course: batch.course || null,
         consent_date: batch.consent_date,
