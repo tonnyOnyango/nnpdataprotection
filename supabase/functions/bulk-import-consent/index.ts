@@ -23,6 +23,7 @@ const Row = z.object({
 });
 
 const Body = z.object({
+  action: z.literal("import").optional(),
   batch: z.object({
     name: z.string().trim().min(2).max(200),
     cohort: z.enum(["trainee", "trainer"]).optional().default("trainee"),
@@ -35,6 +36,38 @@ const Body = z.object({
     notes: z.string().trim().max(2000).optional().default(""),
   }),
   rows: z.array(Row).min(1).max(2000),
+});
+
+/** Step 1 — save the uploaded list as a batch that is still awaiting signatures. */
+const PendingBody = z.object({
+  action: z.literal("save_pending"),
+  batch: z.object({
+    name: z.string().trim().min(2).max(200),
+    cohort: z.enum(["trainee", "trainer"]).optional().default("trainee"),
+    department: z.string().trim().max(200).optional().default(""),
+    course: z.string().trim().max(200).optional().default(""),
+    consent_date: z.string().min(1),
+    consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"]),
+    purposes: z.array(z.string().min(1)).min(1).max(20),
+    notes: z.string().trim().max(2000).optional().default(""),
+  }),
+  rows: z.array(z.object({
+    full_name: z.string().trim().min(2).max(200),
+    id_number: z.string().trim().min(1).max(50),
+    course: z.string().trim().max(200).optional().default(""),
+    department: z.string().trim().max(200).optional().default(""),
+  })).min(1).max(2000),
+});
+
+/** Step 2 — the signed register comes back; convert the signed people into consent records. */
+const FinaliseBody = z.object({
+  action: z.literal("finalise"),
+  batch_id: z.string().uuid(),
+  evidence_path: z.string().trim().min(1).max(500),
+  consent_date: z.string().min(1),
+  consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"])
+    .optional().default("signed_register"),
+  signed_row_ids: z.array(z.string().uuid()).min(1).max(2000),
 });
 
 Deno.serve(async (req) => {
