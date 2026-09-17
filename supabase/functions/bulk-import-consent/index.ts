@@ -23,6 +23,7 @@ const Row = z.object({
 });
 
 const Body = z.object({
+  action: z.literal("import").optional(),
   batch: z.object({
     name: z.string().trim().min(2).max(200),
     cohort: z.enum(["trainee", "trainer"]).optional().default("trainee"),
@@ -35,6 +36,38 @@ const Body = z.object({
     notes: z.string().trim().max(2000).optional().default(""),
   }),
   rows: z.array(Row).min(1).max(2000),
+});
+
+/** Step 1 — save the uploaded list as a batch that is still awaiting signatures. */
+const PendingBody = z.object({
+  action: z.literal("save_pending"),
+  batch: z.object({
+    name: z.string().trim().min(2).max(200),
+    cohort: z.enum(["trainee", "trainer"]).optional().default("trainee"),
+    department: z.string().trim().max(200).optional().default(""),
+    course: z.string().trim().max(200).optional().default(""),
+    consent_date: z.string().min(1),
+    consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"]),
+    purposes: z.array(z.string().min(1)).min(1).max(20),
+    notes: z.string().trim().max(2000).optional().default(""),
+  }),
+  rows: z.array(z.object({
+    full_name: z.string().trim().min(2).max(200),
+    id_number: z.string().trim().min(1).max(50),
+    course: z.string().trim().max(200).optional().default(""),
+    department: z.string().trim().max(200).optional().default(""),
+  })).min(1).max(2000),
+});
+
+/** Step 2 — the signed register comes back; convert the signed people into consent records. */
+const FinaliseBody = z.object({
+  action: z.literal("finalise"),
+  batch_id: z.string().uuid(),
+  evidence_path: z.string().trim().min(1).max(500),
+  consent_date: z.string().min(1),
+  consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"])
+    .optional().default("signed_register"),
+  signed_row_ids: z.array(z.string().uuid()).min(1).max(2000),
 });
 
 Deno.serve(async (req) => {
@@ -69,7 +102,177 @@ Deno.serve(async (req) => {
       return json({ error: "Only administrators or the Data Protection Officer can import consent batches." }, 403);
     }
 
-    const parsed = Body.safeParse(await req.json().catch(() => ({})));
+    const raw = await req.json().catch(() => ({}));
+    const action = (raw as { action?: string })?.action || "import";
+
+    const evidenceExists = async (path: string) => {
+      const slash = path.lastIndexOf("/");
+      const dir = slash > 0 ? path.slice(0, slash) : "";
+      const fileName = path.slice(slash + 1);
+      const { data, error } = await admin.storage.from("consent-records").list(dir, { search: fileName, limit: 1 });
+      return !error && !!data?.length;
+    };
+
+    // ---------------------------------------------------------------- save_pending
+    if (action === "save_pending") {
+      const p = PendingBody.safeParse(raw);
+      if (!p.success) return json({ error: p.error.flatten() }, 400);
+      const { batch: b, rows: people } = p.data;
+
+      const { data: batchRow, error: bErr } = await admin
+        .from("consent_batches")
+        .insert({
+          name: b.name,
+          cohort: b.cohort,
+          status: "awaiting_signatures",
+          department: b.department || null,
+          course: b.course || null,
+          consent_date: b.consent_date,
+          consent_method: b.consent_method,
+          purposes: b.purposes,
+          notes: b.notes || null,
+          total_rows: people.length,
+          consented_rows: 0,
+          skipped_rows: 0,
+          imported_by: userRes.user.id,
+          imported_by_email: userRes.user.email,
+        })
+        .select("id, reference")
+        .single();
+      if (bErr || !batchRow) {
+        console.error("[bulk-import-consent] pending batch insert failed", bErr?.message);
+        return json({ error: bErr?.message || "Could not save this list." }, 500);
+      }
+
+      const { error: rErr } = await admin.from("consent_batch_rows").insert(
+        people.map((r) => ({
+          batch_id: batchRow.id,
+          full_name: r.full_name,
+          id_number: r.id_number,
+          course: r.course || b.course || null,
+          department: r.department || b.department || null,
+        })),
+      );
+      if (rErr) {
+        console.error("[bulk-import-consent] pending rows insert failed", rErr.message);
+        await admin.from("consent_batches").delete().eq("id", batchRow.id);
+        return json({ error: rErr.message }, 500);
+      }
+
+      await admin.from("activity_log").insert({
+        entity_type: "consent_batch",
+        entity_id: batchRow.id,
+        action: "pending_saved",
+        actor_id: userRes.user.id,
+        actor_email: userRes.user.email,
+        details: { batch_name: b.name, reference: batchRow.reference, people: people.length, purposes: b.purposes },
+      });
+
+      console.log("[bulk-import-consent] pending batch saved", { batch_id: batchRow.id, rows: people.length });
+      return json({ ok: true, batch_id: batchRow.id, reference: batchRow.reference, saved: people.length });
+    }
+
+    // ------------------------------------------------------------------- finalise
+    if (action === "finalise") {
+      const p = FinaliseBody.safeParse(raw);
+      if (!p.success) return json({ error: p.error.flatten() }, 400);
+      const f = p.data;
+
+      if (!(await evidenceExists(f.evidence_path))) {
+        return json({ error: "Signed register evidence file was not found in storage." }, 400);
+      }
+
+      const { data: b, error: bErr } = await admin
+        .from("consent_batches").select("*").eq("id", f.batch_id).single();
+      if (bErr || !b) return json({ error: "Batch not found." }, 404);
+
+      const { data: pendingRows } = await admin
+        .from("consent_batch_rows").select("*").eq("batch_id", f.batch_id).eq("signed", false);
+      const chosen = (pendingRows || []).filter((r: { id: string }) => f.signed_row_ids.includes(r.id));
+      if (!chosen.length) return json({ error: "None of the selected people are still awaiting signature." }, 400);
+
+      const when = new Date(f.consent_date);
+      if (isNaN(when.getTime()) || when.getTime() > Date.now() + 86400000) {
+        return json({ error: "Invalid or future consent date." }, 400);
+      }
+
+      const subjectRole = b.cohort === "trainer" ? "trainer" : "student";
+      const created: { row_id: string; consent_id: string }[] = [];
+      const failed: { row: string; reason: string }[] = [];
+
+      for (const r of chosen as Record<string, string>[]) {
+        const { data: ins, error: insErr } = await admin.from("consent_records").insert({
+          full_name: r.full_name,
+          id_number: r.id_number,
+          subject_role: subjectRole,
+          department: r.department || b.department || null,
+          course: r.course || b.course || null,
+          purposes: b.purposes,
+          withdrawn_purposes: [],
+          legal_basis: "consent",
+          consent_text_version: "signed-register-v1",
+          language: "en",
+          capture_method: f.consent_method,
+          consent_method: f.consent_method,
+          consented: true,
+          evidence_path: f.evidence_path,
+          scanned_form_path: f.evidence_path,
+          status: "active",
+          granted_at: when.toISOString(),
+          notes: `Signed register — batch "${b.name}" (${b.reference || ""})`,
+          batch_id: b.id,
+          created_by: userRes.user.id,
+        }).select("id").single();
+
+        if (insErr || !ins) {
+          failed.push({ row: r.id_number, reason: insErr?.message || "Insert failed" });
+          continue;
+        }
+        created.push({ row_id: r.id, consent_id: ins.id });
+        await admin.from("consent_batch_rows").update({
+          signed: true, signed_at: when.toISOString(), consent_record_id: ins.id,
+        }).eq("id", r.id);
+      }
+
+      const { count: stillPending } = await admin
+        .from("consent_batch_rows")
+        .select("id", { count: "exact", head: true })
+        .eq("batch_id", b.id)
+        .eq("signed", false);
+
+      await admin.from("consent_batches").update({
+        evidence_path: f.evidence_path,
+        consented_rows: (b.consented_rows || 0) + created.length,
+        status: (stillPending || 0) === 0 ? "completed" : "partially_signed",
+      }).eq("id", b.id);
+
+      await admin.from("activity_log").insert({
+        entity_type: "consent_batch",
+        entity_id: b.id,
+        action: "signatures_recorded",
+        actor_id: userRes.user.id,
+        actor_email: userRes.user.email,
+        details: {
+          batch_name: b.name, reference: b.reference, evidence_path: f.evidence_path,
+          recorded: created.length, failed: failed.length, still_pending: stillPending || 0,
+        },
+      });
+
+      console.log("[bulk-import-consent] signatures recorded", {
+        batch_id: b.id, created: created.length, failed: failed.length, pending: stillPending || 0,
+      });
+
+      return json({
+        ok: true,
+        batch_id: b.id,
+        recorded: created.length,
+        failed,
+        still_pending: stillPending || 0,
+        status: (stillPending || 0) === 0 ? "completed" : "partially_signed",
+      });
+    }
+
+    const parsed = Body.safeParse(raw);
     if (!parsed.success) {
       return json({ error: parsed.error.flatten() }, 400);
     }
@@ -101,6 +304,8 @@ Deno.serve(async (req) => {
       .from("consent_batches")
       .insert({
         name: batch.name,
+        cohort: batch.cohort,
+        status: "completed",
         department: batch.department || null,
         course: batch.course || null,
         consent_date: batch.consent_date,
