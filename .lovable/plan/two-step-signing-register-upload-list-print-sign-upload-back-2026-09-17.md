@@ -13,6 +13,7 @@ Today the bulk import does everything in one sitting: you must have the scanned 
 ## Step 1 — Save the list as a pending batch
 
 In the existing bulk import dialog, a new primary action: **Save list and get register**.
+
 - Saves the batch details (name, cohort, department, course, purposes, date) and every valid row.
 - No scanned evidence required at this stage.
 - The batch is marked *Awaiting signatures* and gets a reference number shown on the register.
@@ -21,6 +22,7 @@ In the existing bulk import dialog, a new primary action: **Save list and get re
 ## Step 2 — The unsigned register
 
 Downloaded from the pending batch (the current branded landscape sheet, unchanged in look), always including the explanation pages before the signature grid:
+
 - Who the data controller is and how to reach the Data Protection Officer.
 - What personal data is collected, and sensitive data listed separately with its own consent line so it is never bundled.
 - The exact purposes being consented to, listed one by one.
@@ -29,6 +31,7 @@ Downloaded from the pending batch (the current branded landscape sheet, unchange
 - A declaration above the grid: signing means they have read the explanation.
 - Grid columns: #, Full name, Admission/PF number, Course or Department, Consent Y/N, Signature, Date.
 - Batch reference and page numbers on every page so the scan can be matched back.
+- Always allow downloads per department and even per course
 
 ## Step 3 — Pending batches list
 
@@ -37,6 +40,7 @@ A new **Awaiting signatures** section on the Consent Records screen showing each
 ## Step 4 — Record the signed register
 
 Opening a pending batch shows the saved people with a Signed / Not signed toggle per row, plus "tick all signed", and requires the scanned register (PDF or image, max 15 MB) before saving.
+
 - Signed rows become full consent records linked to the batch and the scan, with consent date and method.
 - Unsigned rows stay pending in the batch so you can chase them and upload a second sheet later; nothing is recorded as a refusal.
 - A batch closes automatically once no one is left pending; partially signed batches stay open and show "12 of 40 signed".
