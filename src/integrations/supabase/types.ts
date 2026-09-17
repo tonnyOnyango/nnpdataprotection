@@ -371,8 +371,66 @@ export type Database = {
           },
         ]
       }
+      consent_batch_rows: {
+        Row: {
+          batch_id: string
+          consent_record_id: string | null
+          course: string | null
+          created_at: string
+          department: string | null
+          full_name: string
+          id: string
+          id_number: string
+          signed: boolean
+          signed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          batch_id: string
+          consent_record_id?: string | null
+          course?: string | null
+          created_at?: string
+          department?: string | null
+          full_name: string
+          id?: string
+          id_number: string
+          signed?: boolean
+          signed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string
+          consent_record_id?: string | null
+          course?: string | null
+          created_at?: string
+          department?: string | null
+          full_name?: string
+          id?: string
+          id_number?: string
+          signed?: boolean
+          signed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_batch_rows_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "consent_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_batch_rows_consent_record_id_fkey"
+            columns: ["consent_record_id"]
+            isOneToOne: false
+            referencedRelation: "consent_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consent_batches: {
         Row: {
+          cohort: string
           consent_date: string
           consent_method: string
           consented_rows: number
@@ -386,11 +444,14 @@ export type Database = {
           name: string
           notes: string | null
           purposes: string[]
+          reference: string | null
           skipped_rows: number
+          status: string
           total_rows: number
           updated_at: string
         }
         Insert: {
+          cohort?: string
           consent_date?: string
           consent_method?: string
           consented_rows?: number
@@ -404,11 +465,14 @@ export type Database = {
           name: string
           notes?: string | null
           purposes?: string[]
+          reference?: string | null
           skipped_rows?: number
+          status?: string
           total_rows?: number
           updated_at?: string
         }
         Update: {
+          cohort?: string
           consent_date?: string
           consent_method?: string
           consented_rows?: number
@@ -422,7 +486,9 @@ export type Database = {
           name?: string
           notes?: string | null
           purposes?: string[]
+          reference?: string | null
           skipped_rows?: number
+          status?: string
           total_rows?: number
           updated_at?: string
         }
