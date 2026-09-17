@@ -49,8 +49,9 @@ const toCsv = (rows: Record<string, unknown>[]): string => {
 };
 
 const Body = z.object({
-  action: z.enum(["archive", "reset"]),
+  action: z.enum(["archive", "reset", "provision_super_admin"]),
   confirm: z.string().optional(),
+  email: z.string().email().optional(),
 });
 
 const listAll = async (admin: ReturnType<typeof createClient>, bucket: string, prefix = ""): Promise<string[]> => {
@@ -97,7 +98,42 @@ Deno.serve(async (req) => {
 
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return json({ error: "Invalid request" }, 400);
-  const { action, confirm } = parsed.data;
+  const { action, confirm, email } = parsed.data;
+
+  if (action === "provision_super_admin") {
+    if (!email || email.toLowerCase() !== "sysadmin@nyamirapoly.ac.ke") {
+      return json({ error: "The approved system administrator email is required" }, 400);
+    }
+
+    const { data: existingUsers, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (listError) return json({ error: `Could not check administrator account: ${listError.message}` }, 500);
+    let target = existingUsers.users.find((candidate) => candidate.email?.toLowerCase() === email.toLowerCase());
+    let invited = false;
+
+    if (!target) {
+      const { data: invitedUser, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        redirectTo: "https://nnpdataprotection.lovable.app/auth",
+        data: { full_name: "System Administrator" },
+      });
+      if (inviteError || !invitedUser.user) {
+        return json({ error: `Could not invite administrator: ${inviteError?.message || "unknown error"}` }, 500);
+      }
+      target = invitedUser.user;
+      invited = true;
+    }
+
+    const { error: roleError } = await admin.from("user_roles").upsert(
+      [
+        { user_id: target.id, role: "admin" },
+        { user_id: target.id, role: "dpo" },
+      ],
+      { onConflict: "user_id,role", ignoreDuplicates: true },
+    );
+    if (roleError) return json({ error: `Could not assign administrator access: ${roleError.message}` }, 500);
+
+    console.log(`reset-portal: full administrator access granted to ${email} by ${user.email}`);
+    return json({ ok: true, email, roles: ["admin", "dpo"], invited });
+  }
 
   if (action === "archive") {
     const zip = new JSZip();
