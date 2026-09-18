@@ -111,6 +111,7 @@ export const generateAttendanceSheetPdf = async (
     };
 
     body(copy.intro);
+    if (opts.reference) body(`Batch reference: ${opts.reference}`);
     if (opts.event) {
       heading("Event");
       body(`${opts.event.name} — ${opts.event.event_date}${opts.event.location ? `, ${opts.event.location}` : ""}`);
@@ -246,7 +247,7 @@ export const generateAttendanceSheetPdf = async (
 
   drawBrandedFooters(
     doc,
-    `${DPO_FOOTER}  •  Retain this signed sheet and attach the scan to the consent batch in the portal.`,
+    `${DPO_FOOTER}${opts.reference ? `  •  Batch ${opts.reference}` : ""}  •  Retain this signed sheet and attach the scan to the consent batch in the portal.`,
   );
   return doc.output("blob");
 };
