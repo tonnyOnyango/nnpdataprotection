@@ -191,6 +191,7 @@ const ConsentManager = () => {
   }>({});
 
   const [qrEvent, setQrEvent] = useState<TrainingEvent | null>(null);
+  const [pendingRefresh, setPendingRefresh] = useState(0);
 
   const openPrintDialog = (eventId?: string | null, template?: ConsentTemplate) => {
     setPrintDefaults({ eventId, template });
