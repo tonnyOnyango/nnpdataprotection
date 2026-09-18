@@ -514,7 +514,11 @@ export const BulkTraineeImportDialog = ({
 
         {/* Step 3: evidence */}
         <div className="rounded-md border p-3 space-y-2">
-          <div className="text-sm font-medium">3. Scanned signed register *</div>
+          <div className="text-sm font-medium">3. Scanned signed register</div>
+          <p className="text-xs text-muted-foreground">
+            Only needed if the register has already been signed. If you are printing it for signing,
+            use "Save list and get register" below and attach the scan when it comes back.
+          </p>
           <p className="text-xs text-muted-foreground">
             Required by the Data Protection Act 2019 — a ticked box alone is not a record of consent.
             Stored privately and linked to every record in this batch. PDF or image, max 15 MB.
