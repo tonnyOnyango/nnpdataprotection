@@ -1271,7 +1271,7 @@ const ConsentManager = () => {
       <BulkTraineeImportDialog
         open={bulkDialog}
         onOpenChange={setBulkDialog}
-        onImported={load}
+        onImported={() => { load(); setPendingRefresh((n) => n + 1); }}
       />
     </div>
   );
