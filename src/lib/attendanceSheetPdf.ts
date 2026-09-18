@@ -177,6 +177,13 @@ export const generateAttendanceSheetPdf = async (
     }
     doc.text(`Date: ${opts.date || new Date().toISOString().slice(0, 10)}`, pageW - left - 55, y + 2);
     y += 7;
+    if (opts.reference) {
+      doc.setFontSize(8.5);
+      doc.setFont("helvetica", "bold");
+      doc.text(`Batch reference: ${opts.reference}`, left, y);
+      doc.setFont("helvetica", "normal");
+      y += 5;
+    }
 
     const introWidth = pageW - left * 2 - 36;
     const who = isTrainer ? "trainer / staff" : isEvent ? "participant" : "trainee";
