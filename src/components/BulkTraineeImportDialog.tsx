@@ -546,11 +546,16 @@ export const BulkTraineeImportDialog = ({
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="flex-col gap-2 sm:flex-row">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-          <Button onClick={submit} disabled={saving || errorRows.length > 0 || !validRows.length}>
+          <Button variant="secondary" onClick={submit}
+            disabled={saving || errorRows.length > 0 || !validRows.length}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Import {validRows.length || ""} {isTrainer ? "trainer" : "trainee"}{validRows.length === 1 ? "" : "s"}
+            Already signed — import now
+          </Button>
+          <Button onClick={savePending} disabled={saving || errorRows.length > 0 || !validRows.length}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save list and get register
           </Button>
         </DialogFooter>
       </DialogContent>
