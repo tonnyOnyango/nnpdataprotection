@@ -35,6 +35,8 @@ export interface AttendanceSheetOptions {
   splitBy?: "department" | "course" | "none";
   /** Training / event context, used for event signing sheets. */
   event?: { name: string; event_date: string; location?: string | null; organizer?: string | null };
+  /** Batch reference (CB-YYYY-NNNN) printed on every page so scans can be matched back. */
+  reference?: string;
 }
 
 const A4_LANDSCAPE = { unit: "mm", format: "a4", orientation: "landscape" } as const;
