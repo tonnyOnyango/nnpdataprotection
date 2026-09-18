@@ -1257,6 +1257,7 @@ const ConsentManager = () => {
         defaultEventId={printDefaults.eventId}
         defaultTemplate={printDefaults.template}
       />
+      <PendingBatchesCard refreshKey={pendingRefresh} onChanged={load} />
       <ConsentActivityLog />
 
       <EventQrDialog
