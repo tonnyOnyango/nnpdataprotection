@@ -158,6 +158,60 @@ export const BulkTraineeImportDialog = ({
     setBatchName(""); setCourse(""); setNotes("");
   };
 
+  /** Step 1 of the paper workflow — save the list, sign later. */
+  const savePending = async () => {
+    if (!batchName.trim()) return toast.error("Give this batch a name");
+    if (errorRows.length) return toast.error(`Fix ${errorRows.length} row error(s) first`);
+    if (!validRows.length) return toast.error("Add at least one valid row");
+    if (!purposes.length) return toast.error("Select at least one processing purpose");
+
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("bulk-import-consent", {
+        body: {
+          action: "save_pending",
+          batch: {
+            name: batchName.trim(),
+            cohort,
+            department,
+            course: isTrainer ? "" : course,
+            consent_date: consentDate,
+            consent_method: method,
+            purposes,
+            notes,
+          },
+          rows: validRows.map((r) => ({
+            full_name: r.full_name,
+            id_number: r.id_number,
+            course: isTrainer ? "" : r.course,
+            department: r.department || department,
+          })),
+        },
+      });
+      if (error) throw new Error(error.message);
+      const res = data as { error?: unknown; batch_id: string; reference: string; saved: number };
+      if (res?.error) throw new Error(JSON.stringify(res.error));
+
+      logConsentAudit({
+        event_type: "batch_pending_saved",
+        cohort,
+        scope: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
+        reference: res.reference || batchName.trim(),
+        batch_id: res.batch_id,
+        total_rows: res.saved,
+        details: { purposes, consent_date: consentDate },
+      });
+      toast.success(`Saved as ${res.reference} — download the register from "Awaiting signatures"`);
+      reset();
+      onImported();
+      onOpenChange(false);
+    } catch (e) {
+      toast.error((e as Error).message || "Could not save this list");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const submit = async () => {
     if (!batchName.trim()) return toast.error("Give this batch a name");
     if (errorRows.length) return toast.error(`Fix ${errorRows.length} row error(s) before importing`);
