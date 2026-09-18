@@ -4,7 +4,10 @@ import type { Cohort } from "@/lib/consentPackContent";
 export type ConsentAuditEvent =
   | "roster_imported"
   | "pack_generated"
-  | "sheet_generated";
+  | "sheet_generated"
+  | "batch_pending_saved"
+  | "register_downloaded"
+  | "signatures_recorded";
 
 export interface ConsentAuditEntry {
   event_type: ConsentAuditEvent;
@@ -75,6 +78,9 @@ export const AUDIT_EVENT_LABELS: Record<string, string> = {
   roster_imported: "Roster imported",
   pack_generated: "Consent pack generated",
   sheet_generated: "Signing sheet generated",
+  batch_pending_saved: "List saved — awaiting signatures",
+  register_downloaded: "Unsigned register downloaded",
+  signatures_recorded: "Signed register recorded",
   verification_viewed: "Verification page viewed",
   portal_reset: "Portal reset",
 };

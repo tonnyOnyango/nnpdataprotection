@@ -61,6 +61,7 @@ import { downloadConsentReceiptPdf } from "@/lib/consentReceiptPdf";
 import { BulkTraineeImportDialog } from "@/components/BulkTraineeImportDialog";
 import { EventQrDialog } from "@/components/EventQrDialog";
 import { ConsentActivityLog } from "@/components/ConsentActivityLog";
+import { PendingBatchesCard } from "@/components/PendingBatchesCard";
 import { CONSENT_METHODS, DEPARTMENTS, consentMethodLabel } from "@/lib/departments";
 import { downloadCsv } from "@/lib/rosterImport";
 import { downloadAttendanceSheetPdf } from "@/lib/attendanceSheetPdf";
@@ -190,6 +191,7 @@ const ConsentManager = () => {
   }>({});
 
   const [qrEvent, setQrEvent] = useState<TrainingEvent | null>(null);
+  const [pendingRefresh, setPendingRefresh] = useState(0);
 
   const openPrintDialog = (eventId?: string | null, template?: ConsentTemplate) => {
     setPrintDefaults({ eventId, template });
@@ -1257,6 +1259,7 @@ const ConsentManager = () => {
         defaultEventId={printDefaults.eventId}
         defaultTemplate={printDefaults.template}
       />
+      <PendingBatchesCard refreshKey={pendingRefresh} onChanged={load} />
       <ConsentActivityLog />
 
       <EventQrDialog
@@ -1268,7 +1271,7 @@ const ConsentManager = () => {
       <BulkTraineeImportDialog
         open={bulkDialog}
         onOpenChange={setBulkDialog}
-        onImported={load}
+        onImported={() => { load(); setPendingRefresh((n) => n + 1); }}
       />
     </div>
   );

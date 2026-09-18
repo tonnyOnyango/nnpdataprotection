@@ -158,6 +158,60 @@ export const BulkTraineeImportDialog = ({
     setBatchName(""); setCourse(""); setNotes("");
   };
 
+  /** Step 1 of the paper workflow — save the list, sign later. */
+  const savePending = async () => {
+    if (!batchName.trim()) return toast.error("Give this batch a name");
+    if (errorRows.length) return toast.error(`Fix ${errorRows.length} row error(s) first`);
+    if (!validRows.length) return toast.error("Add at least one valid row");
+    if (!purposes.length) return toast.error("Select at least one processing purpose");
+
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("bulk-import-consent", {
+        body: {
+          action: "save_pending",
+          batch: {
+            name: batchName.trim(),
+            cohort,
+            department,
+            course: isTrainer ? "" : course,
+            consent_date: consentDate,
+            consent_method: method,
+            purposes,
+            notes,
+          },
+          rows: validRows.map((r) => ({
+            full_name: r.full_name,
+            id_number: r.id_number,
+            course: isTrainer ? "" : r.course,
+            department: r.department || department,
+          })),
+        },
+      });
+      if (error) throw new Error(error.message);
+      const res = data as { error?: unknown; batch_id: string; reference: string; saved: number };
+      if (res?.error) throw new Error(JSON.stringify(res.error));
+
+      logConsentAudit({
+        event_type: "batch_pending_saved",
+        cohort,
+        scope: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
+        reference: res.reference || batchName.trim(),
+        batch_id: res.batch_id,
+        total_rows: res.saved,
+        details: { purposes, consent_date: consentDate },
+      });
+      toast.success(`Saved as ${res.reference} — download the register from "Awaiting signatures"`);
+      reset();
+      onImported();
+      onOpenChange(false);
+    } catch (e) {
+      toast.error((e as Error).message || "Could not save this list");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const submit = async () => {
     if (!batchName.trim()) return toast.error("Give this batch a name");
     if (errorRows.length) return toast.error(`Fix ${errorRows.length} row error(s) before importing`);
@@ -460,7 +514,11 @@ export const BulkTraineeImportDialog = ({
 
         {/* Step 3: evidence */}
         <div className="rounded-md border p-3 space-y-2">
-          <div className="text-sm font-medium">3. Scanned signed register *</div>
+          <div className="text-sm font-medium">3. Scanned signed register</div>
+          <p className="text-xs text-muted-foreground">
+            Only needed if the register has already been signed. If you are printing it for signing,
+            use "Save list and get register" below and attach the scan when it comes back.
+          </p>
           <p className="text-xs text-muted-foreground">
             Required by the Data Protection Act 2019 — a ticked box alone is not a record of consent.
             Stored privately and linked to every record in this batch. PDF or image, max 15 MB.
@@ -488,11 +546,16 @@ export const BulkTraineeImportDialog = ({
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="flex-col gap-2 sm:flex-row">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-          <Button onClick={submit} disabled={saving || errorRows.length > 0 || !validRows.length}>
+          <Button variant="secondary" onClick={submit}
+            disabled={saving || errorRows.length > 0 || !validRows.length}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Import {validRows.length || ""} {isTrainer ? "trainer" : "trainee"}{validRows.length === 1 ? "" : "s"}
+            Already signed — import now
+          </Button>
+          <Button onClick={savePending} disabled={saving || errorRows.length > 0 || !validRows.length}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save list and get register
           </Button>
         </DialogFooter>
       </DialogContent>

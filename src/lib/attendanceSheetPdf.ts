@@ -35,6 +35,8 @@ export interface AttendanceSheetOptions {
   splitBy?: "department" | "course" | "none";
   /** Training / event context, used for event signing sheets. */
   event?: { name: string; event_date: string; location?: string | null; organizer?: string | null };
+  /** Batch reference (CB-YYYY-NNNN) printed on every page so scans can be matched back. */
+  reference?: string;
 }
 
 const A4_LANDSCAPE = { unit: "mm", format: "a4", orientation: "landscape" } as const;
@@ -109,6 +111,7 @@ export const generateAttendanceSheetPdf = async (
     };
 
     body(copy.intro);
+    if (opts.reference) body(`Batch reference: ${opts.reference}`);
     if (opts.event) {
       heading("Event");
       body(`${opts.event.name} — ${opts.event.event_date}${opts.event.location ? `, ${opts.event.location}` : ""}`);
@@ -175,6 +178,13 @@ export const generateAttendanceSheetPdf = async (
     }
     doc.text(`Date: ${opts.date || new Date().toISOString().slice(0, 10)}`, pageW - left - 55, y + 2);
     y += 7;
+    if (opts.reference) {
+      doc.setFontSize(8.5);
+      doc.setFont("helvetica", "bold");
+      doc.text(`Batch reference: ${opts.reference}`, left, y);
+      doc.setFont("helvetica", "normal");
+      y += 5;
+    }
 
     const introWidth = pageW - left * 2 - 36;
     const who = isTrainer ? "trainer / staff" : isEvent ? "participant" : "trainee";
@@ -237,7 +247,7 @@ export const generateAttendanceSheetPdf = async (
 
   drawBrandedFooters(
     doc,
-    `${DPO_FOOTER}  •  Retain this signed sheet and attach the scan to the consent batch in the portal.`,
+    `${DPO_FOOTER}${opts.reference ? `  •  Batch ${opts.reference}` : ""}  •  Retain this signed sheet and attach the scan to the consent batch in the portal.`,
   );
   return doc.output("blob");
 };
