@@ -381,6 +381,7 @@ export type Database = {
           full_name: string
           id: string
           id_number: string
+          purpose_choices: string[]
           signed: boolean
           signed_at: string | null
           updated_at: string
@@ -394,6 +395,7 @@ export type Database = {
           full_name: string
           id?: string
           id_number: string
+          purpose_choices?: string[]
           signed?: boolean
           signed_at?: string | null
           updated_at?: string
@@ -407,6 +409,7 @@ export type Database = {
           full_name?: string
           id?: string
           id_number?: string
+          purpose_choices?: string[]
           signed?: boolean
           signed_at?: string | null
           updated_at?: string
@@ -437,6 +440,7 @@ export type Database = {
           course: string | null
           created_at: string
           department: string | null
+          dpo_contact: Json
           evidence_path: string | null
           id: string
           imported_by: string | null
@@ -458,6 +462,7 @@ export type Database = {
           course?: string | null
           created_at?: string
           department?: string | null
+          dpo_contact?: Json
           evidence_path?: string | null
           id?: string
           imported_by?: string | null
@@ -479,6 +484,7 @@ export type Database = {
           course?: string | null
           created_at?: string
           department?: string | null
+          dpo_contact?: Json
           evidence_path?: string | null
           id?: string
           imported_by?: string | null
@@ -542,6 +548,42 @@ export type Database = {
           scope?: string | null
           skipped_rows?: number
           total_rows?: number
+        }
+        Relationships: []
+      }
+      consent_pack_settings: {
+        Row: {
+          created_at: string
+          dpo_email: string
+          dpo_name: string
+          dpo_office: string
+          dpo_phone: string
+          id: string
+          setting_key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          dpo_email?: string
+          dpo_name?: string
+          dpo_office?: string
+          dpo_phone?: string
+          id?: string
+          setting_key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          dpo_email?: string
+          dpo_name?: string
+          dpo_office?: string
+          dpo_phone?: string
+          id?: string
+          setting_key?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
