@@ -14,7 +14,7 @@ The uploaded trainee pack shows three concrete problems: the QR verification lab
 ## 2. Record separate purpose choices per person
 
 - Replace the single Consent Y/N column with compact checkbox columns for each selected processing purpose.
-- Use short labels **P1–P6** in the landscape grid and print a clear purpose key above it, preventing horizontal overflow with the six currently active purposes.
+- Use short labels **P1–P6** in the landscape grid and print a clear purpose key above it, preventing horizontal overflow with the six currently active purposes. (Should only appear when selected during pack creation)
 - A tick means affirmative consent; a blank box means that purpose was not granted.
 - Keep Signature and Date columns, with full vertical and horizontal borders around every cell.
 - During signed-register upload, show the same purpose checkboxes for every person. Require at least one selected purpose for anyone marked as signed.
