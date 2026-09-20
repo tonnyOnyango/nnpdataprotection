@@ -138,7 +138,7 @@ export const generateAttendanceSheetPdf = async (
     copy.sensitive.forEach((c) => body(`•  ${c}`, 3));
 
     heading("4. Purposes you are consenting to");
-    purposeKeys.forEach((p) => body(`${p.key}  □  ${p.label}`, 3));
+    purposeKeys.forEach((p) => body(`${p.key}  [ ]  ${p.label}`, 3));
 
     heading("5. Legal basis and retention");
     body("Legal basis: your consent, given under section 32 of the Data Protection Act, 2019.");
@@ -217,7 +217,7 @@ export const generateAttendanceSheetPdf = async (
     doc.text(keyLines, left, introEnd);
     doc.setFont("helvetica", "normal");
     const tableStart = introEnd + keyLines.length * 3.2 + 3;
-    const purposeCells = purposeKeys.map(() => "□");
+    const purposeCells = purposeKeys.map(() => "");
     const filled = groupRowsList.length
       ? groupRowsList.map((r, i) => [
           String(i + 1),
@@ -258,7 +258,14 @@ export const generateAttendanceSheetPdf = async (
         [signatureIndex]: { cellWidth: 43 },
         [dateIndex]: { cellWidth: 24 },
       },
-      margin: { left, right: left, bottom: 30 },
+      margin: { top: 22, left, right: left, bottom: 30 },
+      didDrawCell: (data) => {
+        if (data.section !== "body" || data.column.index < 4 || data.column.index >= signatureIndex) return;
+        const box = 3.5;
+        doc.setDrawColor(40);
+        doc.setLineWidth(0.3);
+        doc.rect(data.cell.x + (data.cell.width - box) / 2, data.cell.y + (data.cell.height - box) / 2, box, box);
+      },
       didDrawPage: (data) => {
         if (data.pageNumber > 1) {
           doc.setFont("helvetica", "bold");

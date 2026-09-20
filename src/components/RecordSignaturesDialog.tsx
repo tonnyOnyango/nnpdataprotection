@@ -62,12 +62,16 @@ export const RecordSignaturesDialog = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, batch?.id]);
 
-  const toggle = (id: string, on: boolean) =>
+  const toggle = (id: string, on: boolean) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (on) next.add(id); else next.delete(id);
       return next;
     });
+    if (on && batch && !(purposeChoices[id]?.length)) {
+      setPurposeChoices((prev) => ({ ...prev, [id]: [...batch.purposes] }));
+    }
+  };
 
   const allSelected = useMemo(() => rows.length > 0 && selected.size === rows.length, [rows, selected]);
   const setAll = (on: boolean) => {
