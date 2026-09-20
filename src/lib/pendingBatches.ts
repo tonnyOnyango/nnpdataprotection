@@ -15,6 +15,14 @@ export interface PendingBatch {
   total_rows: number;
   consented_rows: number;
   created_at: string;
+  dpo_contact: DpoContact;
+}
+
+export interface DpoContact {
+  name: string;
+  email: string;
+  phone: string;
+  office: string;
 }
 
 export interface BatchRow {
@@ -26,6 +34,7 @@ export interface BatchRow {
   department: string | null;
   signed: boolean;
   signed_at: string | null;
+  purpose_choices: string[];
 }
 
 /** Batches saved from an uploaded list that are still waiting for signatures. */

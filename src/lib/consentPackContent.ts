@@ -23,7 +23,7 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
   trainee: {
     label: "Trainee",
     idLabel: "Admission no.",
-    title: "TRAINEE DATA PROTECTION CONSENT",
+    title: "Trainee Consent for Personal Data Processing",
     intro:
       "The Nyamira National Polytechnic, as data controller, seeks your consent under section 32 of the Data Protection Act, 2019 to collect and process your personal data for the purposes listed below. Providing this consent is voluntary and you may withdraw it at any time through the Data Protection Portal.",
     dataCategories: [
@@ -72,7 +72,7 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
   trainer: {
     label: "Trainer / Staff",
     idLabel: "PF no.",
-    title: "TRAINER / STAFF DATA PROTECTION CONSENT",
+    title: "Trainer/Staff Consent for Personal Data Processing",
     intro:
       "The Nyamira National Polytechnic, as data controller, seeks your consent under section 32 of the Data Protection Act, 2019 to collect and process your personal data as a trainer or member of staff for the purposes listed below. Providing this consent is voluntary and you may withdraw it at any time through the Data Protection Portal.",
     dataCategories: [
