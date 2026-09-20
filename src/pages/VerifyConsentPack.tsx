@@ -114,7 +114,7 @@ const VerifyConsentPack = () => {
           </Card>
 
           <Card>
-            <CardHeader className="pb-3"><CardTitle className="text-base">Consent categories</CardTitle></CardHeader>
+            <CardHeader className="pb-3"><CardTitle className="text-base">Processing purposes offered in this pack</CardTitle></CardHeader>
             <CardContent>
               <ul className="ml-5 list-disc space-y-1 text-sm text-muted-foreground">
                 {data.purposes.map((p) => <li key={p}>{p}</li>)}

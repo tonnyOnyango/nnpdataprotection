@@ -21,7 +21,7 @@ export const loadAsDataUrl = (src: string): Promise<string> =>
         canvas.width = img.naturalWidth;
         canvas.height = img.naturalHeight;
         canvas.getContext("2d")?.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL("image/jpeg", 0.92));
+        resolve(canvas.toDataURL("image/png"));
       } catch {
         resolve("");
       }
@@ -56,9 +56,9 @@ export const drawBrandedHeader = (
   subtitle?: string,
 ): number => {
   const pageW = doc.internal.pageSize.getWidth();
-  const logoSize = 24;
+  const logoSize = 26;
   try { if (brand.coat) doc.addImage(brand.coat, "JPEG", 14, 8, logoSize, logoSize); } catch { /* noop */ }
-  try { if (brand.logo) doc.addImage(brand.logo, "PNG", pageW - 14 - logoSize, 6, logoSize, logoSize); } catch { /* noop */ }
+  try { if (brand.logo) doc.addImage(brand.logo, "PNG", pageW - 14 - logoSize, 6, logoSize, logoSize, undefined, "FAST"); } catch { /* noop */ }
 
   doc.setTextColor(0);
   doc.setFont("helvetica", "bold");
@@ -71,27 +71,27 @@ export const drawBrandedHeader = (
     pageW / 2, 15.5, { align: "center" },
   );
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text(INSTITUTION.toUpperCase(), pageW / 2, 20, { align: "center" });
+  doc.setFontSize(14);
+  doc.text(INSTITUTION, pageW / 2, 21, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
-  doc.text(POSTAL, pageW / 2, 23.5, { align: "center" });
+  doc.text(POSTAL, pageW / 2, 25, { align: "center" });
   doc.setFont("helvetica", "italic");
-  doc.text(MOTTO, pageW / 2, 26.5, { align: "center" });
+  doc.text(MOTTO, pageW / 2, 28, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.5);
-  doc.text(CONTACT_LINE, pageW / 2, 29.5, { align: "center" });
+  doc.text(CONTACT_LINE, pageW / 2, 31, { align: "center" });
 
   doc.setDrawColor(23, 58, 94);
   doc.setLineWidth(0.6);
-  doc.line(14, 32.5, pageW - 14, 32.5);
+  doc.line(14, 34, pageW - 14, 34);
   doc.setLineWidth(0.2);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   const titleLines = doc.splitTextToSize(title.toUpperCase(), pageW - 28);
-  doc.text(titleLines, pageW / 2, 38, { align: "center" });
-  let y = 38 + titleLines.length * 5;
+  doc.text(titleLines, pageW / 2, 40, { align: "center" });
+  let y = 40 + titleLines.length * 5;
 
   if (subtitle) {
     doc.setFont("helvetica", "normal");
@@ -114,13 +114,14 @@ export const drawBrandedFooters = (doc: jsPDF, note?: string) => {
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
     doc.setDrawColor(180);
-    doc.line(14, pageH - 12, pageW - 14, pageH - 12);
+    doc.line(14, pageH - 16, pageW - 14, pageH - 16);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(6.5);
+    doc.setFontSize(6.2);
     doc.setTextColor(110);
-    doc.text(note || DPO_FOOTER, 14, pageH - 8);
-    doc.text(`Generated ${stamp}`, pageW / 2, pageH - 8, { align: "center" });
-    doc.text(`Page ${i} of ${total}`, pageW - 14, pageH - 8, { align: "right" });
+    const noteLines = doc.splitTextToSize(note || DPO_FOOTER, pageW - 28);
+    doc.text(noteLines.slice(0, 1), 14, pageH - 12);
+    doc.text(`Generated ${stamp}`, 14, pageH - 7);
+    doc.text(`Page ${i} of ${total}`, pageW - 14, pageH - 7, { align: "right" });
     doc.setTextColor(0);
   }
 };

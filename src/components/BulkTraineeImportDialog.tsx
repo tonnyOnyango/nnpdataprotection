@@ -30,6 +30,8 @@ const ALLOWED_EVIDENCE = ["application/pdf", "image/png", "image/jpeg", "image/j
 const DEFAULT_PURPOSES = ["academic_records", "government_reporting", "photos_videos"];
 
 interface Purpose { code: string; label_en: string }
+interface DpoContact { name: string; email: string; phone: string; office: string }
+const EMPTY_DPO: DpoContact = { name: "", email: "", phone: "", office: "" };
 
 const emptyRow = (defaults: { department: string; course: string; date: string; method: string }): RosterRow => ({
   full_name: "",
@@ -58,6 +60,8 @@ export const BulkTraineeImportDialog = ({
   const [purposes, setPurposes] = useState<string[]>(DEFAULT_PURPOSES);
   const [notes, setNotes] = useState("");
   const [allPurposes, setAllPurposes] = useState<Purpose[]>([]);
+  const [dpoContact, setDpoContact] = useState<DpoContact>(EMPTY_DPO);
+  const [saveDpoDefaults, setSaveDpoDefaults] = useState(false);
 
   const [rows, setRows] = useState<RosterRow[]>([]);
   const [pasteText, setPasteText] = useState("");
@@ -76,12 +80,18 @@ export const BulkTraineeImportDialog = ({
 
   useEffect(() => {
     if (!open) return;
-    supabase
-      .from("consent_purposes")
-      .select("code,label_en")
-      .eq("is_active", true)
-      .order("display_order")
-      .then(({ data }) => setAllPurposes((data as Purpose[]) || []));
+    Promise.all([
+      supabase.from("consent_purposes").select("code,label_en").eq("is_active", true).order("display_order"),
+      supabase.from("consent_pack_settings").select("dpo_name,dpo_email,dpo_phone,dpo_office").eq("setting_key", "default").maybeSingle(),
+    ]).then(([purposeRes, settingsRes]) => {
+      setAllPurposes((purposeRes.data as Purpose[]) || []);
+      if (settingsRes.data) setDpoContact({
+        name: settingsRes.data.dpo_name,
+        email: settingsRes.data.dpo_email,
+        phone: settingsRes.data.dpo_phone,
+        office: settingsRes.data.dpo_office,
+      });
+    });
   }, [open]);
 
   const validated = useMemo(() => validateRoster(rows, cohort, existingIds), [rows, cohort, existingIds]);
@@ -98,6 +108,7 @@ export const BulkTraineeImportDialog = ({
     course: isTrainer ? undefined : course,
     date: consentDate,
     purposes: purposeLabels,
+    dpoContact,
     splitBy,
     rows: validated.map((r) => ({
       full_name: r.full_name,
@@ -156,6 +167,22 @@ export const BulkTraineeImportDialog = ({
   const reset = () => {
     setRows([]); setPasteText(""); setEvidence(null); setResult(null);
     setBatchName(""); setCourse(""); setNotes("");
+    setSaveDpoDefaults(false);
+  };
+
+  const saveDpoSettings = async () => {
+    if (!saveDpoDefaults) return;
+    const { data: user } = await supabase.auth.getUser();
+    if (!user.user) throw new Error("Sign in again to save DPO defaults");
+    const { error } = await supabase.from("consent_pack_settings").upsert({
+      setting_key: "default",
+      dpo_name: dpoContact.name.trim(),
+      dpo_email: dpoContact.email.trim(),
+      dpo_phone: dpoContact.phone.trim(),
+      dpo_office: dpoContact.office.trim(),
+      updated_by: user.user.id,
+    }, { onConflict: "setting_key" });
+    if (error) throw new Error(`Could not save DPO defaults: ${error.message}`);
   };
 
   /** Step 1 of the paper workflow — save the list, sign later. */
@@ -178,6 +205,7 @@ export const BulkTraineeImportDialog = ({
             consent_date: consentDate,
             consent_method: method,
             purposes,
+            dpo_contact: dpoContact,
             notes,
           },
           rows: validRows.map((r) => ({
@@ -191,6 +219,7 @@ export const BulkTraineeImportDialog = ({
       if (error) throw new Error(error.message);
       const res = data as { error?: unknown; batch_id: string; reference: string; saved: number };
       if (res?.error) throw new Error(JSON.stringify(res.error));
+      await saveDpoSettings();
 
       logConsentAudit({
         event_type: "batch_pending_saved",
@@ -241,6 +270,7 @@ export const BulkTraineeImportDialog = ({
             consent_method: method,
             evidence_path: path,
             purposes,
+            dpo_contact: dpoContact,
             notes,
           },
           rows: validRows.map((r) => ({
@@ -256,6 +286,7 @@ export const BulkTraineeImportDialog = ({
       });
       if (error) throw new Error(error.message);
       if ((data as { error?: unknown })?.error) throw new Error(JSON.stringify((data as { error: unknown }).error));
+      await saveDpoSettings();
 
       const res = data as { imported: number; skipped: RosterRow[]; failed: unknown[] };
       setResult({ imported: res.imported, skipped: res.skipped || [], failed: (res.failed || []).length });
@@ -339,6 +370,20 @@ export const BulkTraineeImportDialog = ({
               </SelectContent>
             </Select>
           </div>
+        </div>
+
+        <div className="rounded-md border p-3 space-y-3">
+          <Label className="text-sm">Data Protection Officer contact shown on this pack</Label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input value={dpoContact.name} onChange={(e) => setDpoContact((p) => ({ ...p, name: e.target.value }))} placeholder="DPO full name" />
+            <Input type="email" value={dpoContact.email} onChange={(e) => setDpoContact((p) => ({ ...p, email: e.target.value }))} placeholder="DPO email" />
+            <Input value={dpoContact.phone} onChange={(e) => setDpoContact((p) => ({ ...p, phone: e.target.value }))} placeholder="DPO telephone" />
+            <Input value={dpoContact.office} onChange={(e) => setDpoContact((p) => ({ ...p, office: e.target.value }))} placeholder="Office or address (optional)" />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={saveDpoDefaults} onCheckedChange={(v) => setSaveDpoDefaults(v === true)} />
+            Save these as the defaults for future consent packs
+          </label>
         </div>
 
         {/* Purposes */}

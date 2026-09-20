@@ -64,6 +64,7 @@ export const PendingBatchesCard = ({ refreshKey, onChanged }: { refreshKey?: num
         course: batch.course || undefined,
         date: batch.consent_date,
         purposes: (batch.purposes || []).map((c) => labels[c] || c),
+        dpoContact: batch.dpo_contact || undefined,
         splitBy,
         rows: pending.map((r) => ({
           full_name: r.full_name,

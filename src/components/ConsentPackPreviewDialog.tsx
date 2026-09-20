@@ -80,7 +80,7 @@ export const ConsentPackPreviewDialog = ({
               </ul>
             </div>
             <div>
-              <div className="font-medium">Purposes consented to</div>
+              <div className="font-medium">Purposes offered for individual selection</div>
               <ul className="ml-4 list-disc text-muted-foreground">
                 {purposes.map((p) => <li key={p}>{p}</li>)}
               </ul>
@@ -107,12 +107,13 @@ export const ConsentPackPreviewDialog = ({
                     <TableHead>Full name</TableHead>
                     <TableHead>{copy.idLabel}</TableHead>
                     <TableHead>{cohort === "trainer" ? "Department" : "Course"}</TableHead>
+                    {purposes.map((p, index) => <TableHead key={p} className="w-10 text-center">P{index + 1}</TableHead>)}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
+                      <TableCell colSpan={4 + purposes.length} className="text-center text-sm text-muted-foreground">
                         Blank sheet — ruled rows will be printed for signing.
                       </TableCell>
                     </TableRow>
@@ -122,6 +123,7 @@ export const ConsentPackPreviewDialog = ({
                       <TableCell>{r.full_name}</TableCell>
                       <TableCell>{r.id_number}</TableCell>
                       <TableCell>{cohort === "trainer" ? r.department : r.course}</TableCell>
+                      {purposes.map((p) => <TableCell key={p} className="text-center">□</TableCell>)}
                     </TableRow>
                   ))}
                 </TableBody>
