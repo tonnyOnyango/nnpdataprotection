@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
 
   const { data: batch } = await admin
     .from("consent_batches")
-    .select("id,name,department,course,consent_date,consent_method,purposes,total_rows,consented_rows")
+    .select("id,name,reference,cohort,department,course,consent_date,consent_method,purposes,total_rows,consented_rows")
     .eq("id", code)
     .maybeSingle();
 
@@ -56,8 +56,8 @@ Deno.serve(async (req) => {
   if (batch) {
     payload = {
       kind: "batch",
-      reference: batch.name,
-      cohort: batch.course ? "Trainees" : "Trainers / Staff",
+      reference: batch.reference || batch.name,
+      cohort: batch.cohort === "trainer" ? "Trainer/Staff Consent for Personal Data Processing" : "Trainee Consent for Personal Data Processing",
       department: batch.department,
       course: batch.course,
       consent_date: batch.consent_date,

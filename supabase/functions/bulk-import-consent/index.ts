@@ -12,6 +12,13 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+const DpoContact = z.object({
+  name: z.string().trim().max(200).optional().default(""),
+  email: z.string().trim().email().or(z.literal("")).optional().default(""),
+  phone: z.string().trim().max(50).optional().default(""),
+  office: z.string().trim().max(300).optional().default(""),
+});
+
 const Row = z.object({
   full_name: z.string().trim().min(2).max(200),
   id_number: z.string().trim().min(1).max(50),
@@ -33,6 +40,7 @@ const Body = z.object({
     consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"]),
     evidence_path: z.string().trim().min(1, "Signed register evidence is required").max(500),
     purposes: z.array(z.string().min(1)).min(1).max(20),
+    dpo_contact: DpoContact.optional().default({}),
     notes: z.string().trim().max(2000).optional().default(""),
   }),
   rows: z.array(Row).min(1).max(2000),
@@ -49,6 +57,7 @@ const PendingBody = z.object({
     consent_date: z.string().min(1),
     consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"]),
     purposes: z.array(z.string().min(1)).min(1).max(20),
+    dpo_contact: DpoContact.optional().default({}),
     notes: z.string().trim().max(2000).optional().default(""),
   }),
   rows: z.array(z.object({
@@ -67,7 +76,10 @@ const FinaliseBody = z.object({
   consent_date: z.string().min(1),
   consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"])
     .optional().default("signed_register"),
-  signed_row_ids: z.array(z.string().uuid()).min(1).max(2000),
+  signed_rows: z.array(z.object({
+    row_id: z.string().uuid(),
+    purposes: z.array(z.string().min(1)).min(1).max(20),
+  })).min(1).max(2000),
 });
 
 Deno.serve(async (req) => {
@@ -130,6 +142,7 @@ Deno.serve(async (req) => {
           consent_date: b.consent_date,
           consent_method: b.consent_method,
           purposes: b.purposes,
+          dpo_contact: b.dpo_contact,
           notes: b.notes || null,
           total_rows: people.length,
           consented_rows: 0,
@@ -188,8 +201,13 @@ Deno.serve(async (req) => {
 
       const { data: pendingRows } = await admin
         .from("consent_batch_rows").select("*").eq("batch_id", f.batch_id).eq("signed", false);
-      const chosen = (pendingRows || []).filter((r: { id: string }) => f.signed_row_ids.includes(r.id));
+      const choices = new Map(f.signed_rows.map((r) => [r.row_id, r.purposes]));
+      const allowedPurposes = new Set((b.purposes || []) as string[]);
+      const invalidChoice = f.signed_rows.find((r) => r.purposes.some((purpose) => !allowedPurposes.has(purpose)));
+      if (invalidChoice) return json({ error: "A selected purpose is not part of this consent pack." }, 400);
+      const chosen = (pendingRows || []).filter((r: { id: string }) => choices.has(r.id));
       if (!chosen.length) return json({ error: "None of the selected people are still awaiting signature." }, 400);
+      if (chosen.length !== f.signed_rows.length) return json({ error: "One or more selected rows do not belong to this pending batch." }, 400);
 
       const when = new Date(f.consent_date);
       if (isNaN(when.getTime()) || when.getTime() > Date.now() + 86400000) {
@@ -207,7 +225,7 @@ Deno.serve(async (req) => {
           subject_role: subjectRole,
           department: r.department || b.department || null,
           course: r.course || b.course || null,
-          purposes: b.purposes,
+          purposes: choices.get(r.id) || [],
           withdrawn_purposes: [],
           legal_basis: "consent",
           consent_text_version: "signed-register-v1",
@@ -231,6 +249,7 @@ Deno.serve(async (req) => {
         created.push({ row_id: r.id, consent_id: ins.id });
         await admin.from("consent_batch_rows").update({
           signed: true, signed_at: when.toISOString(), consent_record_id: ins.id,
+          purpose_choices: choices.get(r.id) || [],
         }).eq("id", r.id);
       }
 
@@ -254,7 +273,8 @@ Deno.serve(async (req) => {
         actor_email: userRes.user.email,
         details: {
           batch_name: b.name, reference: b.reference, evidence_path: f.evidence_path,
-          recorded: created.length, failed: failed.length, still_pending: stillPending || 0,
+           recorded: created.length, failed: failed.length, still_pending: stillPending || 0,
+           purpose_specific: true,
         },
       });
 
@@ -312,6 +332,7 @@ Deno.serve(async (req) => {
         consent_method: batch.consent_method,
         evidence_path: batch.evidence_path,
         purposes: batch.purposes,
+        dpo_contact: batch.dpo_contact,
         notes: batch.notes || null,
         imported_by: userRes.user.id,
         imported_by_email: userRes.user.email,
