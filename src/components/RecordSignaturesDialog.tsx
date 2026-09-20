@@ -34,6 +34,8 @@ export const RecordSignaturesDialog = ({
   const today = new Date().toISOString().slice(0, 10);
   const [rows, setRows] = useState<BatchRow[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [purposeChoices, setPurposeChoices] = useState<Record<string, string[]>>({});
+  const [purposeLabels, setPurposeLabels] = useState<Record<string, string>>({});
   const [evidence, setEvidence] = useState<File | null>(null);
   const [consentDate, setConsentDate] = useState(today);
   const [loading, setLoading] = useState(false);
@@ -43,10 +45,19 @@ export const RecordSignaturesDialog = ({
     if (!open || !batch) return;
     setLoading(true);
     setSelected(new Set());
+    setPurposeChoices({});
     setEvidence(null);
     setConsentDate(batch.consent_date || today);
-    fetchBatchRows(batch.id)
-      .then((r) => setRows(r.filter((x) => !x.signed)))
+    Promise.all([
+      fetchBatchRows(batch.id),
+      supabase.from("consent_purposes").select("code,label_en").in("code", batch.purposes || []),
+    ])
+      .then(([r, p]) => {
+        const pending = r.filter((x) => !x.signed);
+        setRows(pending);
+        setPurposeChoices(Object.fromEntries(pending.map((x) => [x.id, x.purpose_choices || []])));
+        setPurposeLabels(Object.fromEntries(((p.data as { code: string; label_en: string }[]) || []).map((x) => [x.code, x.label_en])));
+      })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, batch?.id]);
@@ -59,10 +70,22 @@ export const RecordSignaturesDialog = ({
     });
 
   const allSelected = useMemo(() => rows.length > 0 && selected.size === rows.length, [rows, selected]);
+  const setAll = (on: boolean) => {
+    setSelected(on ? new Set(rows.map((r) => r.id)) : new Set());
+    if (on && batch) setPurposeChoices(Object.fromEntries(rows.map((r) => [r.id, [...batch.purposes]])));
+  };
+  const togglePurpose = (rowId: string, code: string, on: boolean) => {
+    setPurposeChoices((prev) => {
+      const current = prev[rowId] || [];
+      return { ...prev, [rowId]: on ? Array.from(new Set([...current, code])) : current.filter((p) => p !== code) };
+    });
+  };
 
   const submit = async () => {
     if (!batch) return;
     if (!selected.size) return toast.error("Tick the people who signed the register");
+    const missing = Array.from(selected).filter((id) => !(purposeChoices[id]?.length));
+    if (missing.length) return toast.error("Choose at least one consent purpose for every person marked as signed");
     if (!evidence) return toast.error("Attach the scanned signed register — consent needs evidence");
     if (evidence.size > MAX_EVIDENCE_BYTES) return toast.error("Evidence file must be under 15 MB");
     if (!ALLOWED_EVIDENCE.includes(evidence.type)) return toast.error("Evidence must be a PDF or image");
@@ -83,7 +106,7 @@ export const RecordSignaturesDialog = ({
           evidence_path: path,
           consent_date: consentDate,
           consent_method: batch.consent_method || "signed_register",
-          signed_row_ids: Array.from(selected),
+          signed_rows: Array.from(selected).map((row_id) => ({ row_id, purposes: purposeChoices[row_id] || [] })),
         },
       });
       if (error) throw new Error(error.message);
@@ -146,7 +169,7 @@ export const RecordSignaturesDialog = ({
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))}
+            onClick={() => setAll(!allSelected)}
           >
             {allSelected ? "Clear all" : "Tick all signed"}
           </Button>
@@ -160,13 +183,14 @@ export const RecordSignaturesDialog = ({
                 <TableHead>Full name</TableHead>
                 <TableHead>ID / Admission no.</TableHead>
                 <TableHead>Course / Department</TableHead>
+                {(batch?.purposes || []).map((p, index) => <TableHead key={p} className="w-14 text-center">P{index + 1}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground">Loading…</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4 + (batch?.purposes.length || 0)} className="text-center text-sm text-muted-foreground">Loading…</TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground">Everyone in this batch has already signed.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4 + (batch?.purposes.length || 0)} className="text-center text-sm text-muted-foreground">Everyone in this batch has already signed.</TableCell></TableRow>
               ) : rows.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>
@@ -175,11 +199,26 @@ export const RecordSignaturesDialog = ({
                   <TableCell>{r.full_name}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.id_number}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.course || r.department || "—"}</TableCell>
+                   {(batch?.purposes || []).map((p) => (
+                     <TableCell key={p} className="text-center">
+                       <Checkbox
+                         aria-label={`${purposeLabels[p] || p} for ${r.full_name}`}
+                         checked={(purposeChoices[r.id] || []).includes(p)}
+                         disabled={!selected.has(r.id)}
+                         onCheckedChange={(v) => togglePurpose(r.id, p, v === true)}
+                       />
+                     </TableCell>
+                   ))}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
+        {!!batch?.purposes.length && (
+          <div className="grid gap-1 rounded-md border p-3 text-xs sm:grid-cols-2">
+            {batch.purposes.map((p, index) => <div key={p}><strong>P{index + 1}</strong>: {purposeLabels[p] || p.replace(/_/g, " ")}</div>)}
+          </div>
+        )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
