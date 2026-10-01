@@ -166,13 +166,7 @@ export const RecordSignaturesDialog = ({
               <CheckCircle2 className="h-3 w-3" /> {selected.size} of {rows.length} ticked
             </Badge>
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setAll(!allSelected)}
-          >
-            {allSelected ? "Clear all" : "Tick all signed"}
-          </Button>
+          {allSelected && <Button size="sm" variant="ghost" onClick={() => setAll(false)}>Clear all</Button>}
         </div>
 
         <div className="max-h-80 overflow-auto rounded-md border">

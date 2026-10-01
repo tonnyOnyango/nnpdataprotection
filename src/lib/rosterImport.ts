@@ -212,7 +212,7 @@ const csvHeaders = (cohort: Cohort = "trainee") => [
   idLabelFor(cohort),
   "Course",
   "Department",
-  "Consent (Yes/No)",
+   "Signed on returned register (Yes/No)",
   "Consent date",
   "Consent method",
 ];
@@ -237,8 +237,8 @@ export const downloadCsv = (
 
 export const downloadRosterTemplate = (cohort: Cohort = "trainee") => {
   const sample = cohort === "trainer"
-    ? ["John Otieno", "PF/2019/0345", "", "Computing & Informatics", "Yes", new Date().toISOString().slice(0, 10), "Signed Register"]
-    : ["Jane Wanjiku", "NNP/2024/0001", "Diploma in Information Communication Technology", "Computing & Informatics", "Yes", new Date().toISOString().slice(0, 10), "Signed Register"];
+    ? ["John Otieno", "PF/2019/0345", "", "Computing & Informatics", "No", new Date().toISOString().slice(0, 10), "Signed Register"]
+    : ["Jane Wanjiku", "NNP/2024/0001", "Diploma in Information Communication Technology", "Computing & Informatics", "No", new Date().toISOString().slice(0, 10), "Signed Register"];
   downloadCsv(`${cohort}-roster-template.csv`, csvHeaders(cohort), [sample]);
 };
 
