@@ -105,9 +105,12 @@ export const generateAttendanceSheetPdf = async (
       const { x, y: cy } = place(lines.length * 3.6 + 1.4);
       doc.text(lines, x + indent, cy);
     };
-    const heading = (text: string) => {
+    const heading = (text: string, followingHeight = 10) => {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9);
+      if (colY + 6 + followingHeight > pageH - 20) {
+        if (col === 0) { col = 1; colY = top; } else { doc.addPage(); col = 0; colY = top; }
+      }
       const { x, y: cy } = place(6);
       doc.text(text, x, cy + 2.5);
     };
@@ -140,7 +143,7 @@ export const generateAttendanceSheetPdf = async (
     heading("4. Purposes you are consenting to");
     purposeKeys.forEach((p) => body(`${p.key}  [ ]  ${p.label}`, 3));
 
-    heading("5. Legal basis and retention");
+    heading("5. Legal basis and retention", 25);
     body("Legal basis: your consent, given under section 32 of the Data Protection Act, 2019.");
     copy.retention.forEach((c) => body(`•  ${c}`, 3));
 
@@ -230,8 +233,9 @@ export const generateAttendanceSheetPdf = async (
         ])
       : Array.from({ length: opts.blankRows ?? 18 }, (_, i) => [String(i + 1), "", "", "", ...purposeCells, "", ""]);
 
+    const availableWidth = pageW - left * 2;
     const fixedWidth = 10 + 55 + 34 + 42 + 43 + 24;
-    const purposeWidth = Math.max(9, Math.min(13, (pageW - left * 2 - fixedWidth) / Math.max(1, purposeKeys.length)));
+    const purposeWidth = (availableWidth - fixedWidth) / Math.max(1, purposeKeys.length);
     const purposeColumnStyles = Object.fromEntries(
       purposeKeys.map((_, i) => [4 + i, { cellWidth: purposeWidth, halign: "center" as const }]),
     );
@@ -259,6 +263,7 @@ export const generateAttendanceSheetPdf = async (
         [dateIndex]: { cellWidth: 24 },
       },
       margin: { top: 22, left, right: left, bottom: 30 },
+      rowPageBreak: "avoid",
       didDrawCell: (data) => {
         if (data.section !== "body" || data.column.index < 4 || data.column.index >= signatureIndex) return;
         const box = 3.5;

@@ -68,15 +68,11 @@ export const RecordSignaturesDialog = ({
       if (on) next.add(id); else next.delete(id);
       return next;
     });
-    if (on && batch && !(purposeChoices[id]?.length)) {
-      setPurposeChoices((prev) => ({ ...prev, [id]: [...batch.purposes] }));
-    }
   };
 
   const allSelected = useMemo(() => rows.length > 0 && selected.size === rows.length, [rows, selected]);
   const setAll = (on: boolean) => {
     setSelected(on ? new Set(rows.map((r) => r.id)) : new Set());
-    if (on && batch) setPurposeChoices(Object.fromEntries(rows.map((r) => [r.id, [...batch.purposes]])));
   };
   const togglePurpose = (rowId: string, code: string, on: boolean) => {
     setPurposeChoices((prev) => {
@@ -148,7 +144,7 @@ export const RecordSignaturesDialog = ({
           <DialogTitle>Record signed register</DialogTitle>
           <DialogDescription>
             {batch?.name}{batch?.reference ? ` · ${batch.reference}` : ""} — tick everyone who signed the
-            printed register, then attach the scan. People left unticked stay on the pending list.
+            printed register, select only the purposes they ticked, then attach the scan. People left unticked stay on the pending list.
           </DialogDescription>
         </DialogHeader>
 
