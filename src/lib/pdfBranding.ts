@@ -1,6 +1,6 @@
 import type jsPDF from "jspdf";
 import coatOfArms from "@/assets/kenya-coat-of-arms.jpg";
-import polyLogoAsset from "@/assets/nyamira-polytechnic-official.png.asset.json";
+import printCrest from "@/assets/nyamira-crest-print.png";
 
 export const INSTITUTION = "The Nyamira National Polytechnic";
 export const MOTTO = "Home of Innovation";
@@ -39,7 +39,7 @@ let cached: BrandAssets | null = null;
 
 export const loadBrandAssets = async (): Promise<BrandAssets> => {
   if (cached) return cached;
-  const [coat, logo] = await Promise.all([loadAsDataUrl(coatOfArms), loadAsDataUrl(polyLogoAsset.url)]);
+  const [coat, logo] = await Promise.all([loadAsDataUrl(coatOfArms), loadAsDataUrl(printCrest)]);
   cached = { coat, logo };
   return cached;
 };

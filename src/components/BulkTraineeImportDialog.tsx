@@ -38,7 +38,7 @@ const emptyRow = (defaults: { department: string; course: string; date: string; 
   id_number: "",
   course: defaults.course,
   department: defaults.department,
-  consented: true,
+  consented: false,
   consent_date: defaults.date,
   consent_method: defaults.method,
 });
@@ -97,7 +97,6 @@ export const BulkTraineeImportDialog = ({
   const validated = useMemo(() => validateRoster(rows, cohort, existingIds), [rows, cohort, existingIds]);
   const errorRows = validated.filter((r) => r.error);
   const validRows = validated.filter((r) => !r.error);
-  const consentedCount = validRows.filter((r) => r.consented).length;
 
   const purposeLabels = allPurposes.filter((p) => purposes.includes(p.code)).map((p) => p.label_en);
 
@@ -247,6 +246,7 @@ export const BulkTraineeImportDialog = ({
     if (!validRows.length) return toast.error("Add at least one valid row");
     if (!purposes.length) return toast.error("Select at least one processing purpose");
     if (!evidence) return toast.error("Upload the scanned signed register — consent needs evidence");
+    if (!validRows.some((r) => r.consented)) return toast.error("Mark only the people whose signatures and purpose choices appear on the scanned register");
     if (evidence.size > MAX_EVIDENCE_BYTES) return toast.error("Evidence file must be under 15 MB");
     if (!ALLOWED_EVIDENCE.includes(evidence.type)) return toast.error("Evidence must be a PDF or image");
 
@@ -423,7 +423,7 @@ export const BulkTraineeImportDialog = ({
             </div>
             <p className="text-xs text-muted-foreground">
               Columns detected automatically: full name, {isTrainer ? "PF / staff number" : "admission number"},
-              {isTrainer ? "" : " course,"} department, consent, consent date, consent method.
+               {isTrainer ? "" : " course,"} department. Signature choices are recorded after the signed sheet returns.
             </p>
           </div>
           <div className="rounded-md border p-3 space-y-2">
@@ -447,7 +447,7 @@ export const BulkTraineeImportDialog = ({
                 <Badge variant="secondary" className="gap-1">
                   <CheckCircle2 className="h-3 w-3" /> {validRows.length} valid
                 </Badge>
-                <Badge variant="outline">{consentedCount} consented</Badge>
+                 <Badge variant="outline">{validRows.length} awaiting signature</Badge>
                 {errorRows.length > 0 && (
                   <Badge variant="destructive" className="gap-1">
                     <AlertTriangle className="h-3 w-3" /> {errorRows.length} need attention
@@ -459,10 +459,6 @@ export const BulkTraineeImportDialog = ({
               <Button size="sm" variant="ghost" className="gap-1"
                 onClick={() => setRows((p) => [...p, emptyRow({ department, course, date: consentDate, method })])}>
                 <Plus className="h-4 w-4" /> Add row
-              </Button>
-              <Button size="sm" variant="ghost" className="gap-1"
-                onClick={() => setRows((p) => p.map((r) => ({ ...r, consented: true })))}>
-                Tick all consented
               </Button>
               <Select value={splitBy} onValueChange={(v) => setSplitBy(v as typeof splitBy)}>
                 <SelectTrigger className="h-8 w-[190px] text-xs"><SelectValue /></SelectTrigger>
@@ -503,7 +499,7 @@ export const BulkTraineeImportDialog = ({
                   <TableHead>Full name</TableHead>
                   <TableHead>{copy.idLabel}</TableHead>
                   {!isTrainer && <TableHead>Course</TableHead>}
-                  <TableHead className="w-24">Consent</TableHead>
+                   <TableHead className="w-24">Signed</TableHead>
                   <TableHead className="w-36">Date</TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
@@ -537,7 +533,7 @@ export const BulkTraineeImportDialog = ({
                     <TableCell>
                       <label className="flex items-center gap-2 text-xs">
                         <Checkbox checked={r.consented} onCheckedChange={(v) => update(i, { consented: v === true })} />
-                        {r.consented ? "Yes" : "No"}
+                         {r.consented ? "Yes" : "Pending"}
                       </label>
                     </TableCell>
                     <TableCell>
@@ -593,11 +589,6 @@ export const BulkTraineeImportDialog = ({
 
         <DialogFooter className="flex-col gap-2 sm:flex-row">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-          <Button variant="secondary" onClick={submit}
-            disabled={saving || errorRows.length > 0 || !validRows.length}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Already signed — import now
-          </Button>
           <Button onClick={savePending} disabled={saving || errorRows.length > 0 || !validRows.length}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save list and get register
@@ -619,7 +610,7 @@ export const BulkTraineeImportDialog = ({
             scope: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
             reference: batchName.trim() || undefined,
             total_rows: previewOptions.rows?.length || 0,
-            consented_rows: consentedCount,
+             consented_rows: 0,
             details: { split_by: splitBy, purposes: purposeLabels },
           })}
         />
