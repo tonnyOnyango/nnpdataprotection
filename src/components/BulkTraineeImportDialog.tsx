@@ -610,7 +610,7 @@ export const BulkTraineeImportDialog = ({
             scope: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
             reference: batchName.trim() || undefined,
             total_rows: previewOptions.rows?.length || 0,
-            consented_rows: consentedCount,
+             consented_rows: 0,
             details: { split_by: splitBy, purposes: purposeLabels },
           })}
         />

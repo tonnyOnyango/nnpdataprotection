@@ -140,7 +140,7 @@ export const generateAttendanceSheetPdf = async (
     body("Collected only where necessary and consented to separately — never bundled with the general consent:");
     copy.sensitive.forEach((c) => body(`•  ${c}`, 3));
 
-    heading("4. Purposes you are consenting to");
+     heading("4. Purposes offered for individual consent");
     purposeKeys.forEach((p) => body(`${p.key}  [ ]  ${p.label}`, 3));
 
     heading("5. Legal basis and retention", 25);
