@@ -42,9 +42,6 @@ const HEADER_MAP: Record<string, keyof RosterRow> = {
   "course name": "course",
   department: "department",
   dept: "department",
-  consent: "consented",
-  consented: "consented",
-  "consent (yes/no)": "consented",
   "consent date": "consent_date",
   "date of consent": "consent_date",
   "consent method": "consent_method",
@@ -53,10 +50,6 @@ const HEADER_MAP: Record<string, keyof RosterRow> = {
 
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
-const truthy = (v: unknown) => {
-  const s = norm(v);
-  return ["yes", "y", "true", "1", "consented", "signed", "✓", "x"].includes(s);
-};
 
 const toIsoDate = (v: unknown, fallback: string): string => {
   if (v === null || v === undefined || v === "") return fallback;
@@ -116,7 +109,8 @@ const rowsFromMatrix = (matrix: unknown[][], defaults: RosterDefaults): RosterRo
         id_number: String(raw.id_number ?? "").trim(),
         course: String(raw.course ?? "").trim() || defaults.course,
         department: String(raw.department ?? "").trim() || defaults.department,
-        consented: raw.consented === undefined ? false : truthy(raw.consented),
+        // A roster cannot establish consent. Only a returned signed register can.
+        consented: false,
         consent_date: toIsoDate(raw.consent_date, defaults.consent_date),
         consent_method: methodFrom(raw.consent_method, defaults.consent_method),
       };
