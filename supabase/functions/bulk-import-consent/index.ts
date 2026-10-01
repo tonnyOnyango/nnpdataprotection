@@ -116,6 +116,7 @@ Deno.serve(async (req) => {
 
     const raw = await req.json().catch(() => ({}));
     const action = (raw as { action?: string })?.action || "import";
+    if (action === "import") return json({ error: "Save the roster first, then record individual purpose choices from the signed register." }, 400);
 
     const evidenceExists = async (path: string) => {
       const slash = path.lastIndexOf("/");
@@ -130,6 +131,8 @@ Deno.serve(async (req) => {
       const p = PendingBody.safeParse(raw);
       if (!p.success) return json({ error: p.error.flatten() }, 400);
       const { batch: b, rows: people } = p.data;
+      const { data: validPurposes } = await admin.from("consent_purposes").select("code").eq("is_active", true).in("code", b.purposes);
+      if ((validPurposes || []).length !== new Set(b.purposes).size) return json({ error: "Select only active processing purposes." }, 400);
 
       const { data: batchRow, error: bErr } = await admin
         .from("consent_batches")
@@ -202,6 +205,7 @@ Deno.serve(async (req) => {
       const { data: pendingRows } = await admin
         .from("consent_batch_rows").select("*").eq("batch_id", f.batch_id).eq("signed", false);
       const choices = new Map(f.signed_rows.map((r) => [r.row_id, r.purposes]));
+      if (choices.size !== f.signed_rows.length || f.signed_rows.some((r) => new Set(r.purposes).size !== r.purposes.length)) return json({ error: "Duplicate rows or purpose choices are not allowed." }, 400);
       const allowedPurposes = new Set((b.purposes || []) as string[]);
       const invalidChoice = f.signed_rows.find((r) => r.purposes.some((purpose) => !allowedPurposes.has(purpose)));
       if (invalidChoice) return json({ error: "A selected purpose is not part of this consent pack." }, 400);

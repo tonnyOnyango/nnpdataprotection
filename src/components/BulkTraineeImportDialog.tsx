@@ -589,11 +589,6 @@ export const BulkTraineeImportDialog = ({
 
         <DialogFooter className="flex-col gap-2 sm:flex-row">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-          <Button variant="secondary" onClick={submit}
-            disabled={saving || errorRows.length > 0 || !validRows.length}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Already signed — import now
-          </Button>
           <Button onClick={savePending} disabled={saving || errorRows.length > 0 || !validRows.length}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save list and get register
