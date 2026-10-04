@@ -104,7 +104,8 @@ Deno.serve(async (req) => {
       const p = PendingBody.safeParse(raw);
       if (!p.success) return json({ error: p.error.flatten() }, 400);
       const { batch: b, rows: people } = p.data;
-      const { data: validPurposes } = await admin.from("consent_purposes").select("code").eq("is_active", true).in("code", b.purposes);
+       if (new Set(b.purposes).size !== b.purposes.length) return json({ error: "Duplicate processing purposes are not allowed." }, 400);
+       const { data: validPurposes } = await admin.from("consent_purposes").select("code").eq("is_active", true).in("code", b.purposes);
       if ((validPurposes || []).length !== new Set(b.purposes).size) return json({ error: "Select only active processing purposes." }, 400);
 
       const { data: batchRow, error: bErr } = await admin
@@ -167,13 +168,14 @@ Deno.serve(async (req) => {
       if (!p.success) return json({ error: p.error.flatten() }, 400);
       const f = p.data;
 
-      if (!(await evidenceExists(f.evidence_path))) {
+       if (!f.evidence_path.startsWith("registers/") || !(await evidenceExists(f.evidence_path))) {
         return json({ error: "Signed register evidence file was not found in storage." }, 400);
       }
 
       const { data: b, error: bErr } = await admin
         .from("consent_batches").select("*").eq("id", f.batch_id).single();
-      if (bErr || !b) return json({ error: "Batch not found." }, 404);
+       if (bErr || !b) return json({ error: "Batch not found." }, 404);
+       if (b.status !== "awaiting_signatures" && b.status !== "partially_signed") return json({ error: "This batch is no longer awaiting signatures." }, 400);
 
       const { data: pendingRows } = await admin
         .from("consent_batch_rows").select("*").eq("batch_id", f.batch_id).eq("signed", false);
@@ -187,7 +189,7 @@ Deno.serve(async (req) => {
       if (chosen.length !== f.signed_rows.length) return json({ error: "One or more selected rows do not belong to this pending batch." }, 400);
 
       const when = new Date(f.consent_date);
-      if (isNaN(when.getTime()) || when.getTime() > Date.now() + 86400000) {
+       if (isNaN(when.getTime()) || when.getTime() > Date.now()) {
         return json({ error: "Invalid or future consent date." }, 400);
       }
 

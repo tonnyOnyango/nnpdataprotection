@@ -214,8 +214,6 @@ export const BulkTraineeImportDialog = ({
       if (error) throw new Error(error.message);
       const res = data as { error?: unknown; batch_id: string; reference: string; saved: number };
       if (res?.error) throw new Error(JSON.stringify(res.error));
-      await saveDpoSettings();
-
       logConsentAudit({
         event_type: "batch_pending_saved",
         cohort,
@@ -226,6 +224,11 @@ export const BulkTraineeImportDialog = ({
         details: { purposes, consent_date: consentDate },
       });
       toast.success(`Saved as ${res.reference} — download the register from "Awaiting signatures"`);
+       try {
+         await saveDpoSettings();
+       } catch (settingsError) {
+         toast.warning((settingsError as Error).message || "DPO defaults were not updated; this register still has the contact details you entered");
+       }
       reset();
       onImported();
       onOpenChange(false);
