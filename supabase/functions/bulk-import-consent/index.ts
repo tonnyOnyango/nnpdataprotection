@@ -28,7 +28,7 @@ const PendingBody = z.object({
     department: z.string().trim().max(200).optional().default(""),
     course: z.string().trim().max(200).optional().default(""),
     consent_date: z.string().min(1),
-    consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"]),
+     consent_method: z.literal("signed_register"),
     purposes: z.array(z.string().min(1)).min(1).max(20),
     dpo_contact: DpoContact.optional().default({}),
     notes: z.string().trim().max(2000).optional().default(""),
@@ -47,8 +47,7 @@ const FinaliseBody = z.object({
   batch_id: z.string().uuid(),
   evidence_path: z.string().trim().min(1).max(500),
   consent_date: z.string().min(1),
-  consent_method: z.enum(["signed_register", "online_form", "scanned_form", "digital_signature"])
-    .optional().default("signed_register"),
+   consent_method: z.literal("signed_register").optional().default("signed_register"),
   signed_rows: z.array(z.object({
     row_id: z.string().uuid(),
     purposes: z.array(z.string().min(1)).min(1).max(20),
@@ -96,7 +95,7 @@ Deno.serve(async (req) => {
       const dir = slash > 0 ? path.slice(0, slash) : "";
       const fileName = path.slice(slash + 1);
       const { data, error } = await admin.storage.from("consent-records").list(dir, { search: fileName, limit: 1 });
-      return !error && !!data?.length;
+       return !error && !!data?.some((file: { name: string }) => file.name === fileName);
     };
 
     // ---------------------------------------------------------------- save_pending
@@ -104,6 +103,7 @@ Deno.serve(async (req) => {
       const p = PendingBody.safeParse(raw);
       if (!p.success) return json({ error: p.error.flatten() }, 400);
       const { batch: b, rows: people } = p.data;
+       if (Number.isNaN(new Date(b.consent_date).getTime())) return json({ error: "Enter a valid register date." }, 400);
        if (new Set(b.purposes).size !== b.purposes.length) return json({ error: "Duplicate processing purposes are not allowed." }, 400);
        const { data: validPurposes } = await admin.from("consent_purposes").select("code").eq("is_active", true).in("code", b.purposes);
       if ((validPurposes || []).length !== new Set(b.purposes).size) return json({ error: "Select only active processing purposes." }, 400);

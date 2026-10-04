@@ -15,7 +15,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Download, Eye, FileSpreadsheet, Loader2, Plus, Printer, Trash2, Upload } from "lucide-react";
-import { CONSENT_METHODS, DEPARTMENTS } from "@/lib/departments";
+import { DEPARTMENTS } from "@/lib/departments";
 import {
   downloadRosterErrors, downloadRosterTemplate, downloadSigningListCsv, fetchExistingIdNumbers,
   parsePastedRoster, parseRosterFile, validateRoster, type RosterRow,
@@ -54,7 +54,7 @@ export const BulkTraineeImportDialog = ({
   const [department, setDepartment] = useState<string>(DEPARTMENTS[2]);
   const [course, setCourse] = useState("");
   const [consentDate, setConsentDate] = useState(today);
-  const [method, setMethod] = useState<string>("signed_register");
+  const method = "signed_register";
   const [purposes, setPurposes] = useState<string[]>(DEFAULT_PURPOSES);
   const [notes, setNotes] = useState("");
   const [allPurposes, setAllPurposes] = useState<Purpose[]>([]);
@@ -271,7 +271,7 @@ export const BulkTraineeImportDialog = ({
             />
           </div>
           <div>
-            <Label>Consent date</Label>
+            <Label>Register date</Label>
             <Input type="date" max={today} value={consentDate} onChange={(e) => setConsentDate(e.target.value)} />
           </div>
           <div>
@@ -289,15 +289,6 @@ export const BulkTraineeImportDialog = ({
               <Input value={course} onChange={(e) => setCourse(e.target.value)} placeholder="Diploma in ICT" />
             </div>
           )}
-          <div>
-            <Label>Consent method</Label>
-            <Select value={method} onValueChange={setMethod}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {CONSENT_METHODS.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
 
         <div className="rounded-md border p-3 space-y-3">
