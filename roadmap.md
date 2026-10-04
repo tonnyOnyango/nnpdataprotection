@@ -4,3 +4,10 @@
 - [x] Grant sysadmin@nyamirapoly.ac.ke full admin and DPO access.
 - [x] Run the protected portal reset and retain its archive.
 - [x] Verify complaints, consents, and events are empty while accounts and policies remain.
+
+# Paper consent registers
+
+- [x] Save trainee/trainer rosters as pending, not as consent records.
+- [x] Print cohort-specific branded registers with individual purpose boxes, column walls, DPO contact and verification QR.
+- [x] Require signed evidence and purpose choices before creating consent records; leave unsigned people pending.
+- [x] Review trainee/trainer print pages and continuation layout.

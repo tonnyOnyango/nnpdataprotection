@@ -86,6 +86,7 @@ export const RecordSignaturesDialog = ({
     if (!selected.size) return toast.error("Tick the people who signed the register");
     const missing = Array.from(selected).filter((id) => !(purposeChoices[id]?.length));
     if (missing.length) return toast.error("Choose at least one consent purpose for every person marked as signed");
+    if (!consentDate || Number.isNaN(new Date(consentDate).getTime()) || consentDate > today) return toast.error("Enter the date the register was signed, not a future date");
     if (!evidence) return toast.error("Attach the scanned signed register — consent needs evidence");
     if (evidence.size > MAX_EVIDENCE_BYTES) return toast.error("Evidence file must be under 15 MB");
     if (!ALLOWED_EVIDENCE.includes(evidence.type)) return toast.error("Evidence must be a PDF or image");

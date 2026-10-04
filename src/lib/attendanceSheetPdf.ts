@@ -262,7 +262,7 @@ export const generateAttendanceSheetPdf = async (
         [signatureIndex]: { cellWidth: 43 },
         [dateIndex]: { cellWidth: 24 },
       },
-      margin: { top: 22, left, right: left, bottom: 30 },
+       margin: { top: 72, left, right: left, bottom: 30 },
       rowPageBreak: "avoid",
       didDrawCell: (data) => {
         if (data.section !== "body" || data.column.index < 4 || data.column.index >= signatureIndex) return;
@@ -273,9 +273,11 @@ export const generateAttendanceSheetPdf = async (
       },
       didDrawPage: (data) => {
         if (data.pageNumber > 1) {
+           drawBrandedHeader(doc, brand, heading);
           doc.setFont("helvetica", "bold");
           doc.setFontSize(7);
-          doc.text(doc.splitTextToSize(keyText, pageW - left * 2), left, 15);
+           doc.text(`Continued${opts.reference ? ` · ${opts.reference}` : ""}${groupName ? ` · ${groupName}` : ""}`, left, 53);
+           doc.text(doc.splitTextToSize(keyText, pageW - left * 2), left, 64);
         }
       },
     });

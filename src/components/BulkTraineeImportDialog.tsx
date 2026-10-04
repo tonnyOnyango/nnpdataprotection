@@ -15,7 +15,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Download, Eye, FileSpreadsheet, Loader2, Plus, Printer, Trash2, Upload } from "lucide-react";
-import { CONSENT_METHODS, DEPARTMENTS } from "@/lib/departments";
+import { DEPARTMENTS } from "@/lib/departments";
 import {
   downloadRosterErrors, downloadRosterTemplate, downloadSigningListCsv, fetchExistingIdNumbers,
   parsePastedRoster, parseRosterFile, validateRoster, type RosterRow,
@@ -25,8 +25,6 @@ import { ConsentPackPreviewDialog } from "@/components/ConsentPackPreviewDialog"
 import { logConsentAudit } from "@/lib/consentAudit";
 import { COHORT_COPY, type Cohort } from "@/lib/consentPackContent";
 
-const MAX_EVIDENCE_BYTES = 15 * 1024 * 1024;
-const ALLOWED_EVIDENCE = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
 const DEFAULT_PURPOSES = ["academic_records", "government_reporting", "photos_videos"];
 
 interface Purpose { code: string; label_en: string }
@@ -56,7 +54,7 @@ export const BulkTraineeImportDialog = ({
   const [department, setDepartment] = useState<string>(DEPARTMENTS[2]);
   const [course, setCourse] = useState("");
   const [consentDate, setConsentDate] = useState(today);
-  const [method, setMethod] = useState<string>("signed_register");
+  const method = "signed_register";
   const [purposes, setPurposes] = useState<string[]>(DEFAULT_PURPOSES);
   const [notes, setNotes] = useState("");
   const [allPurposes, setAllPurposes] = useState<Purpose[]>([]);
@@ -65,13 +63,11 @@ export const BulkTraineeImportDialog = ({
 
   const [rows, setRows] = useState<RosterRow[]>([]);
   const [pasteText, setPasteText] = useState("");
-  const [evidence, setEvidence] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [existingIds, setExistingIds] = useState<Set<string>>(new Set());
   const [splitBy, setSplitBy] = useState<"none" | "department" | "course">("none");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewOptions, setPreviewOptions] = useState<AttendanceSheetOptions | null>(null);
-  const [result, setResult] = useState<{ imported: number; skipped: RosterRow[]; failed: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const defaults = { department, course, consent_date: consentDate, consent_method: method, cohort };
@@ -164,7 +160,7 @@ export const BulkTraineeImportDialog = ({
     setPurposes((prev) => (on ? Array.from(new Set([...prev, code])) : prev.filter((p) => p !== code)));
 
   const reset = () => {
-    setRows([]); setPasteText(""); setEvidence(null); setResult(null);
+    setRows([]); setPasteText("");
     setBatchName(""); setCourse(""); setNotes("");
     setSaveDpoDefaults(false);
   };
@@ -218,8 +214,6 @@ export const BulkTraineeImportDialog = ({
       if (error) throw new Error(error.message);
       const res = data as { error?: unknown; batch_id: string; reference: string; saved: number };
       if (res?.error) throw new Error(JSON.stringify(res.error));
-      await saveDpoSettings();
-
       logConsentAudit({
         event_type: "batch_pending_saved",
         cohort,
@@ -230,6 +224,11 @@ export const BulkTraineeImportDialog = ({
         details: { purposes, consent_date: consentDate },
       });
       toast.success(`Saved as ${res.reference} — download the register from "Awaiting signatures"`);
+       try {
+         await saveDpoSettings();
+       } catch (settingsError) {
+         toast.warning((settingsError as Error).message || "DPO defaults were not updated; this register still has the contact details you entered");
+       }
       reset();
       onImported();
       onOpenChange(false);
@@ -240,85 +239,14 @@ export const BulkTraineeImportDialog = ({
     }
   };
 
-  const submit = async () => {
-    if (!batchName.trim()) return toast.error("Give this batch a name");
-    if (errorRows.length) return toast.error(`Fix ${errorRows.length} row error(s) before importing`);
-    if (!validRows.length) return toast.error("Add at least one valid row");
-    if (!purposes.length) return toast.error("Select at least one processing purpose");
-    if (!evidence) return toast.error("Upload the scanned signed register — consent needs evidence");
-    if (!validRows.some((r) => r.consented)) return toast.error("Mark only the people whose signatures and purpose choices appear on the scanned register");
-    if (evidence.size > MAX_EVIDENCE_BYTES) return toast.error("Evidence file must be under 15 MB");
-    if (!ALLOWED_EVIDENCE.includes(evidence.type)) return toast.error("Evidence must be a PDF or image");
-
-    setSaving(true);
-    try {
-      const ext = evidence.name.split(".").pop() || "pdf";
-      const path = `registers/${crypto.randomUUID()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from("consent-records")
-        .upload(path, evidence, { contentType: evidence.type, upsert: false });
-      if (upErr) throw new Error(`Evidence upload failed: ${upErr.message}`);
-
-      const { data, error } = await supabase.functions.invoke("bulk-import-consent", {
-        body: {
-          batch: {
-            name: batchName.trim(),
-            cohort,
-            department,
-            course: isTrainer ? "" : course,
-            consent_date: consentDate,
-            consent_method: method,
-            evidence_path: path,
-            purposes,
-            dpo_contact: dpoContact,
-            notes,
-          },
-          rows: validRows.map((r) => ({
-            full_name: r.full_name,
-            id_number: r.id_number,
-            course: isTrainer ? "" : r.course,
-            department: r.department || department,
-            consented: r.consented,
-            consent_date: r.consent_date,
-            consent_method: r.consent_method,
-          })),
-        },
-      });
-      if (error) throw new Error(error.message);
-      if ((data as { error?: unknown })?.error) throw new Error(JSON.stringify((data as { error: unknown }).error));
-      await saveDpoSettings();
-
-      const res = data as { imported: number; skipped: RosterRow[]; failed: unknown[] };
-      setResult({ imported: res.imported, skipped: res.skipped || [], failed: (res.failed || []).length });
-      setRows([]);
-      logConsentAudit({
-        event_type: "roster_imported",
-        cohort,
-        scope: isTrainer ? department : [department, course].filter(Boolean).join(" — "),
-        reference: batchName.trim(),
-        total_rows: validRows.length,
-        consented_rows: validRows.filter((r) => r.consented).length,
-        skipped_rows: (res.skipped || []).length,
-        details: { purposes, consent_method: method, consent_date: consentDate },
-      });
-      toast.success(`${res.imported} ${copy.label.toLowerCase()} consent record(s) imported`);
-      onImported();
-    } catch (e) {
-      toast.error((e as Error).message || "Import failed");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
       <DialogContent className="max-w-6xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Bulk import consents</DialogTitle>
+          <DialogTitle>Create consent register</DialogTitle>
           <DialogDescription>
             Upload or paste a list of trainees or trainers, generate a printable consent pack for
-            signing, then attach the scanned signed register as evidence — no individual online
-            signing needed.
+            signing. When it returns, record each signature and chosen purpose in the saved batch.
           </DialogDescription>
         </DialogHeader>
 
@@ -343,7 +271,7 @@ export const BulkTraineeImportDialog = ({
             />
           </div>
           <div>
-            <Label>Consent date</Label>
+            <Label>Register date</Label>
             <Input type="date" max={today} value={consentDate} onChange={(e) => setConsentDate(e.target.value)} />
           </div>
           <div>
@@ -361,15 +289,6 @@ export const BulkTraineeImportDialog = ({
               <Input value={course} onChange={(e) => setCourse(e.target.value)} placeholder="Diploma in ICT" />
             </div>
           )}
-          <div>
-            <Label>Consent method</Label>
-            <Select value={method} onValueChange={setMethod}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {CONSENT_METHODS.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
 
         <div className="rounded-md border p-3 space-y-3">
@@ -499,15 +418,13 @@ export const BulkTraineeImportDialog = ({
                   <TableHead>Full name</TableHead>
                   <TableHead>{copy.idLabel}</TableHead>
                   {!isTrainer && <TableHead>Course</TableHead>}
-                   <TableHead className="w-24">Signed</TableHead>
-                  <TableHead className="w-36">Date</TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {validated.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={isTrainer ? 6 : 7} className="text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={isTrainer ? 4 : 5} className="text-center text-sm text-muted-foreground">
                       No {isTrainer ? "trainers" : "trainees"} yet — upload, paste, or add a row.
                     </TableCell>
                   </TableRow>
@@ -531,16 +448,6 @@ export const BulkTraineeImportDialog = ({
                       </TableCell>
                     )}
                     <TableCell>
-                      <label className="flex items-center gap-2 text-xs">
-                        <Checkbox checked={r.consented} onCheckedChange={(v) => update(i, { consented: v === true })} />
-                         {r.consented ? "Yes" : "Pending"}
-                      </label>
-                    </TableCell>
-                    <TableCell>
-                      <Input type="date" max={today} className="h-8"
-                        value={r.consent_date} onChange={(e) => update(i, { consent_date: e.target.value })} />
-                    </TableCell>
-                    <TableCell>
                       <Button size="icon" variant="ghost" className="h-8 w-8"
                         onClick={() => setRows((p) => p.filter((_, idx) => idx !== i))}>
                         <Trash2 className="h-4 w-4" />
@@ -553,40 +460,10 @@ export const BulkTraineeImportDialog = ({
           </div>
         </div>
 
-        {/* Step 3: evidence */}
-        <div className="rounded-md border p-3 space-y-2">
-          <div className="text-sm font-medium">3. Scanned signed register</div>
-          <p className="text-xs text-muted-foreground">
-            Only needed if the register has already been signed. If you are printing it for signing,
-            use "Save list and get register" below and attach the scan when it comes back.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Required by the Data Protection Act 2019 — a ticked box alone is not a record of consent.
-            Stored privately and linked to every record in this batch. PDF or image, max 15 MB.
-          </p>
-          <Input type="file" accept=".pdf,image/*" onChange={(e) => setEvidence(e.target.files?.[0] || null)} />
-          {evidence && <Badge variant="secondary">{evidence.name}</Badge>}
-        </div>
-
         <div>
           <Label>Batch notes</Label>
           <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-
-        {result && (
-          <div className="rounded-md border bg-muted/40 p-3 text-sm space-y-2">
-            <div className="font-medium">
-              {result.imported} imported · {result.skipped.length} skipped · {result.failed} error(s)
-            </div>
-            {result.skipped.length > 0 && (
-              <Button size="sm" variant="outline" className="gap-1"
-                onClick={() => downloadRosterErrors(result.skipped, cohort)}>
-                <FileSpreadsheet className="h-4 w-4" /> Download skipped rows
-              </Button>
-            )}
-          </div>
-        )}
-
         <DialogFooter className="flex-col gap-2 sm:flex-row">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           <Button onClick={savePending} disabled={saving || errorRows.length > 0 || !validRows.length}>
