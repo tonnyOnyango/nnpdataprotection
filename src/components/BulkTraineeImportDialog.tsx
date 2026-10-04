@@ -160,7 +160,7 @@ export const BulkTraineeImportDialog = ({
     setPurposes((prev) => (on ? Array.from(new Set([...prev, code])) : prev.filter((p) => p !== code)));
 
   const reset = () => {
-    setRows([]); setPasteText(""); setEvidence(null); setResult(null);
+    setRows([]); setPasteText("");
     setBatchName(""); setCourse(""); setNotes("");
     setSaveDpoDefaults(false);
   };
@@ -470,9 +470,6 @@ export const BulkTraineeImportDialog = ({
           <Label>Batch notes</Label>
           <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-          </div>
-        )}
-
         <DialogFooter className="flex-col gap-2 sm:flex-row">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           <Button onClick={savePending} disabled={saving || errorRows.length > 0 || !validRows.length}>
