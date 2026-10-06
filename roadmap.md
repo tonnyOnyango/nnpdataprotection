@@ -11,3 +11,8 @@
 - [x] Print cohort-specific branded registers with individual purpose boxes, column walls, DPO contact and verification QR.
 - [x] Require signed evidence and purpose choices before creating consent records; leave unsigned people pending.
 - [x] Review trainee/trainer print pages and continuation layout.
+
+# Kenya data protection compliance review
+
+- [ ] Review consent processing, storage and live access controls against Kenyan law.
+- [ ] Provide prioritised improvements and identify institutional evidence needed; do not certify 100% compliance.
