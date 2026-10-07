@@ -14,5 +14,5 @@
 
 # Kenya data protection compliance review
 
-- [ ] Review consent processing, storage and live access controls against Kenyan law.
-- [ ] Provide prioritised improvements and identify institutional evidence needed; do not certify 100% compliance.
+- [x] Review consent processing, storage and live access controls against Kenyan law.
+- [x] Provide prioritised improvements and identify institutional evidence needed; do not certify 100% compliance.
