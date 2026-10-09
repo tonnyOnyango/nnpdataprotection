@@ -20,7 +20,7 @@ interface Verification {
   organizer?: string | null;
   description?: string | null;
   purposes: string[];
-  participants?: number;
+  participants?: number | null;
 }
 
 const RIGHTS = [
@@ -29,7 +29,7 @@ const RIGHTS = [
   "Object to the processing of all or part of your personal data",
   "Correction of false or misleading data",
   "Deletion of false or misleading data about you",
-  "Withdraw your consent at any time, without affecting past lawful processing",
+  "Withdraw any optional consent at any time, without giving a reason",
 ];
 
 const VerifyConsentPack = () => {
@@ -59,9 +59,17 @@ const VerifyConsentPack = () => {
     <main className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="mb-2 text-2xl font-bold">Consent pack verification</h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        This page confirms what a signing list collects and why. It never shows any person's name,
-        ID number or contact details.
+        This page confirms that a consent pack was issued by the Polytechnic and what it covers. It never
+        shows any person's name, ID number or contact details.
       </p>
+      <Alert className="mb-6">
+        <ShieldCheck className="h-4 w-4" />
+        <AlertTitle>This is not proof that a particular person consented</AlertTitle>
+        <AlertDescription>
+          Each person chose their own optional purposes on the signed register. To check or withdraw your own
+          consent, use "Exercise a data right" below or contact the Data Protection Office.
+        </AlertDescription>
+      </Alert>
 
       {state === "loading" && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -92,7 +100,6 @@ const VerifyConsentPack = () => {
                 {data.course && <Badge variant="outline">{data.course}</Badge>}
                 {data.location && <Badge variant="outline">{data.location}</Badge>}
               </div>
-              {data.description && <p className="text-muted-foreground">{data.description}</p>}
               <dl className="grid gap-1 sm:grid-cols-2">
                 {data.consent_date && (
                   <div><dt className="inline text-muted-foreground">Consent date: </dt><dd className="inline">{data.consent_date}</dd></div>
@@ -103,9 +110,6 @@ const VerifyConsentPack = () => {
                 {data.consent_method && (
                   <div><dt className="inline text-muted-foreground">Method: </dt><dd className="inline">{data.consent_method.replace(/_/g, " ")}</dd></div>
                 )}
-                {data.organizer && (
-                  <div><dt className="inline text-muted-foreground">Organiser: </dt><dd className="inline">{data.organizer}</dd></div>
-                )}
                 {typeof data.participants === "number" && (
                   <div><dt className="inline text-muted-foreground">Signatories recorded: </dt><dd className="inline">{data.participants}</dd></div>
                 )}
@@ -114,7 +118,7 @@ const VerifyConsentPack = () => {
           </Card>
 
           <Card>
-            <CardHeader className="pb-3"><CardTitle className="text-base">Processing purposes offered in this pack</CardTitle></CardHeader>
+            <CardHeader className="pb-3"><CardTitle className="text-base">Optional purposes offered in this pack</CardTitle></CardHeader>
             <CardContent>
               <ul className="ml-5 list-disc space-y-1 text-sm text-muted-foreground">
                 {data.purposes.map((p) => <li key={p}>{p}</li>)}
