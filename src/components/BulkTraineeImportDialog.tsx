@@ -25,7 +25,7 @@ import { ConsentPackPreviewDialog } from "@/components/ConsentPackPreviewDialog"
 import { logConsentAudit } from "@/lib/consentAudit";
 import { COHORT_COPY, type Cohort } from "@/lib/consentPackContent";
 
-const DEFAULT_PURPOSES = ["academic_records", "government_reporting", "photos_videos"];
+const DEFAULT_PURPOSES = ["photos_videos"];
 
 interface Purpose { code: string; label_en: string }
 interface DpoContact { name: string; email: string; phone: string; office: string }
@@ -77,7 +77,7 @@ export const BulkTraineeImportDialog = ({
   useEffect(() => {
     if (!open) return;
     Promise.all([
-      supabase.from("consent_purposes").select("code,label_en").eq("is_active", true).order("display_order"),
+      supabase.from("consent_purposes").select("code,label_en").eq("is_active", true).eq("requires_consent", true).order("display_order"),
       supabase.from("consent_pack_settings").select("dpo_name,dpo_email,dpo_phone,dpo_office").eq("setting_key", "default").maybeSingle(),
     ]).then(([purposeRes, settingsRes]) => {
       setAllPurposes((purposeRes.data as Purpose[]) || []);
@@ -307,7 +307,10 @@ export const BulkTraineeImportDialog = ({
 
         {/* Purposes */}
         <div className="rounded-md border p-3">
-          <Label className="text-sm">Processing purposes for this batch *</Label>
+          <Label className="text-sm">Optional purposes offered as tick boxes *</Label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Essential processing ({copy.essential.map((e) => e.split(" — ")[0]).join(", ")}) is printed as a notice and needs no consent.
+          </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {allPurposes.map((p) => (
               <label key={p.code} className="flex items-center gap-2 text-sm">

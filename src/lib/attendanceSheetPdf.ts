@@ -49,7 +49,7 @@ const groupRows = (rows: SheetRow[], by: "department" | "course", fallback: stri
     return acc;
   }, {});
 
-export const defaultPurposeLabels = ["Academic records", "Government reporting", "Photos & videos"];
+export const defaultPurposeLabels = ["Photos & videos"];
 
 /**
  * Consent attendance / signing sheet (A4 landscape, branded).
@@ -140,21 +140,26 @@ export const generateAttendanceSheetPdf = async (
     body("Collected only where necessary and consented to separately — never bundled with the general consent:");
     copy.sensitive.forEach((c) => body(`•  ${c}`, 3));
 
-     heading("4. Purposes offered for individual consent");
+    heading("4. Essential processing — no consent required", 20);
+    body("The following processing is necessary and continues whether or not you tick any box below:");
+    copy.essential.forEach((c) => body(`•  ${c}`, 3));
+
+    heading("5. Optional purposes — your choice", 20);
+    body("Tick a box on the signing sheet only if you agree. A blank box means no. Declining has no effect on your studies, employment or access to services.");
     purposeKeys.forEach((p) => body(`${p.key}  [ ]  ${p.label}`, 3));
 
-    heading("5. Legal basis and retention", 25);
-    body("Legal basis: your consent, given under section 32 of the Data Protection Act, 2019.");
+    heading("6. Legal basis and retention", 25);
+    body("Optional purposes: your consent under section 32 of the Data Protection Act, 2019. Essential processing: the lawful basis stated in section 4 (ss.30 of the Act).");
     copy.retention.forEach((c) => body(`•  ${c}`, 3));
 
-    heading("6. Your rights");
+    heading("7. Your rights");
     copy.rights.forEach((c) => body(`•  ${c}`, 3));
 
-    heading("7. Departments covered");
+    heading("8. Departments covered");
     body(DEPARTMENTS.join(" • "));
 
-    heading("8. Withdrawing consent");
-    body("Scan the QR code or visit the Data Protection Portal to withdraw all or any single purpose of this consent. No account is required.");
+    heading("9. Withdrawing optional consent");
+    body("Scan the QR code or visit the Data Protection Portal to withdraw any optional purpose. You do not have to give a reason.");
 
     if (qr) {
       const { x, y: cy } = place(30);
@@ -200,7 +205,7 @@ export const generateAttendanceSheetPdf = async (
     const introWidth = pageW - left * 2 - 36;
     const who = isTrainer ? "trainer / staff" : isEvent ? "participant" : "trainee";
     const intro = doc.splitTextToSize(
-      `By signing below I confirm that I have read the ${who} consent summary. I give consent only for the purposes I tick in my row. A blank purpose box means consent was not granted for that purpose. I may withdraw any purpose at any time without affecting prior lawful processing.`,
+      `By signing below I confirm that I have read the ${who} privacy notice, including the essential processing that does not need my consent. I consent only to the optional purposes I tick in my row; a blank box means no. Declining has no effect on my ${isTrainer ? "employment" : isEvent ? "attendance" : "studies"}. I may withdraw any optional purpose at any time.`,
       introWidth,
     );
     doc.setFontSize(8);
