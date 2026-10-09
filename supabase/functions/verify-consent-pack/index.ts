@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
 
   const { data: purposeRows } = await admin
     .from("consent_purposes")
-    .select("code,label_en,description_en")
+    .select("code,label_en,requires_consent")
     .eq("is_active", true)
     .order("display_order");
   const purposeLabel = (c: string) =>
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
         // Free-text description, location and organiser are not published:
         // they may contain personal information.
         event_date: event.event_date,
-        purposes: (purposeRows || []).map((p) => p.label_en),
+        purposes: (purposeRows || []).filter((p) => p.requires_consent).map((p) => p.label_en),
       };
     }
   }
