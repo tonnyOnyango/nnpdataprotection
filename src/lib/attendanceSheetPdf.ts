@@ -149,7 +149,7 @@ export const generateAttendanceSheetPdf = async (
     purposeKeys.forEach((p) => body(`${p.key}  [ ]  ${p.label}`, 3));
 
     heading("6. Legal basis and retention", 25);
-    body("Optional purposes: your consent under section 32 of the Data Protection Act, 2019. Essential processing: the lawful basis stated in section 4 (ss.30 of the Act).");
+    body("Optional purposes: your consent under section 32 of the Data Protection Act, 2019. Essential processing: the lawful basis stated in section 4 (section 30 of the Act).");
     copy.retention.forEach((c) => body(`•  ${c}`, 3));
 
     heading("7. Your rights");

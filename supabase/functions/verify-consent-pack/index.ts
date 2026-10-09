@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     payload = {
       kind: "batch",
       reference: batch.reference || batch.name,
-      cohort: batch.cohort === "trainer" ? "Trainer/Staff Consent for Personal Data Processing" : "Trainee Consent for Personal Data Processing",
+      cohort: batch.cohort === "trainer" ? "Trainer/Staff Privacy Notice and Consent" : "Trainee Privacy Notice and Consent",
       department: batch.department,
       course: batch.course,
       consent_date: batch.consent_date,
