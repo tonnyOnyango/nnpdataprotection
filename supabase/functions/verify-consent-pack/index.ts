@@ -17,9 +17,9 @@ const Body = z.object({ code: z.string().uuid() });
 /**
  * Public consent-pack verification.
  *
- * Returns ONLY non-personal information about a consent batch or training
- * event (cohort, department, purposes, retention, rights). No names, ID
- * numbers or contact details are ever returned — data minimisation under the
+ * Returns ONLY approved structured metadata about a consent batch or training
+ * event (cohort, department, purposes, retention, rights). Names, IDs,
+ * contact details and free-text fields are never returned — data minimisation under the
  * Data Protection Act, 2019. Each view is logged anonymously: timestamp and
  * the code viewed, with no IP address or identifier.
  */
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
 
   const { data: purposeRows } = await admin
     .from("consent_purposes")
-    .select("code,label_en,description_en")
+    .select("code,label_en,requires_consent")
     .eq("is_active", true)
     .order("display_order");
   const purposeLabel = (c: string) =>
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
 
   const { data: batch } = await admin
     .from("consent_batches")
-    .select("id,name,reference,cohort,department,course,consent_date,consent_method,purposes,total_rows,consented_rows")
+    .select("id,reference,cohort,department,course,consent_date,consent_method,purposes,consented_rows")
     .eq("id", code)
     .maybeSingle();
 
@@ -56,19 +56,20 @@ Deno.serve(async (req) => {
   if (batch) {
     payload = {
       kind: "batch",
-      reference: batch.reference || batch.name,
-      cohort: batch.cohort === "trainer" ? "Trainer/Staff Consent for Personal Data Processing" : "Trainee Consent for Personal Data Processing",
+      reference: batch.reference || "Consent pack",
+      cohort: batch.cohort === "trainer" ? "Trainer/Staff Privacy Notice and Consent" : "Trainee Privacy Notice and Consent",
       department: batch.department,
       course: batch.course,
       consent_date: batch.consent_date,
       consent_method: batch.consent_method,
       purposes: (batch.purposes || []).map(purposeLabel),
-      participants: batch.consented_rows ?? batch.total_rows ?? 0,
+      // Small counts can identify individuals; only publish counts of 10 or more.
+      participants: (batch.consented_rows ?? 0) >= 10 ? batch.consented_rows : null,
     };
   } else {
     const { data: event } = await admin
       .from("training_events")
-      .select("id,name,description,event_date,location,organizer,language")
+      .select("id,name,event_date")
       .eq("id", code)
       .maybeSingle();
     if (event) {
@@ -76,11 +77,10 @@ Deno.serve(async (req) => {
         kind: "event",
         reference: event.name,
         cohort: "Training / event participants",
-        description: event.description,
+        // Free-text description, location and organiser are not published:
+        // they may contain personal information.
         event_date: event.event_date,
-        location: event.location,
-        organizer: event.organizer,
-        purposes: (purposeRows || []).map((p) => p.label_en),
+        purposes: (purposeRows || []).filter((p) => p.requires_consent).map((p) => p.label_en),
       };
     }
   }
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
   await admin.from("consent_pack_audit").insert({
     event_type: "verification_viewed",
     cohort: String(payload.cohort ?? ""),
-    scope: String(payload.department ?? payload.location ?? ""),
+    scope: String(payload.department ?? ""),
     reference: String(payload.reference ?? ""),
     batch_id: payload.kind === "batch" ? code : null,
     event_id: payload.kind === "event" ? code : null,

@@ -105,8 +105,8 @@ Deno.serve(async (req) => {
       const { batch: b, rows: people } = p.data;
        if (Number.isNaN(new Date(b.consent_date).getTime())) return json({ error: "Enter a valid register date." }, 400);
        if (new Set(b.purposes).size !== b.purposes.length) return json({ error: "Duplicate processing purposes are not allowed." }, 400);
-       const { data: validPurposes } = await admin.from("consent_purposes").select("code").eq("is_active", true).in("code", b.purposes);
-      if ((validPurposes || []).length !== new Set(b.purposes).size) return json({ error: "Select only active processing purposes." }, 400);
+      const { data: validPurposes } = await admin.from("consent_purposes").select("code").eq("is_active", true).eq("requires_consent", true).in("code", b.purposes);
+      if ((validPurposes || []).length !== new Set(b.purposes).size) return json({ error: "Only optional, consent-based purposes can be offered as tick boxes. Essential processing is explained in the privacy notice." }, 400);
 
       const { data: batchRow, error: bErr } = await admin
         .from("consent_batches")

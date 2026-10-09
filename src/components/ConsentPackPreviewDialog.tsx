@@ -32,7 +32,7 @@ export const ConsentPackPreviewDialog = ({
   const cohort: Cohort = options.cohort || "trainee";
   const copy = COHORT_COPY[cohort];
   const rows = options.rows || [];
-  const purposes = options.purposes?.length ? options.purposes : ["Academic records", "Government reporting", "Photos & videos"];
+  const purposes = options.purposes?.length ? options.purposes : ["Photos & videos"];
 
   useEffect(() => {
     let revoke: string | null = null;
@@ -80,7 +80,13 @@ export const ConsentPackPreviewDialog = ({
               </ul>
             </div>
             <div>
-              <div className="font-medium">Purposes offered for individual selection</div>
+              <div className="font-medium">Essential processing (no consent required)</div>
+              <ul className="ml-4 list-disc text-muted-foreground">
+                {copy.essential.map((c) => <li key={c}>{c}</li>)}
+              </ul>
+            </div>
+            <div>
+              <div className="font-medium">Optional purposes (tick boxes)</div>
               <ul className="ml-4 list-disc text-muted-foreground">
                 {purposes.map((p) => <li key={p}>{p}</li>)}
               </ul>

@@ -598,6 +598,8 @@ export type Database = {
           is_active: boolean
           label_en: string
           label_sw: string
+          lawful_basis_note: string | null
+          requires_consent: boolean
         }
         Insert: {
           code: string
@@ -609,6 +611,8 @@ export type Database = {
           is_active?: boolean
           label_en: string
           label_sw: string
+          lawful_basis_note?: string | null
+          requires_consent?: boolean
         }
         Update: {
           code?: string
@@ -620,6 +624,8 @@ export type Database = {
           is_active?: boolean
           label_en?: string
           label_sw?: string
+          lawful_basis_note?: string | null
+          requires_consent?: boolean
         }
         Relationships: []
       }

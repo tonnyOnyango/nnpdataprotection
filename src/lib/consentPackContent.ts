@@ -5,6 +5,8 @@ export interface CohortCopy {
   idLabel: string;
   title: string;
   intro: string;
+  /** Processing that does NOT rely on consent (contract, legal obligation, public task). */
+  essential: string[];
   dataCategories: string[];
   sensitive: string[];
   retention: string[];
@@ -15,7 +17,7 @@ const RIGHTS = [
   "Be informed of the use of your personal data (s.26(a)).",
   "Access your personal data held by the Polytechnic (s.26(b)).",
   "Object to processing, or request correction or deletion of false or misleading data (s.26(c)-(d)).",
-  "Withdraw this consent at any time, without affecting the lawfulness of processing already carried out (s.32(3)).",
+  "Withdraw any optional consent at any time, without affecting processing already carried out (s.32(3)). Withdrawal stops only the optional use; essential processing listed in this notice continues on its own lawful basis.",
   "Lodge a complaint with the Office of the Data Protection Commissioner.",
 ];
 
@@ -23,9 +25,13 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
   trainee: {
     label: "Trainee",
     idLabel: "Admission no.",
-    title: "Trainee Consent for Personal Data Processing",
+    title: "Trainee Privacy Notice and Consent for Personal Data Processing",
     intro:
-      "The Nyamira National Polytechnic, as data controller, seeks your consent under section 32 of the Data Protection Act, 2019 to collect and process your personal data for the purposes listed below. Providing this consent is voluntary and you may withdraw it at any time through the Data Protection Portal.",
+      "The Nyamira National Polytechnic, as data controller, processes your personal data under the Data Protection Act, 2019. Some processing is essential to admit, teach, assess and certify you and does not depend on your consent; it is explained below. Separately, we ask for your consent to the optional purposes listed below. Saying no, or leaving a box blank, will not affect your admission, training, assessment or access to any service, and you may withdraw any optional consent at any time through the Data Protection Portal.",
+    essential: [
+      "Academic records — admission, teaching, assessment, examinations and certification (performance of your training contract / public task).",
+      "Government reporting — returns to TVETA, KNEC, the Ministry and other authorities required by law (legal obligation).",
+    ],
     dataCategories: [
       "Full name, admission number, course and department",
       "National ID or birth certificate number, and date of birth",
@@ -41,7 +47,7 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
     ],
     retention: [
       "Academic and certification records — retained for the duration of study plus five (5) years; certification records may be retained permanently as institutional archives.",
-      "Photographs and promotional material — retained until consent is withdrawn.",
+      "Photographs and promotional material (optional) — retained until consent is withdrawn; withdrawn items are removed from future publications.",
     ],
     rights: RIGHTS,
   },
@@ -50,7 +56,10 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
     idLabel: "ID / Organisation",
     title: "TRAINING / EVENT DATA PROTECTION CONSENT",
     intro:
-      "The Nyamira National Polytechnic, as data controller, seeks your consent under section 32 of the Data Protection Act, 2019 to collect and process your personal data in connection with this training or event. Providing this consent is voluntary, it is not a condition of attending, and you may withdraw it at any time through the Data Protection Portal.",
+      "The Nyamira National Polytechnic, as data controller, processes your personal data in connection with this training or event under the Data Protection Act, 2019. Keeping the attendance register and issuing certificates is necessary to run the event and does not depend on your consent. Separately, we ask for your consent to the optional purposes listed below. Saying no, or leaving a box blank, will not affect your attendance or certification, and you may withdraw any optional consent at any time through the Data Protection Portal.",
+    essential: [
+      "Attendance register and certification — necessary to run the event and issue certificates (legitimate interests / public task).",
+    ],
     dataCategories: [
       "Full name, organisation or institution and role at the event",
       "Contact details provided for event administration",
@@ -64,7 +73,7 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
     ],
     retention: [
       "Attendance and certification records — retained for five (5) years after the event for reporting and verification.",
-      "Photographs and promotional material — retained until consent is withdrawn.",
+      "Photographs and promotional material (optional) — retained until consent is withdrawn; withdrawn items are removed from future publications.",
       "Contact details collected only for event administration — deleted within twelve (12) months of the event.",
     ],
     rights: RIGHTS,
@@ -72,9 +81,13 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
   trainer: {
     label: "Trainer / Staff",
     idLabel: "PF no.",
-    title: "Trainer/Staff Consent for Personal Data Processing",
+    title: "Trainer/Staff Privacy Notice and Consent for Personal Data Processing",
     intro:
-      "The Nyamira National Polytechnic, as data controller, seeks your consent under section 32 of the Data Protection Act, 2019 to collect and process your personal data as a trainer or member of staff for the purposes listed below. Providing this consent is voluntary and you may withdraw it at any time through the Data Protection Portal.",
+      "The Nyamira National Polytechnic, as data controller, processes your personal data as a trainer or member of staff under the Data Protection Act, 2019. Processing needed to employ and pay you and to meet legal duties does not depend on your consent; it is explained below. Separately, we ask for your consent to the optional purposes listed below. Saying no, or leaving a box blank, will not affect your employment, pay or terms of service, and you may withdraw any optional consent at any time through the Data Protection Portal.",
+    essential: [
+      "Payroll and HR administration — employment, pay, tax (KRA), NSSF/SHA and pension records (performance of your employment contract / legal obligation).",
+      "Government reporting — staff returns to TVETA, the Ministry and other authorities required by law (legal obligation).",
+    ],
     dataCategories: [
       "Full name, PF number, department and job title",
       "National ID number and KRA PIN",
@@ -91,7 +104,7 @@ export const COHORT_COPY: Record<Cohort, CohortCopy> = {
     retention: [
       "Permanent and pensionable staff — until retirement or resignation, in line with public service records-retention practice.",
       "Contract, part-time and visiting trainers — for the duration of the contract plus five (5) years.",
-      "Photographs and promotional material — retained until consent is withdrawn.",
+      "Photographs and promotional material (optional) — retained until consent is withdrawn; withdrawn items are removed from future publications.",
     ],
     rights: RIGHTS,
   },
