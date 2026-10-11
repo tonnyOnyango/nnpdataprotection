@@ -1190,6 +1190,7 @@ export type Database = {
         Args: { check_email: string; complaint_id: string }
         Returns: boolean
       }
+      expire_unsigned_roster_rows: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

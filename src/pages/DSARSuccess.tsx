@@ -125,8 +125,8 @@ const DSARSuccess = () => {
                 <h3 className="font-semibold mb-1">Legal Response Timeline</h3>
                 <p className="text-sm text-muted-foreground">
                   Under the <strong>Data Protection Act, 2019</strong>, we are required to respond to your 
-                  request within <strong>30 days</strong> of receipt. Complex requests may require an 
-                  extension of up to 60 days, in which case you will be notified.
+                  request within the legal deadline: <strong>7 days</strong> for a copy of your data, <strong>14 days</strong> for
+                  correction, deletion, restriction or objection, and <strong>30 days</strong> for data transfer. Your exact due date is shown when you track your request.
                 </p>
               </div>
             </div>
@@ -169,7 +169,7 @@ const DSARSuccess = () => {
                 <div>
                   <h4 className="font-medium">Response Delivery</h4>
                   <p className="text-sm text-muted-foreground">
-                    You will receive a response within 30 days via your registered email address
+                    You will receive a response by the due date via your registered email address
                   </p>
                 </div>
               </li>

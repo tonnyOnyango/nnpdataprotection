@@ -39,8 +39,8 @@ const PrivacyPolicy = () => {
                 the <strong className="text-foreground">Data Protection (General) Regulations, 2021</strong>.
               </p>
               <p className="mt-4 text-muted-foreground leading-relaxed">
-                By using our website or submitting your personal information to us, you consent to the practices 
-                described in this Notice.
+                Using this website does not by itself mean you consent to anything. Each form explains why we need your
+                information and the legal reason for using it. Where we rely on consent, we ask for it separately and you may withdraw it at any time.
               </p>
             </section>
 
@@ -243,22 +243,21 @@ const PrivacyPolicy = () => {
               <h2 className="mb-4 font-serif text-xl font-semibold text-foreground">Where Your Data Is Processed</h2>
               <p className="text-muted-foreground leading-relaxed">
                 This portal is hosted on <strong className="text-foreground">Lovable Cloud</strong> (built on Supabase and Amazon Web Services)
-                in a data centre located outside Kenya. Cross-border transfer is lawful under <strong className="text-foreground">sections 48–50 of the
-                Data Protection Act 2019</strong> and Regulations 39–43 of the Data Protection (General) Regulations 2021 because:
+                in a data centre located outside Kenya. Cross-border transfers are governed by <strong className="text-foreground">sections 48–50 of the
+                Data Protection Act 2019</strong> and Part VI of the Data Protection (General) Regulations 2021. We rely on the following:
               </p>
               <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                <li>• You give <strong className="text-foreground">explicit informed consent</strong> when you submit a form on this portal.</li>
                 <li>• The processing is <strong className="text-foreground">necessary for the performance of the Polytechnic's institutional duties</strong>.</li>
-                <li>• The processor is bound by <strong className="text-foreground">appropriate safeguards</strong> (standard contractual terms with the cloud provider, encryption in transit and at rest, access controls, audit logging).</li>
+                <li>• <strong className="text-foreground">Safeguards we apply</strong>: encryption in transit and at rest, role-based access controls and audit logging. Contract terms with the hosting provider are held by the Data Protection Officer and are available on request.</li>
               </ul>
               <p className="mt-3 text-muted-foreground leading-relaxed">
                 To further reduce cross-border exposure we <strong className="text-foreground">minimize what is collected</strong>, <strong className="text-foreground">purge closed cases quickly</strong>
                 (see Data Retention above), and export the DPO's authoritative archive to storage under the direct control of the
-                Polytechnic. No data on this portal falls into the "strategic interests of the state" categories that require a mandatory
-                local copy under s.51 of the Act.
+                Polytechnic. We keep under review whether any processing is covered by the data localisation rules in s.50 of the Act and
+                Regulation 26 of the General Regulations, and will keep a copy in Kenya where those rules apply.
               </p>
               <p className="mt-3 text-muted-foreground leading-relaxed">
-                If you do not consent to cross-border processing, please contact the Data Protection Officer to submit your
+                If you prefer not to use this online portal, please contact the Data Protection Officer to submit your
                 complaint or DSAR through an alternative channel (email, phone or in person).
               </p>
             </section>
