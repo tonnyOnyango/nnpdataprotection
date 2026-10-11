@@ -223,7 +223,7 @@ export const generateODPCQuarterlyReport = async (selection: QuarterSelection) =
       ['Complaint SLA compliance (14 days)', typeof slaRate === 'string' ? `${slaRate}${slaRate !== 'N/A' ? '%' : ''}` : slaRate],
       ['Total DSAR requests', dsarTotal.toString()],
       ['DSARs completed', dsarByStatus.completed.toString()],
-      ['DSAR SLA compliance (30 days)', typeof dsarSlaRate === 'string' ? `${dsarSlaRate}${dsarSlaRate !== 'N/A' ? '%' : ''}` : dsarSlaRate],
+      ['DSAR SLA compliance (statutory deadline per request type)', typeof dsarSlaRate === 'string' ? `${dsarSlaRate}${dsarSlaRate !== 'N/A' ? '%' : ''}` : dsarSlaRate],
       ['Average complaint resolution time', formatHours(avgResolution)],
     ],
     styles: { fontSize: 9, cellPadding: 2.5 },
