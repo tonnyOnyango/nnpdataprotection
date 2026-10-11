@@ -18,4 +18,5 @@
 - [x] Provide prioritised improvements and identify institutional evidence needed; do not certify 100% compliance.
 - [x] Register redesign: essential processing as notice, optional tick boxes only
 - [x] QR page: safe metadata only, disclaimer; unused email-matching check locked
-- [ ] Next round (awaiting go-ahead): request deadlines, under-18 checkbox, server-side consent checks, 90-day roster expiry, deletion coverage, privacy notice fixes
+- [x] Request deadlines by type, 90-day roster expiry, privacy notice fixes
+- [ ] Under-18 box with guardian signature, server-side consent checks, deletion across all copies (awaiting go-ahead)
