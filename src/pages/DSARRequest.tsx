@@ -31,7 +31,7 @@ export default function DSARRequest() {
                 <Clock className="h-8 w-8 text-primary mb-3" />
                 <h3 className="font-semibold mb-1">30-Day Response</h3>
                 <p className="text-sm text-muted-foreground">
-                  We will respond to your request within 30 days as required by law
+                  We respond within the legal deadline: 7 days for a copy of your data, 14 days for corrections, deletion and objections, 30 days for data transfer
                 </p>
               </CardContent>
             </Card>
