@@ -73,6 +73,7 @@ interface DSARRequest {
   description: string;
   relationship_to_data: string;
   department: string | null;
+  deadline_at?: string | null;
 }
 
 export default function TrackDSAR() {
@@ -247,6 +248,22 @@ export default function TrackDSAR() {
                         {format(new Date(request.updated_at), "PPP 'at' p")}
                       </span>
                     </div>
+                    {request.deadline_at && (() => {
+                      const days = Math.ceil((new Date(request.deadline_at).getTime() - Date.now()) / 86400000);
+                      const open = request.status === "pending" || request.status === "in_progress";
+                      return (
+                        <div className="flex items-center gap-3">
+                          <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-muted-foreground">Response due by:</span>
+                          <span className="font-medium">{format(new Date(request.deadline_at), "PPP")}</span>
+                          {open && (
+                            <Badge variant={days < 0 ? "destructive" : "secondary"}>
+                              {days < 0 ? `${Math.abs(days)} day(s) overdue` : `${days} day(s) left`}
+                            </Badge>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
