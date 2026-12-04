@@ -27,6 +27,7 @@ export type Database = {
           new_value: string | null
           old_value: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email?: string | null
@@ -64,6 +65,7 @@ export type Database = {
           mime_type: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           breach_id: string
           created_at?: string
@@ -122,6 +124,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           affected_subjects_count?: number
           assigned_to?: string | null
@@ -196,6 +199,7 @@ export type Database = {
           id: string
           mime_type: string
         }
+        ComputedFields: never
         Insert: {
           complaint_id: string
           created_at?: string
@@ -234,6 +238,7 @@ export type Database = {
           id: string
           mime_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -270,6 +275,7 @@ export type Database = {
           message: string
           sender_type: string
         }
+        ComputedFields: never
         Insert: {
           complaint_id: string
           created_at?: string
@@ -317,6 +323,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           assigned_to?: string | null
@@ -386,6 +393,7 @@ export type Database = {
           signed_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           consent_record_id?: string | null
@@ -440,7 +448,7 @@ export type Database = {
           course: string | null
           created_at: string
           department: string | null
-          dpo_contact: Json
+          dpo_contact: NonNullable<Json>
           evidence_path: string | null
           id: string
           imported_by: string | null
@@ -454,6 +462,7 @@ export type Database = {
           total_rows: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cohort?: string
           consent_date?: string
@@ -462,7 +471,7 @@ export type Database = {
           course?: string | null
           created_at?: string
           department?: string | null
-          dpo_contact?: Json
+          dpo_contact?: NonNullable<Json>
           evidence_path?: string | null
           id?: string
           imported_by?: string | null
@@ -484,7 +493,7 @@ export type Database = {
           course?: string | null
           created_at?: string
           department?: string | null
-          dpo_contact?: Json
+          dpo_contact?: NonNullable<Json>
           evidence_path?: string | null
           id?: string
           imported_by?: string | null
@@ -517,6 +526,7 @@ export type Database = {
           skipped_rows: number
           total_rows: number
         }
+        ComputedFields: never
         Insert: {
           actor_email?: string | null
           actor_id?: string | null
@@ -563,6 +573,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dpo_email?: string
@@ -601,6 +612,7 @@ export type Database = {
           lawful_basis_note: string | null
           requires_consent: boolean
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -672,6 +684,7 @@ export type Database = {
           withdrawn_by: string | null
           withdrawn_purposes: string[]
         }
+        ComputedFields: never
         Insert: {
           active_purposes?: string[] | null
           batch_id?: string | null
@@ -794,6 +807,7 @@ export type Database = {
           user_id: string | null
           verification_status: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -847,6 +861,7 @@ export type Database = {
           unsubscribe_token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -877,6 +892,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -910,6 +926,7 @@ export type Database = {
           reference: string | null
           trigger: string
         }
+        ComputedFields: never
         Insert: {
           archive_path?: string | null
           archive_sha256?: string | null
@@ -951,6 +968,7 @@ export type Database = {
           updated_at: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           key: string
@@ -973,6 +991,7 @@ export type Database = {
           id: string
           rating: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           complaint_id: string
@@ -1007,6 +1026,7 @@ export type Database = {
           notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action?: string
           after_close_days: number
@@ -1057,6 +1077,7 @@ export type Database = {
           transfer_safeguards: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activity_name: string
           created_at?: string
@@ -1131,6 +1152,7 @@ export type Database = {
           organizer: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1166,6 +1188,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1185,12 +1208,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      current_user_email: { Args: never; Returns: string }
+      current_user_email: { Args: Record<PropertyKey, never>; Returns: string }
       email_owns_complaint: {
         Args: { check_email: string; complaint_id: string }
         Returns: boolean
       }
-      expire_unsigned_roster_rows: { Args: never; Returns: number }
+      expire_unsigned_roster_rows: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
