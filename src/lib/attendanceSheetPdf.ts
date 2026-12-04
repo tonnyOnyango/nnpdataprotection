@@ -12,6 +12,7 @@ export interface SheetRow {
   id_number: string;
   course?: string;
   department?: string;
+  is_minor?: boolean;
 }
 
 export interface AttendanceSheetOptions {
@@ -231,26 +232,27 @@ export const generateAttendanceSheetPdf = async (
           String(i + 1),
           r.full_name,
           r.id_number,
+          r.is_minor ? "YES" : "",
           isTrainer ? (r.department || opts.department || "") : (r.course || opts.course || ""),
           ...purposeCells,
           "",
           "",
         ])
-      : Array.from({ length: opts.blankRows ?? 18 }, (_, i) => [String(i + 1), "", "", "", ...purposeCells, "", ""]);
+      : Array.from({ length: opts.blankRows ?? 18 }, (_, i) => [String(i + 1), "", "", "", "", ...purposeCells, "", ""]);
 
     const availableWidth = pageW - left * 2;
-    const fixedWidth = 10 + 55 + 34 + 42 + 43 + 24;
+    const fixedWidth = 10 + 55 + 34 + 15 + 42 + 43 + 24;
     const purposeWidth = (availableWidth - fixedWidth) / Math.max(1, purposeKeys.length);
     const purposeColumnStyles = Object.fromEntries(
-      purposeKeys.map((_, i) => [4 + i, { cellWidth: purposeWidth, halign: "center" as const }]),
+      purposeKeys.map((_, i) => [5 + i, { cellWidth: purposeWidth, halign: "center" as const }]),
     );
-    const signatureIndex = 4 + purposeKeys.length;
+    const signatureIndex = 5 + purposeKeys.length;
     const dateIndex = signatureIndex + 1;
 
     autoTable(doc, {
       startY: tableStart,
       head: [[
-        "#", "Full name", copy.idLabel, isTrainer ? "Department" : isEvent ? "Organisation / role" : "Course",
+        "#", "Full name", copy.idLabel, "Under 18?", isTrainer ? "Department" : isEvent ? "Organisation / role" : "Course",
         ...purposeKeys.map((p) => p.key), "Signature", "Date",
       ]],
       body: filled,
@@ -262,7 +264,8 @@ export const generateAttendanceSheetPdf = async (
         0: { cellWidth: 10 },
         1: { cellWidth: 55 },
         2: { cellWidth: 34 },
-        3: { cellWidth: 42 },
+        3: { cellWidth: 15, halign: "center" },
+        4: { cellWidth: 42 },
         ...purposeColumnStyles,
         [signatureIndex]: { cellWidth: 43 },
         [dateIndex]: { cellWidth: 24 },
@@ -296,6 +299,48 @@ export const generateAttendanceSheetPdf = async (
       doc.text("Trainer / Officer name: ……………………………………", left, endY + 5);
       doc.text("Signature: ……………………………", pageW / 2, endY + 5);
       doc.text("Date: ………………………", pageW - left - 50, endY + 5);
+    }
+
+    const minors = groupRowsList
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.is_minor);
+    if (minors.length > 0) {
+      doc.addPage();
+      const annexTitle = "PARENT / LEGAL GUARDIAN SIGNATURE ANNEX — UNDER 18";
+      drawBrandedHeader(doc, brand, annexTitle, groupName ? `${scopeLabel}: ${groupName}` : undefined);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      const declaration = doc.splitTextToSize(
+        `Batch reference: ${opts.reference || "—"}. For each trainee listed, I confirm that I am their parent or legal guardian, have received the privacy notice printed with this register, and consent on their behalf only to the optional purposes ticked in their row. Declining optional purposes does not affect the trainee's studies or access to services.`,
+        pageW - left * 2,
+      );
+      doc.text(declaration, left, 54);
+      autoTable(doc, {
+        startY: 62,
+        head: [["Register row", "Trainee name", "Guardian full name", "Relationship", "Guardian signature", "Date"]],
+        body: minors.map(({ row, index }) => [String(index + 1), row.full_name, "", "", "", ""]),
+        theme: "grid",
+        styles: { fontSize: 8, cellPadding: 2, minCellHeight: 24, lineColor: [120, 130, 140], lineWidth: 0.25 },
+        headStyles: { fillColor: [23, 58, 94], textColor: 255, fontSize: 8 },
+        columnStyles: {
+          0: { cellWidth: 18, halign: "center" },
+          1: { cellWidth: 48 },
+          2: { cellWidth: 50 },
+          3: { cellWidth: 38 },
+          4: { cellWidth: 87 },
+          5: { cellWidth: 28 },
+        },
+        margin: { top: 72, left, right: left, bottom: 28 },
+        rowPageBreak: "avoid",
+        didDrawPage: (data) => {
+          if (data.pageNumber > 1) {
+            drawBrandedHeader(doc, brand, annexTitle, groupName ? `${scopeLabel}: ${groupName}` : undefined);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(7);
+            doc.text("Continued guardian signatures", left, 53);
+          }
+        },
+      });
     }
   });
 

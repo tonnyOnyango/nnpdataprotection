@@ -3,6 +3,7 @@ import type { Cohort } from "@/lib/consentPackContent";
 import { DEPARTMENTS } from "@/lib/departments";
 import { supabase } from "@/integrations/supabase/client";
 import { brandedCsvPreamble } from "@/lib/pdfBranding";
+import { isUnder18Flag } from "@/lib/minorConsent";
 
 export interface RosterRow {
   full_name: string;
@@ -12,6 +13,7 @@ export interface RosterRow {
   consented: boolean;
   consent_date: string; // yyyy-mm-dd
   consent_method: string;
+  is_minor: boolean;
   error?: string;
 }
 
@@ -46,6 +48,10 @@ const HEADER_MAP: Record<string, keyof RosterRow> = {
   "date of consent": "consent_date",
   "consent method": "consent_method",
   method: "consent_method",
+  "under 18": "is_minor",
+  "under 18?": "is_minor",
+  "is minor": "is_minor",
+  minor: "is_minor",
 };
 
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -113,6 +119,7 @@ const rowsFromMatrix = (matrix: unknown[][], defaults: RosterDefaults): RosterRo
         consented: false,
         consent_date: toIsoDate(raw.consent_date, defaults.consent_date),
         consent_method: methodFrom(raw.consent_method, defaults.consent_method),
+        is_minor: isUnder18Flag(raw.is_minor),
       };
     });
 };
@@ -212,6 +219,7 @@ const csvHeaders = (cohort: Cohort = "trainee") => [
   idLabelFor(cohort),
   "Course",
   "Department",
+  "Under 18? (Yes/No)",
    "Signed on returned register (Yes/No)",
   "Consent date",
   "Consent method",
@@ -237,8 +245,8 @@ export const downloadCsv = (
 
 export const downloadRosterTemplate = (cohort: Cohort = "trainee") => {
   const sample = cohort === "trainer"
-    ? ["John Otieno", "PF/2019/0345", "", "Computing & Informatics", "No", new Date().toISOString().slice(0, 10), "Signed Register"]
-    : ["Jane Wanjiku", "NNP/2024/0001", "Diploma in Information Communication Technology", "Computing & Informatics", "No", new Date().toISOString().slice(0, 10), "Signed Register"];
+    ? ["John Otieno", "PF/2019/0345", "", "Computing & Informatics", "No", "No", new Date().toISOString().slice(0, 10), "Signed Register"]
+    : ["Jane Wanjiku", "NNP/2024/0001", "Diploma in Information Communication Technology", "Computing & Informatics", "No", "No", new Date().toISOString().slice(0, 10), "Signed Register"];
   downloadCsv(`${cohort}-roster-template.csv`, csvHeaders(cohort), [sample]);
 };
 
@@ -251,6 +259,7 @@ export const downloadRosterErrors = (rows: RosterRow[], cohort: Cohort = "traine
       r.id_number,
       r.course,
       r.department,
+      r.is_minor ? "Yes" : "No",
       r.consented ? "Yes" : "No",
       r.consent_date,
       r.consent_method,
@@ -283,6 +292,7 @@ export const downloadSigningListCsv = (
     r.id_number,
     r.course,
     r.department,
+    r.is_minor ? "Yes" : "No",
     r.consented ? "Yes" : "No",
     r.consent_date,
     r.consent_method,

@@ -14,6 +14,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { logConsentAudit } from "@/lib/consentAudit";
 import type { PendingBatch } from "@/lib/pendingBatches";
 import { fetchBatchRows, type BatchRow } from "@/lib/pendingBatches";
+import { hasGuardianEvidence } from "@/lib/minorConsent";
 
 const MAX_EVIDENCE_BYTES = 15 * 1024 * 1024;
 const ALLOWED_EVIDENCE = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
@@ -36,6 +37,11 @@ export const RecordSignaturesDialog = ({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [purposeChoices, setPurposeChoices] = useState<Record<string, string[]>>({});
   const [purposeLabels, setPurposeLabels] = useState<Record<string, string>>({});
+  const [guardianDetails, setGuardianDetails] = useState<Record<string, {
+    guardian_full_name: string;
+    guardian_relationship: string;
+    guardian_signed: boolean;
+  }>>({});
   const [evidence, setEvidence] = useState<File | null>(null);
   const [consentDate, setConsentDate] = useState(today);
   const [loading, setLoading] = useState(false);
@@ -46,6 +52,7 @@ export const RecordSignaturesDialog = ({
     setLoading(true);
     setSelected(new Set());
     setPurposeChoices({});
+    setGuardianDetails({});
     setEvidence(null);
     setConsentDate(batch.consent_date || today);
     Promise.all([
@@ -56,6 +63,11 @@ export const RecordSignaturesDialog = ({
         const pending = r.filter((x) => !x.signed);
         setRows(pending);
         setPurposeChoices(Object.fromEntries(pending.map((x) => [x.id, x.purpose_choices || []])));
+        setGuardianDetails(Object.fromEntries(pending.map((x) => [x.id, {
+          guardian_full_name: "",
+          guardian_relationship: "",
+          guardian_signed: false,
+        }])));
         setPurposeLabels(Object.fromEntries(((p.data as { code: string; label_en: string }[]) || []).map((x) => [x.code, x.label_en])));
       })
       .finally(() => setLoading(false));
@@ -86,6 +98,9 @@ export const RecordSignaturesDialog = ({
     if (!selected.size) return toast.error("Tick the people who signed the register");
     const missing = Array.from(selected).filter((id) => !(purposeChoices[id]?.length));
     if (missing.length) return toast.error("Choose at least one consent purpose for every person marked as signed");
+    const missingGuardians = rows.filter((row) => row.is_minor && selected.has(row.id))
+      .filter((row) => !hasGuardianEvidence(guardianDetails[row.id] || {}));
+    if (missingGuardians.length) return toast.error("For each under-18 trainee, enter the guardian name and relationship and confirm their signature is on the scanned annex");
     if (!consentDate || Number.isNaN(new Date(consentDate).getTime()) || consentDate > today) return toast.error("Enter the date the register was signed, not a future date");
     if (!evidence) return toast.error("Attach the scanned signed register — consent needs evidence");
     if (evidence.size > MAX_EVIDENCE_BYTES) return toast.error("Evidence file must be under 15 MB");
@@ -107,7 +122,11 @@ export const RecordSignaturesDialog = ({
           evidence_path: path,
           consent_date: consentDate,
           consent_method: batch.consent_method || "signed_register",
-          signed_rows: Array.from(selected).map((row_id) => ({ row_id, purposes: purposeChoices[row_id] || [] })),
+          signed_rows: Array.from(selected).map((row_id) => ({
+            row_id,
+            purposes: purposeChoices[row_id] || [],
+            ...(guardianDetails[row_id] || {}),
+          })),
         },
       });
       if (error) throw new Error(error.message);
@@ -212,6 +231,60 @@ export const RecordSignaturesDialog = ({
         {!!batch?.purposes.length && (
           <div className="grid gap-1 rounded-md border p-3 text-xs sm:grid-cols-2">
             {batch.purposes.map((p, index) => <div key={p}><strong>P{index + 1}</strong>: {purposeLabels[p] || p.replace(/_/g, " ")}</div>)}
+          </div>
+        )}
+
+        {rows.some((row) => row.is_minor && selected.has(row.id)) && (
+          <div className="space-y-3 rounded-md border p-3">
+            <div className="text-sm font-medium">Guardian confirmation for under-18 trainees</div>
+            {rows.filter((row) => row.is_minor && selected.has(row.id)).map((row) => {
+              const details = guardianDetails[row.id] || {
+                guardian_full_name: "",
+                guardian_relationship: "",
+                guardian_signed: false,
+              };
+              return (
+                <div key={row.id} className="space-y-2 border-t pt-3">
+                  <div className="text-sm font-medium">{row.full_name}</div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor={`guardian-name-${row.id}`}>Guardian full name *</Label>
+                      <Input
+                        id={`guardian-name-${row.id}`}
+                        value={details.guardian_full_name}
+                        maxLength={200}
+                        onChange={(event) => setGuardianDetails((current) => ({
+                          ...current,
+                          [row.id]: { ...details, guardian_full_name: event.target.value },
+                        }))}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`guardian-relationship-${row.id}`}>Relationship to trainee *</Label>
+                      <Input
+                        id={`guardian-relationship-${row.id}`}
+                        value={details.guardian_relationship}
+                        maxLength={100}
+                        onChange={(event) => setGuardianDetails((current) => ({
+                          ...current,
+                          [row.id]: { ...details, guardian_relationship: event.target.value },
+                        }))}
+                      />
+                    </div>
+                  </div>
+                  <label className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      checked={details.guardian_signed}
+                      onCheckedChange={(checked) => setGuardianDetails((current) => ({
+                        ...current,
+                        [row.id]: { ...details, guardian_signed: checked === true },
+                      }))}
+                    />
+                    <span>I checked the attached scan and the guardian signed this trainee’s annex.</span>
+                  </label>
+                </div>
+              );
+            })}
           </div>
         )}
 

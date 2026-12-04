@@ -35,6 +35,7 @@ export interface BatchRow {
   signed: boolean;
   signed_at: string | null;
   purpose_choices: string[];
+  is_minor: boolean;
 }
 
 /** Batches saved from an uploaded list that are still waiting for signatures. */

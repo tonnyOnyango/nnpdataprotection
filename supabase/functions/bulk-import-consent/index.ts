@@ -38,6 +38,7 @@ const PendingBody = z.object({
     id_number: z.string().trim().min(1).max(50),
     course: z.string().trim().max(200).optional().default(""),
     department: z.string().trim().max(200).optional().default(""),
+    is_minor: z.boolean().optional().default(false),
   })).min(1).max(2000),
 });
 
@@ -51,7 +52,34 @@ const FinaliseBody = z.object({
   signed_rows: z.array(z.object({
     row_id: z.string().uuid(),
     purposes: z.array(z.string().min(1)).min(1).max(20),
+    guardian_full_name: z.string().trim().max(200).optional().default(""),
+    guardian_relationship: z.string().trim().max(100).optional().default(""),
+    guardian_signed: z.boolean().optional().default(false),
   })).min(1).max(2000),
+});
+
+const ManualConsentBody = z.object({
+  action: z.literal("manual_record"),
+  record: z.object({
+    full_name: z.string().trim().min(2).max(200),
+    id_number: z.string().trim().max(50).optional().nullable(),
+    email: z.string().trim().email().max(255).optional().nullable(),
+    phone: z.string().trim().max(30).optional().nullable(),
+    subject_role: z.enum(["staff", "trainer", "attendee", "student", "visitor", "other"]),
+    department: z.string().trim().max(200).optional().nullable(),
+    purposes: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
+    event_id: z.string().uuid().optional().nullable(),
+    notes: z.string().trim().max(2000).optional().nullable(),
+    granted_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    signature_status: z.literal("signed"),
+    initial_status: z.enum(["active", "withdrawn"]),
+    withdrawal_reason: z.string().trim().max(1000).optional().nullable(),
+    evidence_path: z.string().trim().min(1).max(500),
+    is_minor: z.boolean().optional().default(false),
+    guardian_full_name: z.string().trim().max(200).optional().default(""),
+    guardian_relationship: z.string().trim().max(100).optional().default(""),
+    guardian_evidence_confirmed: z.boolean().optional().default(false),
+  }),
 });
 
 Deno.serve(async (req) => {
@@ -88,7 +116,7 @@ Deno.serve(async (req) => {
 
     const raw = await req.json().catch(() => ({}));
     const action = (raw as { action?: string })?.action || "import";
-    if (action !== "save_pending" && action !== "finalise") return json({ error: "Save the roster first, then record individual purpose choices from the signed register." }, 400);
+    if (action !== "save_pending" && action !== "finalise" && action !== "manual_record") return json({ error: "Use a supported consent recording workflow." }, 400);
 
     const evidenceExists = async (path: string) => {
       const slash = path.lastIndexOf("/");
@@ -98,11 +126,74 @@ Deno.serve(async (req) => {
        return !error && !!data?.some((file: { name: string }) => file.name === fileName);
     };
 
+    if (action === "manual_record") {
+      const p = ManualConsentBody.safeParse(raw);
+      if (!p.success) return json({ error: p.error.flatten() }, 400);
+      const r = p.data.record;
+      if (!r.evidence_path.startsWith("scanned/") || !(await evidenceExists(r.evidence_path))) {
+        return json({ error: "The signed form evidence file was not found in storage." }, 400);
+      }
+      const granted = new Date(`${r.granted_at}T00:00:00.000Z`);
+      if (Number.isNaN(granted.getTime()) || granted.getTime() > Date.now()) {
+        return json({ error: "Enter a valid consent date that is not in the future." }, 400);
+      }
+      if (new Set(r.purposes).size !== r.purposes.length) {
+        return json({ error: "Duplicate processing purposes are not allowed." }, 400);
+      }
+      const { data: validPurposes } = await admin.from("consent_purposes")
+        .select("code").eq("is_active", true).eq("requires_consent", true).in("code", r.purposes);
+      if ((validPurposes || []).length !== r.purposes.length) {
+        return json({ error: "Only active optional consent purposes can be recorded." }, 400);
+      }
+      if (r.is_minor && (!r.guardian_full_name.trim() || !r.guardian_relationship.trim() || !r.guardian_evidence_confirmed)) {
+        return json({ error: "Under-18 records require a guardian name, relationship, and confirmation that the guardian signed the scanned form." }, 400);
+      }
+      if (r.event_id) {
+        const { data: event } = await admin.from("training_events").select("id").eq("id", r.event_id).maybeSingle();
+        if (!event) return json({ error: "Training event not found." }, 400);
+      }
+
+      const isWithdrawn = r.initial_status === "withdrawn";
+      const { data: inserted, error } = await admin.from("consent_records").insert({
+        full_name: r.full_name,
+        id_number: r.id_number || null,
+        email: r.email || null,
+        phone: r.phone || null,
+        subject_role: r.subject_role,
+        department: r.department || null,
+        purposes: r.purposes,
+        legal_basis: "consent",
+        consent_text_version: "manual-scan-v1",
+        language: "en",
+        event_id: r.event_id || null,
+        capture_method: "scanned_form",
+        scanned_form_path: r.evidence_path,
+        evidence_path: r.evidence_path,
+        status: r.initial_status,
+        granted_at: granted.toISOString(),
+        withdrawn_at: isWithdrawn ? new Date().toISOString() : null,
+        withdrawal_reason: isWithdrawn ? r.withdrawal_reason || null : null,
+        notes: r.notes || null,
+        is_minor: r.is_minor,
+        guardian_full_name: r.is_minor ? r.guardian_full_name : null,
+        guardian_relationship: r.is_minor ? r.guardian_relationship : null,
+        guardian_signature_path: r.is_minor ? r.evidence_path : null,
+      }).select("id").single();
+      if (error || !inserted) {
+        console.error("[bulk-import-consent] manual consent insert failed", error?.message);
+        return json({ error: "Could not save this signed consent record." }, 500);
+      }
+      return json({ ok: true, id: inserted.id });
+    }
+
     // ---------------------------------------------------------------- save_pending
     if (action === "save_pending") {
       const p = PendingBody.safeParse(raw);
       if (!p.success) return json({ error: p.error.flatten() }, 400);
       const { batch: b, rows: people } = p.data;
+      if (b.cohort === "trainer" && people.some((person) => person.is_minor)) {
+        return json({ error: "Under-18 flags are only available for trainee batches." }, 400);
+      }
        if (Number.isNaN(new Date(b.consent_date).getTime())) return json({ error: "Enter a valid register date." }, 400);
        if (new Set(b.purposes).size !== b.purposes.length) return json({ error: "Duplicate processing purposes are not allowed." }, 400);
       const { data: validPurposes } = await admin.from("consent_purposes").select("code").eq("is_active", true).eq("requires_consent", true).in("code", b.purposes);
@@ -141,6 +232,7 @@ Deno.serve(async (req) => {
           id_number: r.id_number,
           course: r.course || b.course || null,
           department: r.department || b.department || null,
+          is_minor: b.cohort === "trainee" && r.is_minor,
         })),
       );
       if (rErr) {
@@ -179,7 +271,7 @@ Deno.serve(async (req) => {
 
       const { data: pendingRows } = await admin
         .from("consent_batch_rows").select("*").eq("batch_id", f.batch_id).eq("signed", false);
-      const choices = new Map(f.signed_rows.map((r) => [r.row_id, r.purposes]));
+      const choices = new Map(f.signed_rows.map((r) => [r.row_id, r]));
       if (choices.size !== f.signed_rows.length || f.signed_rows.some((r) => new Set(r.purposes).size !== r.purposes.length)) return json({ error: "Duplicate rows or purpose choices are not allowed." }, 400);
       const allowedPurposes = new Set((b.purposes || []) as string[]);
       const invalidChoice = f.signed_rows.find((r) => r.purposes.some((purpose) => !allowedPurposes.has(purpose)));
@@ -187,6 +279,12 @@ Deno.serve(async (req) => {
       const chosen = (pendingRows || []).filter((r: { id: string }) => choices.has(r.id));
       if (!chosen.length) return json({ error: "None of the selected people are still awaiting signature." }, 400);
       if (chosen.length !== f.signed_rows.length) return json({ error: "One or more selected rows do not belong to this pending batch." }, 400);
+      const missingGuardian = (chosen as Array<Record<string, unknown> & { id: string; is_minor?: boolean }>).find((row) => {
+        if (!row.is_minor) return false;
+        const attestation = choices.get(row.id);
+        return !attestation?.guardian_signed || !attestation.guardian_full_name.trim() || !attestation.guardian_relationship.trim();
+      });
+      if (missingGuardian) return json({ error: "Every under-18 trainee needs a guardian name, relationship, and signed annex confirmed before finalisation." }, 400);
 
       const when = new Date(f.consent_date);
        if (isNaN(when.getTime()) || when.getTime() > Date.now()) {
@@ -204,7 +302,7 @@ Deno.serve(async (req) => {
           subject_role: subjectRole,
           department: r.department || b.department || null,
           course: r.course || b.course || null,
-          purposes: choices.get(r.id) || [],
+          purposes: choices.get(r.id)?.purposes || [],
           withdrawn_purposes: [],
           legal_basis: "consent",
           consent_text_version: "signed-register-v1",
@@ -219,6 +317,10 @@ Deno.serve(async (req) => {
           notes: `Signed register — batch "${b.name}" (${b.reference || ""})`,
           batch_id: b.id,
           created_by: userRes.user.id,
+          is_minor: Boolean(r.is_minor),
+          guardian_full_name: r.is_minor ? choices.get(r.id)?.guardian_full_name.trim() : null,
+          guardian_relationship: r.is_minor ? choices.get(r.id)?.guardian_relationship.trim() : null,
+          guardian_signature_path: r.is_minor ? f.evidence_path : null,
         }).select("id").single();
 
         if (insErr || !ins) {
@@ -228,7 +330,7 @@ Deno.serve(async (req) => {
         created.push({ row_id: r.id, consent_id: ins.id });
         await admin.from("consent_batch_rows").update({
           signed: true, signed_at: when.toISOString(), consent_record_id: ins.id,
-          purpose_choices: choices.get(r.id) || [],
+          purpose_choices: choices.get(r.id)?.purposes || [],
         }).eq("id", r.id);
       }
 

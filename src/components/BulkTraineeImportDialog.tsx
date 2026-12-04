@@ -37,6 +37,7 @@ const emptyRow = (defaults: { department: string; course: string; date: string; 
   course: defaults.course,
   department: defaults.department,
   consented: false,
+  is_minor: false,
   consent_date: defaults.date,
   consent_method: defaults.method,
 });
@@ -110,6 +111,7 @@ export const BulkTraineeImportDialog = ({
       id_number: r.id_number,
       course: r.course,
       department: r.department || department,
+      is_minor: !isTrainer && r.is_minor,
     })),
   });
 
@@ -208,6 +210,7 @@ export const BulkTraineeImportDialog = ({
             id_number: r.id_number,
             course: isTrainer ? "" : r.course,
             department: r.department || department,
+            is_minor: cohort === "trainee" && r.is_minor,
           })),
         },
       });
@@ -421,13 +424,14 @@ export const BulkTraineeImportDialog = ({
                   <TableHead>Full name</TableHead>
                   <TableHead>{copy.idLabel}</TableHead>
                   {!isTrainer && <TableHead>Course</TableHead>}
+                  {!isTrainer && <TableHead className="w-24 text-center">Under 18</TableHead>}
                   <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {validated.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={isTrainer ? 4 : 5} className="text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={isTrainer ? 4 : 6} className="text-center text-sm text-muted-foreground">
                       No {isTrainer ? "trainers" : "trainees"} yet — upload, paste, or add a row.
                     </TableCell>
                   </TableRow>
@@ -448,6 +452,17 @@ export const BulkTraineeImportDialog = ({
                     {!isTrainer && (
                       <TableCell>
                         <Input className="h-8" value={r.course} onChange={(e) => update(i, { course: e.target.value })} />
+                      </TableCell>
+                    )}
+                    {!isTrainer && (
+                      <TableCell className="text-center">
+                        <div className="flex justify-center">
+                          <Checkbox
+                            checked={r.is_minor}
+                            aria-label={`Mark ${r.full_name || `trainee ${i + 1}`} as under 18`}
+                            onCheckedChange={(checked) => update(i, { is_minor: checked === true })}
+                          />
+                        </div>
                       </TableCell>
                     )}
                     <TableCell>
