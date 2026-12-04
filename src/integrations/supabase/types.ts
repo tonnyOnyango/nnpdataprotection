@@ -388,6 +388,7 @@ export type Database = {
           full_name: string
           id: string
           id_number: string
+          is_minor: boolean
           purpose_choices: string[]
           signed: boolean
           signed_at: string | null
@@ -403,6 +404,7 @@ export type Database = {
           full_name: string
           id?: string
           id_number: string
+          is_minor?: boolean
           purpose_choices?: string[]
           signed?: boolean
           signed_at?: string | null
@@ -417,6 +419,7 @@ export type Database = {
           full_name?: string
           id?: string
           id_number?: string
+          is_minor?: boolean
           purpose_choices?: string[]
           signed?: boolean
           signed_at?: string | null

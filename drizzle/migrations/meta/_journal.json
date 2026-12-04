@@ -15,6 +15,13 @@
       "when": 1791733506774,
       "tag": "0001_dsar_type_deadlines_and_roster_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796360477182,
+      "tag": "0002_mark_minor_consent_roster_rows",
+      "breakpoints": true
     }
   ]
 }
