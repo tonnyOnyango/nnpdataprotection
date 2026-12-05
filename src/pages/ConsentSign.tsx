@@ -42,18 +42,8 @@ interface TrainingEvent {
 const FALLBACK_PURPOSES: Purpose[] = [
   { id: "f-photos", code: "photos_videos", label_en: "Photos & videos", label_sw: "Picha na video", description_en: "Use of your photos/videos in institutional activities.", description_sw: "Matumizi ya picha/video zako katika shughuli za taasisi." },
   { id: "f-marketing", code: "marketing", label_en: "Marketing & publications", label_sw: "Masoko na machapisho", description_en: "Publication on Polytechnic website, socials, brochures and newsletters.", description_sw: "Kuchapisha kwenye tovuti, mitandao ya kijamii, vipeperushi na majarida." },
-  { id: "f-academic", code: "academic_records", label_en: "Academic records", label_sw: "Kumbukumbu za kitaaluma", description_en: "Enrolment, assessment and certification.", description_sw: "Uandikishaji, tathmini na uthibitishaji." },
-  { id: "f-gov", code: "government_reporting", label_en: "Government reporting", label_sw: "Ripoti za serikali", description_en: "Submission to MoE, HELB, KUCCPS, KNEC, CDACC, TVET MIS as required by law.", description_sw: "Kuwasilisha kwa MoE, HELB, KUCCPS, KNEC, CDACC, TVET MIS kama sheria inavyoelekeza." },
   { id: "f-event", code: "event_communication", label_en: "Event communication", label_sw: "Mawasiliano ya hafla", description_en: "Follow-ups, certificates and updates about the event you attended.", description_sw: "Ufuatiliaji, vyeti na taarifa kuhusu hafla uliyohudhuria." },
 ];
-
-const yearsBetween = (dobIso: string): number => {
-  if (!dobIso) return NaN;
-  const d = new Date(dobIso);
-  if (isNaN(d.getTime())) return NaN;
-  const diff = Date.now() - d.getTime();
-  return diff / (365.25 * 24 * 60 * 60 * 1000);
-};
 
 const ConsentSign = () => {
   const [searchParams] = useSearchParams();
@@ -75,11 +65,10 @@ const ConsentSign = () => {
     phone: "",
     subject_role: "attendee" as const,
     department: "",
-    date_of_birth: "",
+    is_minor: false,
   });
   const [guardian, setGuardian] = useState({
     full_name: "",
-    id_number: "",
     relationship: "",
   });
   const [selectedPurposes, setSelectedPurposes] = useState<string[]>([]);
@@ -92,6 +81,7 @@ const ConsentSign = () => {
         .from("consent_purposes")
         .select("*")
         .eq("is_active", true)
+    .eq("requires_consent", true)
         .order("display_order");
       const list = (purps || []) as Purpose[];
       setPurposes(list.length > 0 ? list : FALLBACK_PURPOSES);
@@ -110,8 +100,7 @@ const ConsentSign = () => {
     load();
   }, [eventId]);
 
-  const age = yearsBetween(form.date_of_birth);
-  const isMinor = !isNaN(age) && age < 18;
+  const isMinor = form.is_minor;
 
   const togglePurpose = (code: string) => {
     setSelectedPurposes((prev) =>
@@ -168,13 +157,11 @@ const ConsentSign = () => {
           department: form.department.trim() || null,
           purposes: selectedPurposes,
           language: lang,
-          consent_text_version: "v1.1",
+          consent_text_version: "v1.2",
           event_id: eventId || null,
           signature_data_url: dataUrl,
           is_minor: isMinor,
-          date_of_birth: form.date_of_birth || null,
           guardian_full_name: isMinor ? guardian.full_name.trim() : null,
-          guardian_id_number: isMinor ? (guardian.id_number.trim() || null) : null,
           guardian_relationship: isMinor ? guardian.relationship.trim() : null,
           guardian_signature_data_url: guardianDataUrl,
         },
@@ -259,18 +246,20 @@ const ConsentSign = () => {
                   maxLength={200}
                 />
               </div>
-              <div>
-                <Label>{lang === "sw" ? "Tarehe ya kuzaliwa" : "Date of birth"}</Label>
-                <Input
-                  type="date"
-                  value={form.date_of_birth}
-                  onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
+              <div className="flex items-start gap-2 rounded-md border p-3">
+                <Checkbox
+                  id="consent-under-18"
+                  checked={form.is_minor}
+                  onCheckedChange={(checked) => setForm({ ...form, is_minor: checked === true })}
                 />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {lang === "sw"
-                    ? "Ikiwa una chini ya miaka 18, mzazi au mlezi lazima asaini."
-                    : "If you are under 18, a parent/guardian must sign."}
-                </p>
+                <div>
+                  <Label htmlFor="consent-under-18" className="cursor-pointer">
+                    {lang === "sw" ? "Nina umri wa chini ya miaka 18" : "I am under 18"}
+                  </Label>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {lang === "sw" ? "Mzazi au mlezi atahitajika kutoa idhini na kusaini." : "A parent or legal guardian must provide consent and sign. No birth date is collected here."}
+                  </p>
+                </div>
               </div>
               <div>
                 <Label>{lang === "sw" ? "Nambari ya kitambulisho/staff" : "ID / Staff number"}</Label>
@@ -373,13 +362,9 @@ const ConsentSign = () => {
                   </AlertDescription>
                 </Alert>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
+                  <div>
                     <Label>{lang === "sw" ? "Jina la mzazi/mlezi *" : "Parent / Guardian full name *"}</Label>
                     <Input value={guardian.full_name} onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })} maxLength={200} />
-                  </div>
-                  <div>
-                    <Label>{lang === "sw" ? "Kitambulisho cha mzazi/mlezi" : "Guardian ID / Passport"}</Label>
-                    <Input value={guardian.id_number} onChange={(e) => setGuardian({ ...guardian, id_number: e.target.value })} maxLength={50} />
                   </div>
                   <div>
                     <Label>{lang === "sw" ? "Uhusiano *" : "Relationship *"}</Label>
