@@ -415,7 +415,6 @@ const renderOne = async (
     doc.text(gLines, left, y); y += gLines.length * 4 + 2;
     const gFields = [
       t(opts.language, "Parent / Guardian Full Name", "Jina kamili la Mzazi / Mlezi"),
-      t(opts.language, "Guardian ID / Passport No.", "Nambari ya Kitambulisho ya Mlezi"),
       t(opts.language, "Relationship to signer", "Uhusiano na mwanafunzi"),
       t(opts.language, "Guardian Signature", "Saini ya Mlezi"),
       t(opts.language, "Date", "Tarehe"),

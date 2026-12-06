@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Admins and DPOs can insert consent records" ON public.consent_records;

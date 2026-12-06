@@ -99,7 +99,14 @@ export const RecordSignaturesDialog = ({
     const missing = Array.from(selected).filter((id) => !(purposeChoices[id]?.length));
     if (missing.length) return toast.error("Choose at least one consent purpose for every person marked as signed");
     const missingGuardians = rows.filter((row) => row.is_minor && selected.has(row.id))
-      .filter((row) => !hasGuardianEvidence(guardianDetails[row.id] || {}));
+      .filter((row) => {
+        const details = guardianDetails[row.id];
+        return !hasGuardianEvidence({
+          guardianName: details?.guardian_full_name,
+          guardianRelationship: details?.guardian_relationship,
+          guardianSigned: details?.guardian_signed,
+        });
+      });
     if (missingGuardians.length) return toast.error("For each under-18 trainee, enter the guardian name and relationship and confirm their signature is on the scanned annex");
     if (!consentDate || Number.isNaN(new Date(consentDate).getTime()) || consentDate > today) return toast.error("Enter the date the register was signed, not a future date");
     if (!evidence) return toast.error("Attach the scanned signed register — consent needs evidence");

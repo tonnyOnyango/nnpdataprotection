@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -65,9 +66,10 @@ import { PendingBatchesCard } from "@/components/PendingBatchesCard";
 import { CONSENT_METHODS, DEPARTMENTS, consentMethodLabel } from "@/lib/departments";
 import { downloadCsv } from "@/lib/rosterImport";
 import { downloadAttendanceSheetPdf } from "@/lib/attendanceSheetPdf";
+import { hasGuardianEvidence } from "@/lib/minorConsent";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
-const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp"];
+const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 
 const uploadSchema = z
   .object({
@@ -90,6 +92,10 @@ const uploadSchema = z
     }),
     initial_status: z.enum(["active", "withdrawn"]),
     withdrawal_reason: z.string().trim().max(1000).optional().or(z.literal("")),
+    is_minor: z.boolean(),
+    guardian_full_name: z.string().trim().max(200).optional().or(z.literal("")),
+    guardian_relationship: z.string().trim().max(100).optional().or(z.literal("")),
+    guardian_evidence_confirmed: z.boolean(),
   })
   .refine((d) => d.signature_status === "signed", {
     message: "Only signed forms may be recorded as valid consent. Capture a signature first.",
@@ -100,6 +106,17 @@ const uploadSchema = z
     {
       message: "A withdrawal reason (min 5 chars) is required when status is Withdrawn",
       path: ["withdrawal_reason"],
+    },
+  )
+  .refine(
+    (d) => !d.is_minor || hasGuardianEvidence({
+      guardianName: d.guardian_full_name,
+      guardianRelationship: d.guardian_relationship,
+      guardianSigned: d.guardian_evidence_confirmed,
+    }),
+    {
+      message: "Guardian name, relationship, and signed evidence confirmation are required for an under-18 record",
+      path: ["guardian_evidence_confirmed"],
     },
   );
 
@@ -180,6 +197,10 @@ const ConsentManager = () => {
     signature_status: "" as "" | "signed" | "unsigned",
     initial_status: "active" as "active" | "withdrawn",
     withdrawal_reason: "",
+    is_minor: false,
+    guardian_full_name: "",
+    guardian_relationship: "",
+    guardian_evidence_confirmed: false,
   });
   const [uploading, setUploading] = useState(false);
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
@@ -336,6 +357,10 @@ const ConsentManager = () => {
       signature_status: uploadForm.signature_status || undefined,
       initial_status: uploadForm.initial_status,
       withdrawal_reason: uploadForm.withdrawal_reason,
+      is_minor: uploadForm.is_minor,
+      guardian_full_name: uploadForm.guardian_full_name,
+      guardian_relationship: uploadForm.guardian_relationship,
+      guardian_evidence_confirmed: uploadForm.guardian_evidence_confirmed,
     });
     if (!parsed.success) {
       const errs: Record<string, string> = {};
@@ -350,36 +375,44 @@ const ConsentManager = () => {
     const data = parsed.data;
     setUploading(true);
     try {
-      const ext = uploadForm.file.name.split(".").pop() || "pdf";
+      const ext = uploadForm.file.type === "application/pdf"
+        ? "pdf"
+        : uploadForm.file.type === "image/png" ? "png"
+        : uploadForm.file.type === "image/webp" ? "webp" : "jpg";
       const path = `scanned/${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("consent-records")
         .upload(path, uploadForm.file, { contentType: uploadForm.file.type });
       if (upErr) throw upErr;
 
-      const grantedIso = new Date(data.granted_at).toISOString();
-      const isWithdrawn = data.initial_status === "withdrawn";
-      const { error: insErr } = await supabase.from("consent_records").insert({
-        full_name: data.full_name.trim(),
-        id_number: data.id_number ? data.id_number.trim() : null,
-        email: data.email ? data.email.trim() : null,
-        phone: data.phone ? data.phone.trim() : null,
-        subject_role: data.subject_role as any,
-        department: data.department ? data.department.trim() : null,
-        purposes: data.purposes,
-        legal_basis: "consent",
-        consent_text_version: "v1.0",
-        language: "en",
-        event_id: data.event_id || null,
-        capture_method: "scanned_form",
-        scanned_form_path: path,
-        status: isWithdrawn ? "withdrawn" : "active",
-        granted_at: grantedIso,
-        withdrawn_at: isWithdrawn ? new Date().toISOString() : null,
-        withdrawal_reason: isWithdrawn ? (data.withdrawal_reason || "").trim() : null,
-        notes: data.notes ? data.notes.trim() : null,
+      const { data: result, error: saveError } = await supabase.functions.invoke("bulk-import-consent", {
+        body: {
+          action: "manual_record",
+          record: {
+            full_name: data.full_name,
+            id_number: data.id_number || null,
+            email: data.email || null,
+            phone: data.phone || null,
+            subject_role: data.subject_role,
+            department: data.department || null,
+            purposes: data.purposes,
+            event_id: data.event_id || null,
+            notes: data.notes || null,
+            granted_at: data.granted_at,
+            signature_status: data.signature_status,
+            initial_status: data.initial_status,
+            withdrawal_reason: data.withdrawal_reason || null,
+            evidence_path: path,
+            is_minor: data.is_minor,
+            guardian_full_name: data.guardian_full_name || "",
+            guardian_relationship: data.guardian_relationship || "",
+            guardian_evidence_confirmed: data.guardian_evidence_confirmed,
+          },
+        },
       });
-      if (insErr) throw insErr;
+      if (saveError || (result as { error?: string } | null)?.error) {
+        throw new Error((result as { error?: string } | null)?.error || saveError?.message || "Could not save this signed consent record");
+      }
 
       toast.success("Manual consent uploaded");
       setUploadDialog(false);
@@ -391,6 +424,10 @@ const ConsentManager = () => {
         signature_status: "",
         initial_status: "active",
         withdrawal_reason: "",
+        is_minor: false,
+        guardian_full_name: "",
+        guardian_relationship: "",
+        guardian_evidence_confirmed: false,
       });
       setUploadErrors({});
       load();
@@ -1130,6 +1167,47 @@ const ConsentManager = () => {
                   value={uploadForm.department}
                   onChange={(e) => setUploadForm({ ...uploadForm, department: e.target.value })}
                 />
+              </div>
+              <div className="col-span-2 space-y-3 rounded-md border p-3">
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox
+                    checked={uploadForm.is_minor}
+                    onCheckedChange={(checked) => setUploadForm({ ...uploadForm, is_minor: checked === true })}
+                  />
+                  <span>Under 18 — a parent or legal guardian must have signed the consent form. No birth date or guardian ID is needed.</span>
+                </label>
+                {uploadForm.is_minor && (
+                  <div className="space-y-3 border-t pt-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <Label>Guardian full name *</Label>
+                        <Input
+                          value={uploadForm.guardian_full_name}
+                          maxLength={200}
+                          onChange={(e) => setUploadForm({ ...uploadForm, guardian_full_name: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <Label>Relationship to trainee *</Label>
+                        <Input
+                          value={uploadForm.guardian_relationship}
+                          maxLength={100}
+                          onChange={(e) => setUploadForm({ ...uploadForm, guardian_relationship: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    <label className="flex items-start gap-2 text-sm">
+                      <Checkbox
+                        checked={uploadForm.guardian_evidence_confirmed}
+                        onCheckedChange={(checked) => setUploadForm({ ...uploadForm, guardian_evidence_confirmed: checked === true })}
+                      />
+                      <span>I checked the scanned form and confirmed the guardian signed it.</span>
+                    </label>
+                    {uploadErrors.guardian_evidence_confirmed && (
+                      <p className="text-xs text-destructive">{uploadErrors.guardian_evidence_confirmed}</p>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="col-span-2">
                 <Label>Training event (optional)</Label>

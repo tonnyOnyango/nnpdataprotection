@@ -12,11 +12,11 @@
 - [x] Require signed evidence and purpose choices before creating consent records; leave unsigned people pending.
 - [x] Review trainee/trainer print pages and continuation layout.
 
-# Kenya data protection compliance review
+# Under-18 consent and hosting safeguards
 
-- [x] Review consent processing, storage and live access controls against Kenyan law.
-- [x] Provide prioritised improvements and identify institutional evidence needed; do not certify 100% compliance.
-- [x] Register redesign: essential processing as notice, optional tick boxes only
-- [x] QR page: safe metadata only, disclaimer; unused email-matching check locked
-- [x] Request deadlines by type, 90-day roster expiry, privacy notice fixes
-- [ ] Under-18 box with guardian signature, server-side consent checks, deletion across all copies (awaiting go-ahead)
+- [x] Add a minimal under-18 roster flag and guardian-signature annex without collecting birth dates or guardian IDs by default.
+- [x] Require guardian details and signed-evidence confirmation for paper, online, and scanned consent records.
+- [x] Validate consent submissions and optional purposes on the server; prevent direct authenticated consent-record inserts.
+- [x] Restrict consent evidence to private PDF/image uploads with a 15 MB storage cap.
+- [x] Add focused tests for the under-18 evidence and data-minimisation rules.
+- [ ] Institution to verify live storage, backup, function, and log regions, processor contracts, retention schedules, and guardian-authority procedure; these facts are not exposed by the app preview.

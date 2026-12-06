@@ -22,6 +22,13 @@
       "when": 1796360477182,
       "tag": "0002_mark_minor_consent_roster_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796547675870,
+      "tag": "0003_require_server_validated_consent_record_inserts",
+      "breakpoints": true
     }
   ]
 }
