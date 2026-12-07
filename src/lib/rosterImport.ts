@@ -50,6 +50,7 @@ const HEADER_MAP: Record<string, keyof RosterRow> = {
   method: "consent_method",
   "under 18": "is_minor",
   "under 18?": "is_minor",
+  "under 18? (yes/no)": "is_minor",
   "is minor": "is_minor",
   minor: "is_minor",
 };

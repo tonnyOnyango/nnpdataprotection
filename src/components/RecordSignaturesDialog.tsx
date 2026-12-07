@@ -115,7 +115,10 @@ export const RecordSignaturesDialog = ({
 
     setSaving(true);
     try {
-      const ext = evidence.name.split(".").pop() || "pdf";
+      const ext = evidence.type === "application/pdf"
+        ? "pdf"
+        : evidence.type === "image/png" ? "png"
+        : evidence.type === "image/webp" ? "webp" : "jpg";
       const path = `registers/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("consent-records")
@@ -217,7 +220,10 @@ export const RecordSignaturesDialog = ({
                   <TableCell>
                     <Checkbox checked={selected.has(r.id)} onCheckedChange={(v) => toggle(r.id, v === true)} />
                   </TableCell>
-                  <TableCell>{r.full_name}</TableCell>
+                  <TableCell className="space-x-2">
+                    <span>{r.full_name}</span>
+                    {r.is_minor && <Badge variant="outline">Under 18</Badge>}
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.id_number}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.course || r.department || "—"}</TableCell>
                    {(batch?.purposes || []).map((p) => (

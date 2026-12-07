@@ -221,7 +221,8 @@ export const generateAttendanceSheetPdf = async (
     const introEnd = y + Math.max(intro.length * 3.6, 26) + 1;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7);
-    const keyText = purposeKeys.map((p) => `${p.key}: ${p.label}`).join("   •   ");
+    const minorNote = groupRowsList.some((row) => row.is_minor) ? "U18: guardian annex required.   " : "";
+    const keyText = `${minorNote}${purposeKeys.map((p) => `${p.key}: ${p.label}`).join("   •   ")}`;
     const keyLines = doc.splitTextToSize(keyText, pageW - left * 2);
     doc.text(keyLines, left, introEnd);
     doc.setFont("helvetica", "normal");
@@ -273,7 +274,7 @@ export const generateAttendanceSheetPdf = async (
        margin: { top: 72, left, right: left, bottom: 30 },
       rowPageBreak: "avoid",
       didDrawCell: (data) => {
-        if (data.section !== "body" || data.column.index < 4 || data.column.index >= signatureIndex) return;
+        if (data.section !== "body" || data.column.index < 5 || data.column.index >= signatureIndex) return;
         const box = 3.5;
         doc.setDrawColor(40);
         doc.setLineWidth(0.3);
