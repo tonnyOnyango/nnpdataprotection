@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { CheckCircle2, Eraser, Loader2, Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { guardianRecordFields } from "@/lib/minorConsent";
 
 interface Purpose {
   id: string;
@@ -144,6 +145,7 @@ const ConsentSign = () => {
     const guardianDataUrl = isMinor && guardianSigRef.current
       ? guardianSigRef.current.getCanvas().toDataURL("image/png")
       : null;
+    const guardianFields = guardianRecordFields(isMinor, guardian.full_name, guardian.relationship, null);
 
     setSubmitting(true);
     try {
@@ -157,12 +159,11 @@ const ConsentSign = () => {
           department: form.department.trim() || null,
           purposes: selectedPurposes,
           language: lang,
-          consent_text_version: "v1.2",
           event_id: eventId || null,
           signature_data_url: dataUrl,
-          is_minor: isMinor,
-          guardian_full_name: isMinor ? guardian.full_name.trim() : null,
-          guardian_relationship: isMinor ? guardian.relationship.trim() : null,
+          is_minor: guardianFields.is_minor,
+          guardian_full_name: guardianFields.guardian_full_name,
+          guardian_relationship: guardianFields.guardian_relationship,
           guardian_signature_data_url: guardianDataUrl,
         },
       });

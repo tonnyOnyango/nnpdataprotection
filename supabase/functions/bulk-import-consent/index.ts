@@ -140,9 +140,12 @@ Deno.serve(async (req) => {
       if (new Set(r.purposes).size !== r.purposes.length) {
         return json({ error: "Duplicate processing purposes are not allowed." }, 400);
       }
-      const { data: validPurposes } = await admin.from("consent_purposes")
+      if (granted.toISOString().slice(0, 10) !== r.granted_at) {
+        return json({ error: "Enter a valid consent date." }, 400);
+      }
+      const { data: validPurposes, error: purposeError } = await admin.from("consent_purposes")
         .select("code").eq("is_active", true).eq("requires_consent", true).in("code", r.purposes);
-      if ((validPurposes || []).length !== r.purposes.length) {
+      if (purposeError || (validPurposes || []).length !== r.purposes.length) {
         return json({ error: "Only active optional consent purposes can be recorded." }, 400);
       }
       if (r.is_minor && (!r.guardian_full_name.trim() || !r.guardian_relationship.trim() || !r.guardian_evidence_confirmed)) {
@@ -172,8 +175,11 @@ Deno.serve(async (req) => {
         status: r.initial_status,
         granted_at: granted.toISOString(),
         withdrawn_at: isWithdrawn ? new Date().toISOString() : null,
+        withdrawn_by: isWithdrawn ? userRes.user.id : null,
         withdrawal_reason: isWithdrawn ? r.withdrawal_reason || null : null,
         notes: r.notes || null,
+        consented: true,
+        created_by: userRes.user.id,
         is_minor: r.is_minor,
         guardian_full_name: r.is_minor ? r.guardian_full_name : null,
         guardian_relationship: r.is_minor ? r.guardian_relationship : null,
@@ -183,6 +189,14 @@ Deno.serve(async (req) => {
         console.error("[bulk-import-consent] manual consent insert failed", error?.message);
         return json({ error: "Could not save this signed consent record." }, 500);
       }
+      await admin.from("activity_log").insert({
+        entity_type: "consent_record",
+        entity_id: inserted.id,
+        action: "manual_consent_recorded",
+        actor_id: userRes.user.id,
+        actor_email: userRes.user.email,
+        details: { capture_method: "scanned_form", is_minor: r.is_minor },
+      });
       return json({ ok: true, id: inserted.id });
     }
 
@@ -271,11 +285,20 @@ Deno.serve(async (req) => {
 
       const { data: pendingRows } = await admin
         .from("consent_batch_rows").select("*").eq("batch_id", f.batch_id).eq("signed", false);
+      if (b.cohort === "trainer" && (pendingRows || []).some((row: { is_minor?: boolean }) => row.is_minor)) {
+        return json({ error: "Under-18 flags are only available for trainee batches." }, 400);
+      }
       const choices = new Map(f.signed_rows.map((r) => [r.row_id, r]));
       if (choices.size !== f.signed_rows.length || f.signed_rows.some((r) => new Set(r.purposes).size !== r.purposes.length)) return json({ error: "Duplicate rows or purpose choices are not allowed." }, 400);
       const allowedPurposes = new Set((b.purposes || []) as string[]);
       const invalidChoice = f.signed_rows.find((r) => r.purposes.some((purpose) => !allowedPurposes.has(purpose)));
       if (invalidChoice) return json({ error: "A selected purpose is not part of this consent pack." }, 400);
+      const selectedPurposes = Array.from(new Set(f.signed_rows.flatMap((row) => row.purposes)));
+      const { data: activeChoices, error: activeChoiceError } = await admin.from("consent_purposes")
+        .select("code").eq("is_active", true).eq("requires_consent", true).in("code", selectedPurposes);
+      if (activeChoiceError || (activeChoices || []).length !== selectedPurposes.length) {
+        return json({ error: "One or more selected purposes are no longer active optional consent purposes." }, 400);
+      }
       const chosen = (pendingRows || []).filter((r: { id: string }) => choices.has(r.id));
       if (!chosen.length) return json({ error: "None of the selected people are still awaiting signature." }, 400);
       if (chosen.length !== f.signed_rows.length) return json({ error: "One or more selected rows do not belong to this pending batch." }, 400);

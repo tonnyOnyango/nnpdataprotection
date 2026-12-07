@@ -132,6 +132,7 @@ Deno.serve(async (req) => {
       event_id: data.event_id || null,
       capture_method: "digital_signature",
       signature_path: subjectPath,
+      consented: true,
       status: "active",
       ip_address: ip,
       user_agent: userAgent,

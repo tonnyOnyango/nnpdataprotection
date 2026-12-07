@@ -20,3 +20,4 @@
 - [x] Restrict consent evidence to private PDF/image uploads with a 15 MB storage cap.
 - [x] Add focused tests for the under-18 evidence and data-minimisation rules.
 - [ ] Institution to verify live storage, backup, function, and log regions, processor contracts, retention schedules, and guardian-authority procedure; these facts are not exposed by the app preview.
+- [ ] DPO to approve retention/deletion rules before extending deletion across archives, stored evidence, and backups; no deletion policy was changed in this implementation.

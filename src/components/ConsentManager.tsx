@@ -144,6 +144,10 @@ interface ConsentRecord {
   consent_method?: string | null;
   consented?: boolean | null;
   evidence_path?: string | null;
+  is_minor?: boolean;
+  guardian_full_name?: string | null;
+  guardian_relationship?: string | null;
+  guardian_signature_path?: string | null;
 }
 
 interface TrainingEvent {
@@ -167,6 +171,7 @@ const ConsentManager = () => {
 
   const [selected, setSelected] = useState<ConsentRecord | null>(null);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
+  const [guardianSignatureUrl, setGuardianSignatureUrl] = useState<string | null>(null);
   const [withdrawDialog, setWithdrawDialog] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState("");
   const [withdrawPurposes, setWithdrawPurposes] = useState<string[]>([]);
@@ -237,12 +242,19 @@ const ConsentManager = () => {
   const openDetail = async (r: ConsentRecord) => {
     setSelected(r);
     setSignatureUrl(null);
+    setGuardianSignatureUrl(null);
     const path = r.signature_path || r.scanned_form_path;
     if (path) {
       const { data } = await supabase.storage
         .from("consent-records")
         .createSignedUrl(path, 600);
       setSignatureUrl(data?.signedUrl || null);
+    }
+    if (r.guardian_signature_path && r.guardian_signature_path !== path) {
+      const { data } = await supabase.storage
+        .from("consent-records")
+        .createSignedUrl(r.guardian_signature_path, 600);
+      setGuardianSignatureUrl(data?.signedUrl || null);
     }
   };
 
@@ -828,7 +840,10 @@ const ConsentManager = () => {
                       return (
                       <TableRow key={r.id}>
                         <TableCell>
-                          <div className="font-medium">{r.full_name}</div>
+                          <div className="flex items-center gap-2 font-medium">
+                            {r.full_name}
+                            {r.is_minor && <Badge variant="outline">Under 18</Badge>}
+                          </div>
                           {r.email && (
                             <div className="text-xs text-muted-foreground">{r.email}</div>
                           )}
@@ -941,6 +956,20 @@ const ConsentManager = () => {
                   <div className="text-xs text-muted-foreground">Language</div>
                   <div>{selected.language === "sw" ? "Swahili" : "English"}</div>
                 </div>
+                {selected.is_minor && (
+                  <div className="col-span-2 rounded-md border p-3">
+                    <div className="text-xs text-muted-foreground">Under-18 guardian evidence</div>
+                    <div className="mt-1">{selected.guardian_full_name || "Guardian name not recorded"}</div>
+                    <div className="text-xs text-muted-foreground">{selected.guardian_relationship || "Relationship not recorded"}</div>
+                    {selected.guardian_signature_path === (selected.signature_path || selected.scanned_form_path) ? (
+                      <p className="mt-2 text-xs text-muted-foreground">Guardian signature is included in the signed form scan above.</p>
+                    ) : guardianSignatureUrl ? (
+                      <img src={guardianSignatureUrl} alt="Guardian signature" className="mt-2 max-h-40 rounded-md border" />
+                    ) : (
+                      <p className="mt-2 text-xs text-muted-foreground">Guardian signature evidence is unavailable.</p>
+                    )}
+                  </div>
+                )}
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">Purposes</div>
